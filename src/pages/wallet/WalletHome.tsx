@@ -3,6 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useCosmosWallet } from "../../hooks/wallet/useCosmosWallet";
+import { useWalletHistory } from "../../hooks/wallet/useWalletHistory";
+import { TrendChart } from "../../components/charts/Charts";
+import { cashBlind } from "../../utils/blindsLabel";
+import { historyFull, historyLabel } from "../../utils/walletHistory";
 import useUserWalletConnect from "../../hooks/wallet/useUserWalletConnect";
 import { WithdrawalModal, USDCDepositModal } from "../../components/modals";
 import TransactionPanel from "../../components/TransactionPanel";
@@ -10,7 +14,7 @@ import CosmosWalletPage from "../../components/CosmosWalletPage";
 import { formatMicroAsUsdc } from "../../constants/currency";
 import { clearCosmosData, getCosmosMnemonic } from "../../utils/cosmos";
 import { clearCosmosClient } from "../../utils/cosmos/client";
-import { hasContent } from "../../utils/guards";
+import { hasContent, hasElements } from "../../utils/guards";
 import { usdcMicroOf } from "../../utils/siteNav";
 import { SEND_PARAM, balanceParts, phraseWords } from "../../utils/walletView";
 import { NavGlyph } from "../../components/nav/NavGlyph";
@@ -32,6 +36,8 @@ const WalletHome: React.FC = () => {
     const [showQr, setShowQr] = useState(false);
     const [showPhrase, setShowPhrase] = useState(false);
     const [copied, setCopied] = useState<string | null>(null);
+    // Before the early return below: hooks must run on every render.
+    const history = useWalletHistory(wallet.address, usdcMicroOf(wallet.balance));
 
     if (!hasContent(wallet.address)) return <CosmosWalletPage />;
 
@@ -189,6 +195,30 @@ const WalletHome: React.FC = () => {
                     ) : null}
                 </div>
             </div>
+
+            <section className={styles.activity}>
+                <div className={styles.secHead}>
+                    <h2>{t("wallet.history")}</h2>
+                    <p>{t("wallet.historySub")}</p>
+                </div>
+                <div className="b52c-card p-5">
+                    {history.loading ? (
+                        <p className={styles.muted}>…</p>
+                    ) : hasElements(history.points) ? (
+                        <TrendChart
+                            points={history.points}
+                            height={220}
+                            format={v => cashBlind(String(Math.round(v * 100) / 100))}
+                            axisFormat={v => cashBlind(String(v))}
+                            label={historyLabel}
+                            full={historyFull}
+                            ariaLabel={t("wallet.history")}
+                        />
+                    ) : (
+                        <p className={styles.muted}>{t("wallet.historyEmpty")}</p>
+                    )}
+                </div>
+            </section>
 
             <section className={styles.activity}>
                 <div className={styles.secHead}>

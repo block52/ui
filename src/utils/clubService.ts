@@ -1,6 +1,6 @@
 import { signChallenge } from "./clubLogin";
 import type { ClubLook } from "./clubLook";
-import { hasValue, isString } from "./guards";
+import { hasContent, hasElements, hasValue, isString } from "./guards";
 import { t } from "../i18n";
 
 /** A club as the lobby sees it (the club service's /public/clubs/:handle). */
@@ -49,6 +49,23 @@ export interface JoinChoices {
     acceptedTerms: boolean;
     acceptedHouseRules: boolean;
 }
+
+/**
+ * The Circle's tagline (Settings → Circle profile), shown under its name in the
+ * lobby; null when it has none or the club API is older and doesn't send one.
+ */
+export const circleTagline = (club: { tagline?: string } | undefined): string | null => {
+    const line = (club?.tagline ?? "").trim();
+    return hasContent(line) ? line : null;
+};
+
+/**
+ * The house rules a player reads before joining: the ones written from the
+ * Circle's settings and the Circle's own ("Our own rules"). Shown whenever the
+ * Circle has any, whether or not it asks players to tick that they accept them.
+ */
+export const houseRulesToRead = (info: Pick<ClubTerms, "houseRules"> | null): ClubTerms["houseRules"] =>
+    (info?.houseRules ?? []).map(g => ({ title: g.title, rules: g.rules.filter(hasContent) })).filter(g => hasElements(g.rules));
 
 /** Whether the join button can be pressed: everything the club asks for has been ticked. */
 export const canSubmitJoin = (info: ClubTerms | null, choices: Pick<JoinChoices, "acceptedTerms" | "acceptedHouseRules">): boolean =>
@@ -312,13 +329,15 @@ export interface ClubProof {
 export const payoutLabel = (kind: string): string => ({ rakeback: t("club.payoutRakeback"), "agent-payout": t("club.payoutAgent"), bonus: t("club.payoutBonus"), "union-settlement": t("club.payoutUnion") })[kind] ?? kind;
 
 /** What a player can ask for to protect themselves (block52-club#13). */
-export type ProtectionRequest = { action: "view" } | { action: "limit"; depositPerDay: number | null } | { action: "cool-off"; days: 1 | 7 | 30 } | { action: "exclude"; months: 6 | 12 | 60 | "permanent" };
+export type ProtectionRequest = { action: "view" } | { action: "limit"; depositPerDay: number | null } | { action: "loss-limit"; lossPerDay: number | null } | { action: "cool-off"; days: 1 | 7 | 30 } | { action: "exclude"; months: 6 | 12 | 60 | "permanent" };
 
 export interface ProtectionState {
     status: string;
     until: string | null;
     chosenByYou: boolean;
     depositLimit: { club: number | null; yours: number | null; counts: number | null; waiting: { depositPerDay: number | null; from: string } | null };
+    /** The player's own daily loss limit (older services don't send it). */
+    lossLimit?: { yours: number | null; waiting: { lossPerDay: number | null; from: string } | null };
 }
 
 export interface ProtectionApi {
@@ -385,3 +404,40 @@ export async function enablePush(api: PushApi, handle: string, mnemonic: string,
     await api.savePush({ address, club: handle, nonce: ch.nonce, signature: signed.signature, pubkey: signed.pubkey, subscription: sub.toJSON() });
     return "on";
 }
+
+/** A full Circle table's waitlist, as one player sees it (/public/waitlist/:club/:gameId, block52-club games.waitlist). */
+export interface WaitlistState {
+    /** The Circle runs a waitlist (Settings → Games → Waitlist). */
+    enabled: boolean;
+    /** How many are waiting. */
+    length: number;
+    /** This player's place in line, 1 = next; null when not waiting. */
+    position: number | null;
+    /** A seat is free and is being held for this player. */
+    seatOffered: boolean;
+    /** How long a held seat waits before it goes to the next player. */
+    offerMinutes: number;
+}
+
+export type WaitlistAction = "join" | "leave";
+
+/** The calls changeWaitlist needs from the club API. */
+export interface WaitlistApi {
+    getWaitlistChallenge: (address: string, club: string, gameId: string, action: WaitlistAction) => Promise<{ nonce: string; text: string }>;
+    setWaitlist: (body: { address: string; club: string; gameId: string; action: WaitlistAction; nonce: string; signature: string; pubkey: string }) => Promise<{ position: number | null; length: number }>;
+}
+
+/** Joins or leaves a table's waitlist, signed by the player's wallet so nobody can queue or drop someone else. */
+export async function changeWaitlist(api: WaitlistApi, handle: string, mnemonic: string, address: string, gameId: string, action: WaitlistAction): Promise<{ position: number | null; length: number }> {
+    const ch = await api.getWaitlistChallenge(address, handle, gameId, action);
+    const signed = await signChallenge(mnemonic, ch.text);
+    if (signed.address !== address) throw new Error(t("club.walletMismatch"));
+    return api.setWaitlist({ address, club: handle, gameId, action, nonce: ch.nonce, signature: signed.signature, pubkey: signed.pubkey });
+}
+
+/** The line under the waitlist button: where the player is, or how many are waiting. */
+export const waitlistText = (w: WaitlistState): string => {
+    if (w.seatOffered) return t("lobby.waitlistSeatReady", { minutes: w.offerMinutes });
+    if (hasValue(w.position)) return w.position === 1 ? t("lobby.waitlistNext") : t("lobby.waitlistPosition", { position: w.position, count: w.length });
+    return w.length === 0 ? t("lobby.waitlistEmpty") : t("lobby.waitlistWaiting", { count: w.length }); // guards-ok
+};

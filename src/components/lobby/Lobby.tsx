@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFindGames, treasuryAddress, type GameWithFormat } from "../../hooks/game/useFindGames";
 import { useTableClubs } from "../../hooks/club/useTableClubs";
+import { circleTagline } from "../../utils/clubService";
 import { useDeleteGame } from "../../hooks/game/useDeleteGame";
 import { useForceCloseGame } from "../../hooks/game/useForceCloseGame";
 import { useLobbyPrefs } from "../../hooks/lobby/useLobbyPrefs";
@@ -39,7 +40,7 @@ import {
     type GameTypeChip,
     type LobbyTab
 } from "../../utils/lobbyTabs";
-import { hasContent, hasElements, hasValue, isEmpty } from "../../utils/guards";
+import { hasContent, hasElements, hasValue, isEmpty, safeLength } from "../../utils/guards";
 import { useLanguage } from "../../i18n/useLanguage";
 import type { TranslationKey } from "../../i18n";
 import DeleteTableModal from "../modals/DeleteTableModal";
@@ -53,6 +54,8 @@ import StakePanel from "./StakePanel";
 import TablePreview from "./TablePreview";
 import { useWelcomeRedirect } from "../../hooks/wallet/useWelcomeRedirect";
 import styles from "./Lobby.module.css";
+import { Sparkline } from "../charts/Charts";
+import { useOnlineHistory } from "../../hooks/club/useOnlineHistory";
 
 interface LobbyProps {
     address: string | null;
@@ -123,6 +126,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     }, [searchOpen]);
 
     const rawGames = useMemo(() => allGames.filter(g => isListedTable(g, nowMs)), [allGames, nowMs]);
+    const onlineLine = useOnlineHistory();
     const inviteTables = useMemo(() => inviteOnlyTables(tableClubs), [tableClubs]);
     const clubNames = useMemo(() => Object.fromEntries(Object.entries(tableClubs).map(([id, c]) => [id, c.name])), [tableClubs]);
     const games = useMemo(
@@ -164,6 +168,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     const filterCount = activeFilterCount({ query, stakes, sizes, hideFull, hideEmpty, inviteOnly });
 
     const clubOf = useCallback((gameId: string) => tableClubs[gameId]?.name ?? DEFAULT_CLUB_NAME, [tableClubs]);
+    const clubTaglineOf = useCallback((gameId: string) => circleTagline(tableClubs[gameId]), [tableClubs]);
     const clearFilters = () => {
         setQuery("");
         setPrefs({ stakes: [], sizes: [], inviteOnly: false, hideFull: false, hideEmpty: false });
@@ -199,6 +204,11 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                     <span className={styles.liveLine}>
                         <span className={styles.dot} />
                         {t("lobby.liveLine", { tables: rawGames.length, players: seatedTotal(rawGames) })}
+                        {safeLength(onlineLine) > 1 && (
+                            <span className={styles.liveSpark} aria-hidden="true">
+                                <Sparkline values={onlineLine} color="#34d399" height={20} />
+                            </span>
+                        )}
                     </span>
                     <div className={styles.tabs} role="group" aria-label={t("lobby.areas")}>
                         {LOBBY_TABS.map(tb => (
@@ -492,6 +502,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 <TablePreview
                     game={preview}
                     clubName={clubOf(preview.gameId)}
+                    clubTagline={clubTaglineOf(preview.gameId)}
                     isCreator={isTableCreator(preview, address)}
                     nowMs={nowMs}
                     busy={isDeleting || isClosing}

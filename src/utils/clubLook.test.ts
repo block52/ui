@@ -1,13 +1,19 @@
 import { safeLook, socialLabel, tableStyleFor, tableStyleForLook } from "./clubLook";
 
 describe("safeLook", () => {
+    it("keeps the time check in range, and limits on unless switched off", () => {
+        expect(safeLook({ realityCheckMinutes: 60, playerLimits: { deposit: true, loss: false } })).toMatchObject({ realityCheckMinutes: 60, playerLimits: { deposit: true, loss: false } });
+        expect(safeLook({ realityCheckMinutes: 9999 })?.realityCheckMinutes).toBe(240);
+        expect(safeLook({ realityCheckMinutes: -5 })?.realityCheckMinutes).toBe(0);
+    });
+
     it("keeps a positive suggested deposit only", () => {
         expect(safeLook({ suggestedDeposit: 25 })?.suggestedDeposit).toBe(25);
         expect(safeLook({ suggestedDeposit: -1 })?.suggestedDeposit).toBe(0);
     });
 
     it("keeps what's safe", () => {
-        expect(safeLook({ logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"] })).toEqual({ theme: "block52", logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"], radio: [], suggestedDeposit: 0 });
+        expect(safeLook({ logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"] })).toEqual({ theme: "block52", logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"], realityCheckMinutes: 0, playerLimits: { deposit: true, loss: true }, radio: [], suggestedDeposit: 0 });
     });
 
     it("drops anything else", () => {

@@ -64,7 +64,8 @@
 .sync { flex-direction: row; align-items: center; gap: 14px; flex-wrap: wrap; }
 .sync b { font-size: 14px; }
 .fill { flex: 1; min-width: 120px; height: 8px; border-radius: 999px; background: var(--panel2); overflow: hidden; }
-.fill i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #3b82f6); }
+/* Same look as the Block52 chart kit's progress bar (components/charts). */
+.fill i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #7c3aed, #e879f9); box-shadow: 0 0 12px rgba(192, 38, 211, 0.45); transition: width 0.7s; }
 
 .secHead h2 { font-family: var(--disp); font-weight: 600; font-size: 20px; margin: 0; }
 .secHead p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
