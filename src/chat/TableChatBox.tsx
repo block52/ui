@@ -9,6 +9,7 @@ import { useTableChat } from "./useTableChat";
 import { senderLabel, relativeTime } from "./chatFormat";
 import { getTablePlayer, playerLabel, registerTablePlayers, TablePlayer, useTablePlayers } from "./players";
 import PlayerTag from "./PlayerTag";
+import { hasElements } from "../utils/guards";
 import { CIRCLE_PACK_ID, STICKERS, STICKER_PACKS, findSticker, getCirclePack, subscribeCirclePack } from "./stickers";
 import StickerArt from "./StickerArt";
 import { toggleFavourite, useFavourites } from "./favourites";
@@ -466,7 +467,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                         <div className="b52-chat__quick" aria-label="Quick chat stickers">
                             <div className="b52-chat__quick-hint">{cooldown ?? `Tap to pop it up above your seat · ${stickersRemaining()} of ${STICKER_RULE.max} left`}</div>
                             <div className="b52-chat__quick-grid">
-                                {circlePack.stickers.length > 0 && (
+                                {hasElements(circlePack.stickers) && (
                                     <React.Fragment key="circle">
                                         <div className="b52-chat__quick-pack">{circlePack.name || "Circle"}</div>
                                         {circlePack.stickers.map(st => renderSticker(st.id, CIRCLE_PACK_ID))}
