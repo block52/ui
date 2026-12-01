@@ -8,9 +8,10 @@ import { hasElements, isEmpty } from "../utils/guards";
 
 /**
  * A club's posters, 1 to 3, when the player opens the lobby (block52-club#4).
- * Always skippable; once closed, those posters don't come back. Never over a table.
+ * Always skippable. Once closed they come back as often as the Circle chose
+ * (promos.posterShow: every login, once a day, or only when they change). Never over a table.
  */
-export const ClubPosters: React.FC<{ posters: ClubMessage[]; dismiss: (id: string) => void }> = ({ posters, dismiss }) => {
+export const ClubPosters: React.FC<{ posters: ClubMessage[]; dismiss: (poster: ClubMessage) => void }> = ({ posters, dismiss }) => {
     const { pathname } = useLocation();
     const [index, setIndex] = useState(0);
     // The set on screen stays put while it's open, even if new ones arrive.
@@ -28,7 +29,7 @@ export const ClubPosters: React.FC<{ posters: ClubMessage[]; dismiss: (id: strin
     }, [ids]);
 
     const close = () => {
-        shown.forEach(p => dismiss(p.id));
+        shown.forEach(p => dismiss(p));
         setShown([]);
     };
 
@@ -50,16 +51,20 @@ export const ClubPosters: React.FC<{ posters: ClubMessage[]; dismiss: (id: strin
     const body = (
         <>
             {poster.image && <img src={poster.image} alt="" className="w-full max-h-[50vh] object-cover rounded-t-xl" />}
-            <div className="p-5">
-                {poster.headline && (
-                    <h2 dir="auto" className="text-xl font-bold text-white">
-                        {poster.headline}
-                    </h2>
-                )}
-                <p dir="auto" className="mt-1 text-gray-200">
-                    {poster.text}
-                </p>
-            </div>
+            {(poster.headline || poster.text) && (
+                <div className="p-5">
+                    {poster.headline && (
+                        <h2 dir="auto" className="text-xl font-bold text-white">
+                            {poster.headline}
+                        </h2>
+                    )}
+                    {poster.text && (
+                        <p dir="auto" className="mt-1 text-gray-200">
+                            {poster.text}
+                        </p>
+                    )}
+                </div>
+            )}
         </>
     );
 
@@ -68,7 +73,7 @@ export const ClubPosters: React.FC<{ posters: ClubMessage[]; dismiss: (id: strin
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
             role="dialog"
             aria-modal="true"
-            aria-label={poster.headline ?? poster.text}
+            aria-label={poster.headline || poster.text || undefined}
             data-testid="club-posters"
         >
             <div className="relative w-full max-w-lg rounded-xl border border-gray-700 bg-gray-900 shadow-2xl">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useClubApi } from "../../context/ClubApiContext";
 import { useLanguage } from "../../i18n/useLanguage";
 import { getCosmosAddress } from "../../utils/cosmos/storage";
-import { ClubMessage, markMessageSeen, nextMessage, nextPosters, readSeenMessages } from "../../utils/clubMessages";
+import { ClubMessage, markMessageSeen, markPosterSeen, nextMessage, nextPosters, readSeenMessages, readSessionPosters } from "../../utils/clubMessages";
 
 const POLL_MS = 60_000;
 
@@ -15,6 +15,7 @@ export function useClubMessages() {
     const { language } = useLanguage();
     const [messages, setMessages] = useState<ClubMessage[]>([]);
     const [seen, setSeen] = useState<string[]>(readSeenMessages);
+    const [sessionSeen, setSessionSeen] = useState<string[]>(readSessionPosters);
     const address = getCosmosAddress();
 
     useEffect(() => {
@@ -37,5 +38,18 @@ export function useClubMessages() {
         setSeen(readSeenMessages());
     }, []);
 
-    return { banner: nextMessage(messages, "banner", seen), dropdown: nextMessage(messages, "dropdown", seen), posters: nextPosters(messages, seen), dismiss };
+    // Posters come back as often as the Circle chose (promos.posterShow).
+    const dismissPoster = useCallback((poster: ClubMessage) => {
+        markPosterSeen(poster);
+        setSeen(readSeenMessages());
+        setSessionSeen(readSessionPosters());
+    }, []);
+
+    return {
+        banner: nextMessage(messages, "banner", seen),
+        dropdown: nextMessage(messages, "dropdown", seen),
+        posters: nextPosters(messages, seen, 3, sessionSeen),
+        dismiss,
+        dismissPoster
+    };
 }
