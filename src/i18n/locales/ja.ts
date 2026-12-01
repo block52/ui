@@ -647,6 +647,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "新しい規約に同意する",
     "club.signNote": "参加するとウォレットで一度だけのメッセージに署名します。資金が動くことはなく、費用もかかりません。お金はあなた自身のウォレットに残ります。",
     "club.missions": "ミッション",
+    "club.noticeboard": "掲示板",
     "club.referTitle": "友達を紹介：それぞれ ${amount}",
     "club.referText": "このリンクを送ってください。友達が十分にプレイすると、二人ともボーナスがもらえます。リンクにはあなたのウォレットアドレスが含まれます。",
     "club.leaderboard": "リーダーボード",

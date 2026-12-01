@@ -647,6 +647,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Hyväksy uudet ehdot",
     "club.signNote": "Liittyessäsi allekirjoitat kertaluontoisen viestin lompakollasi. Se ei koskaan siirrä rahaa eikä maksa mitään. Rahasi pysyvät omassa lompakossasi.",
     "club.missions": "Tehtävät",
+    "club.noticeboard": "Ilmoitustaulu",
     "club.referTitle": "Kutsu kaveri: ${amount} kummallekin",
     "club.referText": "Lähetä tämä linkki. Saatte molemmat bonuksen, kun kaverisi on pelannut tarpeeksi. Linkissä on lompakkosi osoite.",
     "club.leaderboard": "Tulostaulu",

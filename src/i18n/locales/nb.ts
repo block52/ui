@@ -647,6 +647,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Godta de nye vilkårene",
     "club.signNote": "Når du blir med, signerer du en engangsmelding med lommeboken din. Den flytter aldri penger og koster ingenting. Pengene dine blir i din egen lommebok.",
     "club.missions": "Oppdrag",
+    "club.noticeboard": "Oppslagstavle",
     "club.referTitle": "Verv en venn: ${amount} hver",
     "club.referText": "Send dem denne lenken. Dere får begge bonusen når de har spilt nok. Den inneholder lommebokadressen din.",
     "club.leaderboard": "Toppliste",

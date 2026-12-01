@@ -647,6 +647,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Neue Bedingungen akzeptieren",
     "club.signNote": "Beim Beitritt signierst du eine einmalige Nachricht mit deiner Wallet. Dabei wird nie Geld bewegt und es kostet nichts. Dein Geld bleibt in deiner eigenen Wallet.",
     "club.missions": "Missionen",
+    "club.noticeboard": "Schwarzes Brett",
     "club.referTitle": "Freunde werben: je ${amount}",
     "club.referText": "Schick ihnen diesen Link. Ihr bekommt beide den Bonus, sobald sie genug gespielt haben. Er enthält deine Wallet-Adresse.",
     "club.leaderboard": "Rangliste",

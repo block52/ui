@@ -647,6 +647,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "接受新条款",
     "club.signNote": "加入时会用你的钱包签署一条一次性消息。它不会转移任何资金，也不收任何费用。你的钱始终留在你自己的钱包里。",
     "club.missions": "任务",
+    "club.noticeboard": "公告板",
     "club.referTitle": "邀请好友：每人 ${amount}",
     "club.referText": "把这个链接发给对方。等对方玩够了，你们都能拿到奖金。链接里包含你的钱包地址。",
     "club.leaderboard": "排行榜",

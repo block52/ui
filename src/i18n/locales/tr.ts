@@ -647,6 +647,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Yeni koşulları kabul et",
     "club.signNote": "Katılmak, cüzdanınla tek seferlik bir mesaj imzalar. Hiçbir zaman para taşımaz ve ücretsizdir. Paran kendi cüzdanında kalır.",
     "club.missions": "Görevler",
+    "club.noticeboard": "Duyuru panosu",
     "club.referTitle": "Arkadaşını davet et: her birinize ${amount}",
     "club.referText": "Bu bağlantıyı ona gönder. Yeterince oynadığında ikiniz de bonusu alırsınız. Bağlantı cüzdan adresini içerir.",
     "club.leaderboard": "Liderlik tablosu",
