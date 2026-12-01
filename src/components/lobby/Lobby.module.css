@@ -252,9 +252,10 @@ a.pill:hover { color: #fff; }
 .tdPayRow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 48px; align-items: center; gap: 10px; font-size: 13px; }
 .tdPlace { font-weight: 700; color: var(--muted); }
 .tdBar { height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
-.tdBar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(124, 58, 237, 0.55), rgba(77, 208, 248, 0.55)); }
+/* Same look as the Block52 chart kit's progress bar (components/charts): first place full strength, the rest softer. */
+.tdBar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(124, 58, 237, 0.6), rgba(232, 121, 249, 0.6)); }
 .tdPayFirst .tdPlace { color: var(--gold); }
-.tdPayFirst .tdBar i { background: var(--grad); }
+.tdPayFirst .tdBar i { background: linear-gradient(90deg, #7c3aed, #e879f9); box-shadow: 0 0 12px rgba(192, 38, 211, 0.45); }
 .tdAmt { font-family: var(--mono); font-weight: 600; }
 .tdPct { font-family: var(--mono); font-size: 12px; color: var(--faint); text-align: right; }
 .tdNote { margin: 0; font-size: 12.5px; color: var(--muted); }

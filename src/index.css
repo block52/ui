@@ -14,3 +14,84 @@ body,
     min-width: 100%;
     overflow-x: hidden;
 }
+
+/*
+ * Block52 charts (src/components/charts/Charts.tsx). The same block is in the Circle console's src/index.css, so the two match.
+ */
+.b52c-card {
+  background: linear-gradient(180deg, #121423 0%, #0e1019 100%);
+  border: 1px solid #23263a;
+  border-radius: 16px;
+  position: relative;
+}
+.b52c-num {
+  font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.b52c-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: b52c-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+}
+.b52c-fade {
+  opacity: 0;
+  animation: b52c-fade 0.9s ease-out 0.35s forwards;
+}
+.b52c-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: b52c-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.b52c-seg {
+  animation: b52c-seg 1s cubic-bezier(0.3, 0.7, 0.2, 1) both;
+}
+.b52c-pulse {
+  animation: b52c-pulse 1.8s ease-in-out infinite;
+}
+.b52c-col:hover,
+.b52c-col:focus-visible {
+  background: rgba(167, 139, 250, 0.07);
+  outline: none;
+}
+@keyframes b52c-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes b52c-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes b52c-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes b52c-seg {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes b52c-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 121, 249, 0), 0 0 10px rgba(232, 121, 249, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(232, 121, 249, 0.25), 0 0 18px rgba(232, 121, 249, 0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .b52c-draw,
+  .b52c-fade,
+  .b52c-grow,
+  .b52c-seg,
+  .b52c-pulse {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}
+
