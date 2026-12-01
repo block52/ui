@@ -10,12 +10,13 @@ const field = "rounded-lg border border-gray-600 bg-gray-950 px-3 py-2 text-sm t
 const button = "rounded-lg border border-gray-600 px-3 py-2 text-sm text-white hover:bg-gray-800 disabled:opacity-40";
 
 /** A member's own deposit limit, breaks and self-exclusion at a club (block52-club#13). Each change is signed by their wallet. */
-export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({ handle, clubName }) => {
+export const ClubProtection: React.FC<{ handle: string; clubName: string; limits?: { deposit: boolean; loss: boolean } }> = ({ handle, clubName, limits = { deposit: true, loss: true } }) => {
     const api = useClubApi();
     const address = getCosmosAddress();
     const mnemonic = getCosmosMnemonic();
     const [state, setState] = useState<ProtectionState | null>(null);
     const [limit, setLimit] = useState("");
+    const [loss, setLoss] = useState("");
     const [pickedDays, setDays] = useState(7);
     const [pickedMonths, setMonths] = useState<number | "permanent">(6);
     const [busy, setBusy] = useState(false);
@@ -57,6 +58,7 @@ export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({
                 {state && (
                     <>
                         <p className={blocked ? "text-amber-200" : "text-gray-300"}>{protectionText(state)}</p>
+                        {limits.deposit && (
                         <div>
                             <div className="text-gray-300">
                                 {t("club.dailyLimit")} <b>{money(state.depositLimit.counts)}</b>
@@ -96,6 +98,37 @@ export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({
                                 )}
                             </div>
                         </div>
+                        )}
+                        {limits.loss && state.lossLimit && (
+                            <div>
+                                <div className="text-gray-300">
+                                    {t("club.lossLimit")} <b>{money(state.lossLimit.yours)}</b>
+                                </div>
+                                {state.lossLimit.waiting && (
+                                    <div className="text-xs text-gray-500">
+                                        {t("club.limitChanging", { limit: money(state.lossLimit.waiting.lossPerDay), date: new Date(state.lossLimit.waiting.from).toLocaleString() })}
+                                    </div>
+                                )}
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    <input
+                                        className={`${field} w-32`}
+                                        inputMode="decimal"
+                                        placeholder={t("club.perDayPlaceholder")}
+                                        value={loss}
+                                        onChange={e => setLoss(e.target.value.replace(/[^0-9.]/g, ""))}
+                                        aria-label={t("club.lossLimit")}
+                                    />
+                                    <button type="button" className={button} disabled={busy || !loss} onClick={() => send({ action: "loss-limit", lossPerDay: Number(loss) }).then(() => setLoss(""))}>
+                                        {t("club.setLimit")}
+                                    </button>
+                                    {hasValue(state.lossLimit.yours) && (
+                                        <button type="button" className={button} disabled={busy} onClick={() => send({ action: "loss-limit", lossPerDay: null })}>
+                                            {t("club.removeLimit")}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                         {!blocked && (
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="text-gray-300">{t("club.breakFor")}</span>

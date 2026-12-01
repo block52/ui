@@ -10,12 +10,15 @@ import { useLanguage } from "../../i18n/useLanguage";
 import { hasContent, hasElements, hasValue } from "../../utils/guards";
 import MiniTable from "./MiniTable";
 import TournamentDetail from "./TournamentDetail";
+import WaitlistButton from "./WaitlistButton";
 import { useLobbyTournamentLive } from "../../hooks/lobby/useLobbyTournamentLive";
 import styles from "./Lobby.module.css";
 
 interface TablePreviewProps {
     game: GameWithFormat;
     clubName: string;
+    /** One line under the Circle's name; null when it has none. */
+    clubTagline: string | null;
     isCreator: boolean;
     nowMs: number;
     busy: boolean;
@@ -38,7 +41,7 @@ interface TablePreviewProps {
  * table's creator also gets Delete (empty table) or Close and refund (cash
  * table with players); tournaments can't be force-closed (poker-vm#2173).
  */
-const TablePreview: React.FC<TablePreviewProps> = ({ game, clubName, isCreator, nowMs, busy, others, similar, onCreateSimilar, onPick, onClose, onDelete, onForceClose }) => {
+const TablePreview: React.FC<TablePreviewProps> = ({ game, clubName, clubTagline, isCreator, nowMs, busy, others, similar, onCreateSimilar, onPick, onClose, onDelete, onForceClose }) => {
     const { t } = useLanguage();
     const tournament = isTournamentFormat(game.gameFormat);
     const live = useLobbyTournamentLive(tournament ? game.gameId : undefined);
@@ -114,6 +117,7 @@ const TablePreview: React.FC<TablePreviewProps> = ({ game, clubName, isCreator, 
                         <div>
                             <small>{t("lobby.club")}</small>
                             <b style={{ fontFamily: "inherit" }}>{clubName}</b>
+                            {hasValue(clubTagline) && <span className={styles.kvNote}>{clubTagline}</span>}
                         </div>
                         <div>
                             <small>{t("lobby.tableId")}</small>
@@ -176,6 +180,7 @@ const TablePreview: React.FC<TablePreviewProps> = ({ game, clubName, isCreator, 
                         </a>
                     ) : (
                         <>
+                            {isCashFormat(game.gameFormat) ? <WaitlistButton gameId={game.gameId} /> : null}
                             <a href={`/table/${game.gameId}`} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnXl} ${styles.btnGhost}`}>
                                 {t("lobby.watch")}
                             </a>
