@@ -47,6 +47,8 @@ export class CosmosApi extends HTTPClient {
     public getAccounts = (limit?: number) => this.get(`/cosmos/auth/v1beta1/accounts${limit ? `?pagination.limit=${limit}` : ""}`);
     public getBalanceByAddress = (address: string) => this.get(`/cosmos/bank/v1beta1/balances/${address}`);
     /** Decoded txs matching an event query, oldest first (e.g. `hand_started.game_id='0x…'`). */
+    /** The newest transactions matching an event query (wallet history). */
+    public searchTxsNewest = (eventQuery: string, limit: number) => this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=${limit}`);
     public searchTxs = (eventQuery: string, limit: number) =>
         this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=1&limit=${limit}`);
     /** A committed tx by hash (404 until it is in a block); `tx_response.code` is its execution result. */
@@ -137,6 +139,8 @@ function buildPlayerQuery(params: PlayerSearchParams): string {
  * Also the staff sign-in challenge used by /club-login.
  */
 export class ClubApi extends HTTPClient {
+    /** Players seated and tables open across the network, every 5 minutes, for the lobby's live line. */
+    public getOnline = (hours = 24) => this.get<{ samples: { at: string; players: number; tables: number }[] }>(`/public/online?hours=${hours}`);
     public getTableClubs = () => this.get<{ tables: Record<string, { handle: string; name: string; joining?: "open" | "approval" | "invite" }> }>("/public/table-clubs");
     public getClub = (handle: string) => this.get(`/public/clubs/${encodeURIComponent(handle)}`);
     public getMembership = (handle: string, address: string) => this.get(`/public/clubs/${encodeURIComponent(handle)}/members/${encodeURIComponent(address)}`);

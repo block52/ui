@@ -91,6 +91,9 @@ export const en = {
     "wallet.disconnect": "Disconnect",
     "wallet.activity": "Activity",
     "wallet.activitySub": "Your latest deposits, buy-ins and cash-outs.",
+    "wallet.history": "Balance history",
+    "wallet.historySub": "Your USDC balance after each move in or out, from the chain.",
+    "wallet.historyEmpty": "Your balance line appears after your first deposit.",
     "wallet.switch": "Use a different wallet",
     "wallet.switchConfirm": "Remove this wallet from this device? Write down your recovery phrase first, or you will lose its chips.",
 
@@ -239,7 +242,7 @@ export const en = {
     "explorer.tileAwardsSub": "The nit, the maniac and more",
     "explorer.live": "Chain is live",
     "explorer.down": "Can't reach the chain",
-    "explorer.beatSub": "A new block every ~{s}s. Taller bar = busier block.",
+    "explorer.beatSub": "A new block every ~{s}s. Higher line = busier block.",
     "explorer.beatSubPlain": "Taller bar = busier block.",
     "explorer.barTitle": "Block #{h} · {n} actions",
     "explorer.kLatest": "Latest block",
