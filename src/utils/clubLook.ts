@@ -1,4 +1,4 @@
-import { isString } from "./guards";
+import { isNumber, isString } from "./guards";
 import { TableStyle, skinForTheme } from "./tableStyle";
 import type { SiteLook } from "./siteLook";
 /** How a club looks to players (block52-club#39), as the club service sends it. */
@@ -14,6 +14,10 @@ export interface ClubLook {
     socials: string[];
     /** Table radio stations the club chose (block52-club#46). */
     radio: { name: string; url: string }[];
+    /** Responsible gaming: a time check every this many minutes at the club's tables, 0 = off. */
+    realityCheckMinutes: number;
+    /** Which limits the club lets players set themselves. */
+    playerLimits: { deposit: boolean; loss: boolean };
 }
 
 /**
@@ -35,6 +39,8 @@ export function safeLook(raw: Partial<ClubLook> | null | undefined): ClubLook | 
         cardBack: named || isHttps(raw.cardBack) ? (raw.cardBack as string) : "default",
         language: isString(raw.language) ? raw.language : "en",
         socials: Array.isArray(raw.socials) ? raw.socials.filter(isHttps) : [],
+        realityCheckMinutes: isNumber(raw.realityCheckMinutes) && Number.isFinite(raw.realityCheckMinutes) ? Math.min(240, Math.max(0, Math.round(raw.realityCheckMinutes))) : 0,
+        playerLimits: { deposit: raw.playerLimits?.deposit !== false, loss: raw.playerLimits?.loss !== false },
         radio: Array.isArray(raw.radio) ? raw.radio.filter(s => s && isString(s.name) && s.name.trim() && isHttps(s.url)).slice(0, 10).map(s => ({ name: s.name.slice(0, 40), url: s.url })) : []
     };
 }
