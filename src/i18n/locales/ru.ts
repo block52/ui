@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ в день",
     "club.setLimit": "Установить лимит",
     "club.removeLimit": "Убрать мой лимит",
+    "club.suggestedDeposit": "Рекомендуемое первое пополнение: {amount}. Вы можете внести любую сумму на свой кошелёк.",
     "club.breakFor": "Взять перерыв на",
     "club.breakLength": "Длительность перерыва",
     "club.oneDay": "1 день",

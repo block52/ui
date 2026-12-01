@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ bawat araw",
     "club.setLimit": "Itakda ang limitasyon",
     "club.removeLimit": "Alisin ang limitasyon ko",
+    "club.suggestedDeposit": "Iminumungkahing unang deposito: {amount}. Puwede kang magdeposito ng kahit magkano sa sarili mong wallet.",
     "club.breakFor": "Magpahinga nang",
     "club.breakLength": "Haba ng pahinga",
     "club.oneDay": "1 araw",

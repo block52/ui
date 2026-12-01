@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "1日あたり $",
     "club.setLimit": "上限を設定",
     "club.removeLimit": "上限を解除",
+    "club.suggestedDeposit": "おすすめの初回入金：{amount}。ご自分のウォレットにはいくらでも入金できます。",
     "club.breakFor": "休憩する期間",
     "club.breakLength": "休憩の長さ",
     "club.oneDay": "1日",

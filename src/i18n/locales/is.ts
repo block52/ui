@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ á dag",
     "club.setLimit": "Setja mörk",
     "club.removeLimit": "Fjarlægja mörkin mín",
+    "club.suggestedDeposit": "Tillaga að fyrstu innborgun: {amount}. Þú getur lagt hvaða upphæð sem er inn í eigið veski.",
     "club.breakFor": "Taka hlé í",
     "club.breakLength": "Lengd hlés",
     "club.oneDay": "1 dag",

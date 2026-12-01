@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "Günlük $",
     "club.setLimit": "Limiti ayarla",
     "club.removeLimit": "Limitimi kaldır",
+    "club.suggestedDeposit": "Önerilen ilk yatırım: {amount}. Kendi cüzdanına istediğin tutarı yatırabilirsin.",
     "club.breakFor": "Mola süresi",
     "club.breakLength": "Mola süresi",
     "club.oneDay": "1 gün",

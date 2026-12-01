@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ ต่อวัน",
     "club.setLimit": "ตั้งวงเงิน",
     "club.removeLimit": "ยกเลิกวงเงินของฉัน",
+    "club.suggestedDeposit": "ยอดฝากครั้งแรกที่แนะนำ: {amount} คุณฝากเข้ากระเป๋าของตัวเองได้ทุกจำนวน",
     "club.breakFor": "พักเป็นเวลา",
     "club.breakLength": "ระยะเวลาพัก",
     "club.oneDay": "1 วัน",

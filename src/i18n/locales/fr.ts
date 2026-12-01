@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ par jour",
     "club.setLimit": "Fixer la limite",
     "club.removeLimit": "Supprimer ma limite",
+    "club.suggestedDeposit": "Premier dépôt suggéré : {amount}. Vous pouvez déposer le montant de votre choix sur votre propre portefeuille.",
     "club.breakFor": "Faire une pause de",
     "club.breakLength": "Durée de la pause",
     "club.oneDay": "1 jour",

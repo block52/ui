@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ per dag",
     "club.setLimit": "Sett grense",
     "club.removeLimit": "Fjern grensen min",
+    "club.suggestedDeposit": "Foreslått første innskudd: {amount}. Du kan sette inn hvilket som helst beløp i din egen lommebok.",
     "club.breakFor": "Ta en pause i",
     "club.breakLength": "Pausens lengde",
     "club.oneDay": "1 dag",

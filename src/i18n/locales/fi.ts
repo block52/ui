@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ päivässä",
     "club.setLimit": "Aseta raja",
     "club.removeLimit": "Poista rajani",
+    "club.suggestedDeposit": "Ehdotettu ensitalletus: {amount}. Voit tallettaa omaan lompakkoosi minkä tahansa summan.",
     "club.breakFor": "Pidä taukoa",
     "club.breakLength": "Tauon pituus",
     "club.oneDay": "1 päivä",

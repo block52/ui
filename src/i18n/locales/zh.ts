@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "每天 $",
     "club.setLimit": "设置限额",
     "club.removeLimit": "取消我的限额",
+    "club.suggestedDeposit": "建议首次存款：{amount}。你可以向自己的钱包存入任意金额。",
     "club.breakFor": "休息",
     "club.breakLength": "休息时长",
     "club.oneDay": "1 天",

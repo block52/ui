@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ per dag",
     "club.setLimit": "Sätt gräns",
     "club.removeLimit": "Ta bort min gräns",
+    "club.suggestedDeposit": "Föreslagen första insättning: {amount}. Du kan sätta in valfritt belopp i din egen plånbok.",
     "club.breakFor": "Ta en paus i",
     "club.breakLength": "Pausens längd",
     "club.oneDay": "1 dag",

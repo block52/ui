@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "하루 $",
     "club.setLimit": "한도 설정",
     "club.removeLimit": "내 한도 해제",
+    "club.suggestedDeposit": "추천 첫 입금액: {amount}. 내 지갑에 얼마든지 입금할 수 있어요.",
     "club.breakFor": "휴식 기간",
     "club.breakLength": "휴식 기간",
     "club.oneDay": "1일",

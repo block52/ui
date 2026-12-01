@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ प्रति दिन",
     "club.setLimit": "सीमा तय करें",
     "club.removeLimit": "मेरी सीमा हटाएं",
+    "club.suggestedDeposit": "सुझाई गई पहली जमा: {amount}। आप अपने वॉलेट में कोई भी राशि जमा कर सकते हैं।",
     "club.breakFor": "ब्रेक लें",
     "club.breakLength": "ब्रेक की अवधि",
     "club.oneDay": "1 दिन",

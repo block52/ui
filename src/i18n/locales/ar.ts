@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ في اليوم",
     "club.setLimit": "تعيين الحد",
     "club.removeLimit": "إزالة حدّي",
+    "club.suggestedDeposit": "الإيداع الأول المقترح: {amount}. يمكنك إيداع أي مبلغ في محفظتك.",
     "club.breakFor": "خذ استراحة لمدة",
     "club.breakLength": "مدة الاستراحة",
     "club.oneDay": "يوم واحد",

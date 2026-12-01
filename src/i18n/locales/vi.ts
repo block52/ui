@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ mỗi ngày",
     "club.setLimit": "Đặt hạn mức",
     "club.removeLimit": "Bỏ hạn mức của tôi",
+    "club.suggestedDeposit": "Khoản nạp đầu gợi ý: {amount}. Bạn có thể nạp bao nhiêu tùy ý vào ví của mình.",
     "club.breakFor": "Nghỉ trong",
     "club.breakLength": "Thời gian nghỉ",
     "club.oneDay": "1 ngày",

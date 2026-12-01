@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ per hari",
     "club.setLimit": "Atur batas",
     "club.removeLimit": "Hapus batasku",
+    "club.suggestedDeposit": "Setoran pertama yang disarankan: {amount}. Anda bisa menyetor berapa pun ke dompet Anda sendiri.",
     "club.breakFor": "Istirahat selama",
     "club.breakLength": "Lama istirahat",
     "club.oneDay": "1 hari",

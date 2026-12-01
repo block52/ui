@@ -1,8 +1,13 @@
 import { safeLook, socialLabel, tableStyleFor, tableStyleForLook } from "./clubLook";
 
 describe("safeLook", () => {
+    it("keeps a positive suggested deposit only", () => {
+        expect(safeLook({ suggestedDeposit: 25 })?.suggestedDeposit).toBe(25);
+        expect(safeLook({ suggestedDeposit: -1 })?.suggestedDeposit).toBe(0);
+    });
+
     it("keeps what's safe", () => {
-        expect(safeLook({ logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"] })).toEqual({ theme: "block52", logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"], radio: [] });
+        expect(safeLook({ logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"] })).toEqual({ theme: "block52", logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"], radio: [], suggestedDeposit: 0 });
     });
 
     it("drops anything else", () => {

@@ -732,6 +732,7 @@ export const en = {
     "club.perDayPlaceholder": "$ per day",
     "club.setLimit": "Set limit",
     "club.removeLimit": "Remove my limit",
+    "club.suggestedDeposit": "Suggested first deposit: {amount}. You can deposit any amount to your own wallet.",
     "club.breakFor": "Take a break for",
     "club.breakLength": "Break length",
     "club.oneDay": "1 day",

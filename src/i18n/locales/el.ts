@@ -713,6 +713,7 @@ const strings: Translations = {
     "club.perDayPlaceholder": "$ ανά ημέρα",
     "club.setLimit": "Ορισμός ορίου",
     "club.removeLimit": "Αφαίρεση του ορίου μου",
+    "club.suggestedDeposit": "Προτεινόμενη πρώτη κατάθεση: {amount}. Μπορείτε να καταθέσετε οποιοδήποτε ποσό στο δικό σας πορτοφόλι.",
     "club.breakFor": "Διάλειμμα για",
     "club.breakLength": "Διάρκεια διαλείμματος",
     "club.oneDay": "1 ημέρα",
