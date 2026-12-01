@@ -2,7 +2,7 @@ import { Secp256k1HdWallet } from "@cosmjs/amino";
 import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
 import { fromBase64 } from "@cosmjs/encoding";
 import { signedBytes } from "./clubLogin";
-import { keyBytes, chatRefusal, protect, protectionText, payoutLabel, referralLink, newNotifications, saveNotifications, type NotificationApi, canSubmitJoin, claimBonus, clubAsksForKyc, offerText, type ClaimApi, joinButtonLabel, joinClub, joiningText, membershipText, seatRefusal, seatProofFrom, depositRefusal, submitKyc, tableSummary, type ClubTerms, type JoinApi, type KycApi, type PublicClubTable, type SeatApi } from "./clubService";
+import { keyBytes, chatRefusal, circleTagline, houseRulesToRead, protect, protectionText, payoutLabel, referralLink, newNotifications, saveNotifications, type NotificationApi, canSubmitJoin, claimBonus, clubAsksForKyc, offerText, type ClaimApi, joinButtonLabel, joinClub, joiningText, membershipText, seatRefusal, seatProofFrom, depositRefusal, submitKyc, tableSummary, type ClubTerms, type JoinApi, type KycApi, type PublicClubTable, type SeatApi, changeWaitlist, waitlistText, type WaitlistApi, type WaitlistState } from "./clubService";
 
 // The standard BIP-39 test phrase: a throwaway wallet, never funded.
 const MNEMONIC = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -26,6 +26,39 @@ describe("club page wording", () => {
     it("summarises a table, dollars for cash and chips otherwise", () => {
         expect(tableSummary(table())).toBe("Hold'em · Cash · $0.01/$0.02 · 3/6 seated");
         expect(tableSummary(table({ format: "sit-and-go", variant: "omaha", smallBlind: 25, bigBlind: 50 }))).toBe("Omaha · Sit & Go · 25/50 · 3/6 seated");
+    });
+});
+
+describe("circleTagline", () => {
+    it("gives the Circle's tagline, trimmed", () => {
+        expect(circleTagline({ tagline: "  Friendly games every night " })).toBe("Friendly games every night");
+    });
+
+    it("is null when there's none, it's blank, or the API is older", () => {
+        expect(circleTagline({ tagline: "" })).toBeNull();
+        expect(circleTagline({ tagline: "   " })).toBeNull();
+        expect(circleTagline({})).toBeNull();
+        expect(circleTagline(undefined)).toBeNull();
+    });
+});
+
+describe("houseRulesToRead", () => {
+    it("keeps the Circle's own rules and drops empty groups and blank lines", () => {
+        const info = {
+            houseRules: [
+                { title: "Games", rules: ["No-limit Hold'em", ""] },
+                { title: "At the table", rules: [] },
+                { title: "Our own rules", rules: ["English only at the table"] }
+            ]
+        };
+        expect(houseRulesToRead(info)).toEqual([
+            { title: "Games", rules: ["No-limit Hold'em"] },
+            { title: "Our own rules", rules: ["English only at the table"] }
+        ]);
+    });
+
+    it("is empty before the Circle's details load", () => {
+        expect(houseRulesToRead(null)).toEqual([]);
     });
 });
 
@@ -330,5 +363,49 @@ describe("deposit limits (block52-club#13)", () => {
         const spy = jest.spyOn(console, "error").mockImplementation(() => {});
         expect(await depositRefusal({ getTableClubs: tables, canSit: async () => Promise.reject(new Error("down")) }, "0x1", "b521a", 10)).toBeNull();
         spy.mockRestore();
+    });
+});
+
+describe("waitlist (block52-club games.waitlist)", () => {
+    const w = (over: Partial<WaitlistState> = {}): WaitlistState => ({ enabled: true, length: 3, position: null, seatOffered: false, offerMinutes: 3, ...over });
+
+    it("says where the player is in line", () => {
+        expect(waitlistText(w({ position: 1 }))).toBe("You're next. We'll tell you when a seat frees.");
+        expect(waitlistText(w({ position: 2 }))).toBe("You're number 2 of 3 in line.");
+    });
+
+    it("says how many wait when the player isn't in line", () => {
+        expect(waitlistText(w())).toBe("3 waiting.");
+        expect(waitlistText(w({ length: 0 }))).toBe("No one waiting. Join and you're next.");
+    });
+
+    it("says when a seat is held for the player", () => {
+        expect(waitlistText(w({ position: 1, seatOffered: true }))).toBe("Your seat is ready. Sit within 3 minutes.");
+    });
+
+    it("signs a join for exactly this table", async () => {
+        const sent: { action: string; gameId: string; signature: string }[] = [];
+        const asked: string[] = [];
+        const api: WaitlistApi = {
+            getWaitlistChallenge: async (_a, _c, gameId, action) => {
+                asked.push(`${action}:${gameId}`);
+                return { nonce: "n", text: `Block52 Circle: waitlist\nAction: ${action} the waitlist for table ${gameId}` };
+            },
+            setWaitlist: async b => {
+                sent.push(b);
+                return { position: 1, length: 1 };
+            }
+        };
+        const real = await Secp256k1HdWallet.fromMnemonic(MNEMONIC, { prefix: "b52" });
+        const [{ address }] = await real.getAccounts();
+        expect(await changeWaitlist(api, "block52", MNEMONIC, address, "0xabc", "join")).toEqual({ position: 1, length: 1 });
+        expect(asked).toEqual(["join:0xabc"]);
+        expect(sent[0]).toMatchObject({ action: "join", gameId: "0xabc", club: "block52" });
+        expect(sent[0].signature).toBeTruthy();
+    });
+
+    it("won't sign for a different wallet", async () => {
+        const api: WaitlistApi = { getWaitlistChallenge: async () => ({ nonce: "n", text: "x" }), setWaitlist: async () => ({ position: null, length: 0 }) };
+        await expect(changeWaitlist(api, "block52", MNEMONIC, "b521someoneelse", "0xabc", "leave")).rejects.toThrow();
     });
 });

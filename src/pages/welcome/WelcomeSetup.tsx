@@ -80,11 +80,16 @@ const WelcomeSetup: React.FC = () => {
 
                 {step === "start" ? (
                     <section className={styles.step}>
+                        {/* Four cards that keep turning over: a violet Block52 back, then the suit (CSS only). */}
                         <div className={styles.suits} aria-hidden="true">
-                            <span>♠</span>
-                            <span>♥</span>
-                            <span>♦</span>
-                            <span>♣</span>
+                            {["♠", "♥", "♦", "♣"].map(suit => (
+                                <span key={suit}>
+                                    <span className={styles.flip}>
+                                        <span className={styles.face}>{suit}</span>
+                                        <span className={styles.back} />
+                                    </span>
+                                </span>
+                            ))}
                         </div>
                         <h1>{t("welcome.title")}</h1>
                         <p>{t("welcome.lead")}</p>

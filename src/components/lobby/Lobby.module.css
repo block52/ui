@@ -220,6 +220,7 @@ a.pill:hover { color: #fff; }
 .kv div { padding: 12px 14px; border-radius: 14px; background: var(--panel); min-width: 0; }
 .kv small { display: block; font-size: 11.5px; color: var(--faint); font-weight: 600; }
 .kv b { font-family: var(--mono); font-size: 15px; font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv .kvNote { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
 .levelList { display: flex; flex-direction: column; gap: 6px; }
 .levelRow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
 .levelRow:hover { background: var(--panel2); border-color: var(--line2); }
@@ -667,3 +668,9 @@ a.pill:hover { color: #fff; }
 .sideLiveNums { display: flex; gap: 18px; align-items: baseline; }
 .sideLiveNums div { display: flex; align-items: baseline; gap: 6px; }
 .sideLiveNums b { display: inline; font-size: 20px; }
+
+/* Waitlist on a full Circle table (block52-club games.waitlist). */
+.sheetFoot:has(.waitlist) { flex-wrap: wrap; }
+.waitlist { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; }
+.waitlist .btn { width: 100%; }
+.waitlistLine { font-size: 12px; color: var(--muted); text-align: center; }
