@@ -220,6 +220,7 @@ a.pill:hover { color: #fff; }
 .kv div { padding: 12px 14px; border-radius: 14px; background: var(--panel); min-width: 0; }
 .kv small { display: block; font-size: 11.5px; color: var(--faint); font-weight: 600; }
 .kv b { font-family: var(--mono); font-size: 15px; font-weight: 600; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kv .kvNote { display: block; margin-top: 2px; font-size: 12px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
 .levelList { display: flex; flex-direction: column; gap: 6px; }
 .levelRow { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 6px 12px 6px 6px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); text-align: left; cursor: pointer; font: inherit; }
 .levelRow:hover { background: var(--panel2); border-color: var(--line2); }
@@ -252,9 +253,10 @@ a.pill:hover { color: #fff; }
 .tdPayRow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 48px; align-items: center; gap: 10px; font-size: 13px; }
 .tdPlace { font-weight: 700; color: var(--muted); }
 .tdBar { height: 8px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
-.tdBar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(124, 58, 237, 0.55), rgba(77, 208, 248, 0.55)); }
+/* Same look as the Block52 chart kit's progress bar (components/charts): first place full strength, the rest softer. */
+.tdBar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, rgba(124, 58, 237, 0.6), rgba(232, 121, 249, 0.6)); }
 .tdPayFirst .tdPlace { color: var(--gold); }
-.tdPayFirst .tdBar i { background: var(--grad); }
+.tdPayFirst .tdBar i { background: linear-gradient(90deg, #7c3aed, #e879f9); box-shadow: 0 0 12px rgba(192, 38, 211, 0.45); }
 .tdAmt { font-family: var(--mono); font-weight: 600; }
 .tdPct { font-family: var(--mono); font-size: 12px; color: var(--faint); text-align: right; }
 .tdNote { margin: 0; font-size: 12.5px; color: var(--muted); }
@@ -351,6 +353,8 @@ a.pill:hover { color: #fff; }
 .tabOn i { color: rgba(255, 255, 255, 0.8); }
 .liveLine { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .liveLine .dot { color: var(--good); animation: blink 1.6s infinite; }
+/* The last day of players online, as a tiny line beside the live count (the Block52 chart kit's sparkline). */
+.liveSpark { display: inline-block; width: 64px; height: 20px; }
 .tabActions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
 .quickWrap { position: relative; }
 .quickWrap > button svg { width: 16px; height: 16px; }
@@ -664,3 +668,9 @@ a.pill:hover { color: #fff; }
 .sideLiveNums { display: flex; gap: 18px; align-items: baseline; }
 .sideLiveNums div { display: flex; align-items: baseline; gap: 6px; }
 .sideLiveNums b { display: inline; font-size: 20px; }
+
+/* Waitlist on a full Circle table (block52-club games.waitlist). */
+.sheetFoot:has(.waitlist) { flex-wrap: wrap; }
+.waitlist { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; }
+.waitlist .btn { width: 100%; }
+.waitlistLine { font-size: 12px; color: var(--muted); text-align: center; }

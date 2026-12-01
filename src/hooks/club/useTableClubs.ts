@@ -4,6 +4,8 @@ import { useClubApi } from "../../context/ClubApiContext";
 export interface TableClub {
     handle: string;
     name: string;
+    /** One line under the Circle's name (profile.tagline). Sent by newer club APIs. */
+    tagline?: string;
     /** How the Circle lets people in; "invite" = invite only. Sent by newer club APIs. */
     joining?: "open" | "approval" | "invite";
 }
