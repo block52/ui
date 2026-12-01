@@ -2,7 +2,7 @@ import HTTPClient from "./HTTPClient";
 import { hasContent, hasValue, isNullish } from "../utils/guards";
 import type { PlayerSearchParams, PlayersListResponse, PlayerProfile, PlayerSessionsResponse, PlayerHandsResponse } from "../types/players";
 import type { WithdrawalSignatureResponse } from "../utils/withdrawalSignature";
-import type { ClubMission, ClubNotification, ClubOffer, ClubProof, ClubRace, ProtectionRequest, ProtectionState } from "../utils/clubService";
+import type { ClubMission, ClubNotification, ClubOffer, ClubProof, ClubRace, ProtectionRequest, ProtectionState, WaitlistAction, WaitlistState } from "../utils/clubService";
 import type { ClubLook } from "../utils/clubLook";
 import type { ClubMessage } from "../utils/clubMessages";
 
@@ -169,6 +169,11 @@ export class ClubApi extends HTTPClient {
     public getKycChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/kyc/challenge", { address, club });
     public submitKyc = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; fullName: string; birthDate: string; country: string }) => this.post("/public/kyc", body);
     public getPlayerMessages = (address: string, lang: string) => this.get<{ messages: ClubMessage[] }>(`/public/players/${encodeURIComponent(address)}/messages?lang=${encodeURIComponent(lang)}`);
+    public getWaitlist = (handle: string, gameId: string, address: string) =>
+        this.get<WaitlistState>(`/public/waitlist/${encodeURIComponent(handle)}/${encodeURIComponent(gameId)}?address=${encodeURIComponent(address)}`);
+    public getWaitlistChallenge = (address: string, club: string, gameId: string, action: WaitlistAction) => this.post<{ nonce: string; text: string }>("/public/waitlist/challenge", { address, club, gameId, action });
+    public setWaitlist = (body: { address: string; club: string; gameId: string; action: WaitlistAction; nonce: string; signature: string; pubkey: string }) =>
+        this.post<{ ok: true; position: number | null; length: number }>("/public/waitlist", body);
     public getSignInChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/auth/challenge", { address, club });
 }
 
