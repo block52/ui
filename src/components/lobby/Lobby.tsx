@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFindGames, treasuryAddress, type GameWithFormat } from "../../hooks/game/useFindGames";
 import { useTableClubs } from "../../hooks/club/useTableClubs";
+import { circleTagline } from "../../utils/clubService";
 import { useDeleteGame } from "../../hooks/game/useDeleteGame";
 import { useForceCloseGame } from "../../hooks/game/useForceCloseGame";
 import { useLobbyPrefs } from "../../hooks/lobby/useLobbyPrefs";
@@ -164,6 +165,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     const filterCount = activeFilterCount({ query, stakes, sizes, hideFull, hideEmpty, inviteOnly });
 
     const clubOf = useCallback((gameId: string) => tableClubs[gameId]?.name ?? DEFAULT_CLUB_NAME, [tableClubs]);
+    const clubTaglineOf = useCallback((gameId: string) => circleTagline(tableClubs[gameId]), [tableClubs]);
     const clearFilters = () => {
         setQuery("");
         setPrefs({ stakes: [], sizes: [], inviteOnly: false, hideFull: false, hideEmpty: false });
@@ -492,6 +494,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 <TablePreview
                     game={preview}
                     clubName={clubOf(preview.gameId)}
+                    clubTagline={clubTaglineOf(preview.gameId)}
                     isCreator={isTableCreator(preview, address)}
                     nowMs={nowMs}
                     busy={isDeleting || isClosing}

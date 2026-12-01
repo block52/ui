@@ -1,6 +1,6 @@
 import { signChallenge } from "./clubLogin";
 import type { ClubLook } from "./clubLook";
-import { hasValue, isString } from "./guards";
+import { hasContent, hasValue, isString } from "./guards";
 import { t } from "../i18n";
 
 /** A club as the lobby sees it (the club service's /public/clubs/:handle). */
@@ -49,6 +49,15 @@ export interface JoinChoices {
     acceptedTerms: boolean;
     acceptedHouseRules: boolean;
 }
+
+/**
+ * The Circle's tagline (Settings → Circle profile), shown under its name in the
+ * lobby; null when it has none or the club API is older and doesn't send one.
+ */
+export const circleTagline = (club: { tagline?: string } | undefined): string | null => {
+    const line = (club?.tagline ?? "").trim();
+    return hasContent(line) ? line : null;
+};
 
 /** Whether the join button can be pressed: everything the club asks for has been ticked. */
 export const canSubmitJoin = (info: ClubTerms | null, choices: Pick<JoinChoices, "acceptedTerms" | "acceptedHouseRules">): boolean =>
