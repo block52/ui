@@ -42,11 +42,37 @@
 .dotDone { width: 18px; background: rgba(196, 181, 253, 0.6); }
 .dotOn { width: 34px; background: var(--grad); }
 
+/* The four cards above the title: each keeps the fan's tilt, and turns over in 3D, one after another. */
 .suits { display: flex; justify-content: center; gap: 10px; margin-bottom: 4px; }
-.suits span { width: 46px; height: 62px; border-radius: 10px; display: grid; place-items: center; font-size: 24px; background: linear-gradient(160deg, #fff, #e9e4f7); color: #111; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7); }
-.suits span:nth-child(2), .suits span:nth-child(3) { color: #e11d48; }
-.suits span:nth-child(1) { transform: rotate(-8deg) translateY(4px); }
-.suits span:nth-child(4) { transform: rotate(8deg) translateY(4px); }
+.suits > span { width: 46px; height: 62px; perspective: 600px; }
+.suits > span:nth-child(1) { transform: rotate(-8deg) translateY(4px); }
+.suits > span:nth-child(4) { transform: rotate(8deg) translateY(4px); }
+.flip { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; animation: card-turn 7.2s cubic-bezier(0.45, 0, 0.2, 1) infinite both; }
+.suits > span:nth-child(2) .flip { animation-delay: 0.22s; }
+.suits > span:nth-child(3) .flip { animation-delay: 0.44s; }
+.suits > span:nth-child(4) .flip { animation-delay: 0.66s; }
+.face, .back { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7); }
+.face { display: grid; place-items: center; font-size: 24px; background: linear-gradient(160deg, #fff, #e9e4f7); color: #111; }
+.suits > span:nth-child(2) .face, .suits > span:nth-child(3) .face { color: #e11d48; }
+.back {
+    transform: rotateY(180deg);
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px),
+        linear-gradient(160deg, #7c3aed, #c026d3);
+}
+/* Face down, flip up with a little lift, rest face up, then turn back over. */
+@keyframes card-turn {
+    0% { transform: rotateY(180deg) translateY(0); }
+    10% { transform: rotateY(90deg) translateY(-8px); }
+    18% { transform: rotateY(-8deg) translateY(-3px); }
+    22% { transform: rotateY(0deg) translateY(0); }
+    72% { transform: rotateY(0deg) translateY(0); }
+    80% { transform: rotateY(90deg) translateY(-8px); }
+    88% { transform: rotateY(188deg) translateY(-2px); }
+    92%, 100% { transform: rotateY(180deg) translateY(0); }
+}
 
 .primary, .secondary { display: inline-flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px; font-size: 15.5px; font-weight: 700; text-decoration: none; cursor: pointer; border: 0; }
 .primary { background: var(--grad); color: #fff; box-shadow: 0 14px 34px -12px rgba(124, 58, 237, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
@@ -88,4 +114,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .backdrop i { animation: none; }
+    /* Still and face up. */
+    .flip { animation: none; transform: none; }
 }

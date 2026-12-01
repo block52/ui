@@ -9,6 +9,7 @@ import { formatProposerAddress, formatTimestampRelative, truncateHash } from "..
 import { hasContent, hasElements, hasValue } from "../../utils/guards";
 import { NavGlyph } from "../../components/nav/NavGlyph";
 import styles from "./ExplorerHome.module.css";
+import { TrendChart } from "../../components/charts/Charts";
 
 const BLOCKS = 40;
 const BARS = 40;
@@ -113,18 +114,17 @@ const ExplorerHome: React.FC = () => {
                     </span>
                     <span className={styles.muted}>{hasValue(avg) ? t("explorer.beatSub", { s: avg.toFixed(1) }) : t("explorer.beatSubPlain")}</span>
                 </div>
-                <div className={styles.track} aria-hidden="true">
-                    {bars.map((b, i) => (
-                        <Link
-                            key={b.height}
-                            to={`/explorer/block/${b.height}`}
-                            className={`${styles.bar} ${i === bars.length - 1 ? styles.barNew : ""}`}
-                            style={{ height: `${Math.round(b.level * 100)}%` }}
-                            title={t("explorer.barTitle", { h: b.height.toLocaleString(), n: b.txs })}
-                            tabIndex={-1}
-                        />
-                    ))}
-                </div>
+                <TrendChart
+                    only="wave"
+                    height={150}
+                    points={bars.map(b => ({ key: String(b.height), value: b.txs }))}
+                    format={v => t("explorer.actions", { n: v })}
+                    axisFormat={v => String(v)}
+                    label={k => `#${Number(k).toLocaleString()}`}
+                    full={k => `#${Number(k).toLocaleString()}`}
+                    onPick={p => navigate(`/explorer/block/${p.key}`)}
+                    ariaLabel={t("explorer.beatSubPlain")}
+                />
             </section>
 
             <div className={styles.kpis}>
