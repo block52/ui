@@ -6,6 +6,7 @@ import type { ClubMission, ClubNotification, ClubOffer, ClubProof, ClubRace, Pro
 import type { ClubLook } from "../utils/clubLook";
 import type { ClubMessage } from "../utils/clubMessages";
 import type { NoticeboardPost } from "../utils/noticeboard";
+import type { OnRampPage } from "../utils/buyWithCard";
 import { deviceId } from "../utils/deviceId";
 
 export class PaymentApi extends HTTPClient {
@@ -174,6 +175,12 @@ export class ClubApi extends HTTPClient {
     public claimBonus = (body: { address: string; club: string; offerId: string; nonce: string; signature: string; pubkey: string }) => this.post("/public/bonus-claims", body);
     public getKycChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/kyc/challenge", { address, club });
     public submitKyc = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; fullName: string; birthDate: string; country: string }) => this.post("/public/kyc", body);
+    /** Buy with card: with no wallet, whether this Circle offers it; with one, the provider's page for that wallet. */
+    public getClubOnRamp = (handle: string, wallet?: string, returnUrl?: string) => {
+        const q = wallet ? `?wallet=${encodeURIComponent(wallet)}${returnUrl ? `&returnUrl=${encodeURIComponent(returnUrl)}` : ""}` : "";
+        return this.get<OnRampPage>(`/public/clubs/${encodeURIComponent(handle)}/on-ramp${q}`);
+    };
+
     public getClubNoticeboard = (handle: string, lang: string) =>
         this.get<{ enabled: boolean; posts: NoticeboardPost[] }>(`/public/clubs/${encodeURIComponent(handle)}/noticeboard?lang=${encodeURIComponent(lang)}`);
     public getPlayerMessages = (address: string, lang: string) => this.get<{ messages: ClubMessage[] }>(`/public/players/${encodeURIComponent(address)}/messages?lang=${encodeURIComponent(lang)}`);
