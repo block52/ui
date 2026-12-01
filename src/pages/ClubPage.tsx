@@ -245,7 +245,7 @@ const ClubPage: React.FC = () => {
                 </div>
             )}
 
-            {status && status !== "pending" && hasWallet && <ClubProtection handle={club.handle} clubName={club.name} />}
+            {status && status !== "pending" && hasWallet && <ClubProtection handle={club.handle} clubName={club.name} limits={look?.playerLimits} />}
 
             {status === "active" && myAddress && referralBonus > 0 && (
                 <div className={`${box} p-5 space-y-2`}>
