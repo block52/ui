@@ -352,6 +352,8 @@ a.pill:hover { color: #fff; }
 .tabOn i { color: rgba(255, 255, 255, 0.8); }
 .liveLine { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .liveLine .dot { color: var(--good); animation: blink 1.6s infinite; }
+/* The last day of players online, as a tiny line beside the live count (the Block52 chart kit's sparkline). */
+.liveSpark { display: inline-block; width: 64px; height: 20px; }
 .tabActions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
 .quickWrap { position: relative; }
 .quickWrap > button svg { width: 16px; height: 16px; }
