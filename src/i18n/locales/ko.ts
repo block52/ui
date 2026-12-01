@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "닛, 매니악 등",
     "explorer.live": "체인 작동 중",
     "explorer.down": "체인에 연결할 수 없음",
-    "explorer.beatSub": "약 {s}초마다 새 블록. 막대가 높을수록 바쁜 블록.",
+    "explorer.beatSub": "약 {s}초마다 새 블록. 선이 높을수록 바쁜 블록.",
     "explorer.beatSubPlain": "막대가 높을수록 바쁜 블록.",
     "explorer.barTitle": "블록 #{h} · 액션 {n}개",
     "explorer.kLatest": "최신 블록",

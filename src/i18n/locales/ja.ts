@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "ニット、マニアックなど",
     "explorer.live": "チェーン稼働中",
     "explorer.down": "チェーンに接続できません",
-    "explorer.beatSub": "約 {s} 秒ごとに新しいブロック。高いバーほど忙しいブロック。",
+    "explorer.beatSub": "約{s}秒ごとに新しいブロック。線が高いほど取引の多いブロック。",
     "explorer.beatSubPlain": "高いバーほど忙しいブロック。",
     "explorer.barTitle": "ブロック #{h} · {n} アクション",
     "explorer.kLatest": "最新ブロック",

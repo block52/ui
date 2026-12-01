@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Si nit, si maniak, dan lainnya",
     "explorer.live": "Chain berjalan",
     "explorer.down": "Chain tidak terjangkau",
-    "explorer.beatSub": "Blok baru tiap ~{s} dtk. Batang lebih tinggi = blok lebih sibuk.",
+    "explorer.beatSub": "Blok baru setiap ~{s} dtk. Garis lebih tinggi = blok lebih ramai.",
     "explorer.beatSubPlain": "Batang lebih tinggi = blok lebih sibuk.",
     "explorer.barTitle": "Blok #{h} · {n} aksi",
     "explorer.kLatest": "Blok terbaru",

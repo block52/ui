@@ -30,13 +30,13 @@ body,
   letter-spacing: -0.02em;
 }
 .b52c-draw {
+  /* Drawn in when motion runs; fully visible when it doesn't. */
   stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: b52c-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s forwards;
+  stroke-dashoffset: 0;
+  animation: b52c-draw 1.2s cubic-bezier(0.4, 0, 0.2, 1) 0.1s backwards;
 }
 .b52c-fade {
-  opacity: 0;
-  animation: b52c-fade 0.9s ease-out 0.35s forwards;
+  animation: b52c-fade 0.9s ease-out 0.35s backwards;
 }
 .b52c-grow {
   transform-box: fill-box;
@@ -55,13 +55,13 @@ body,
   outline: none;
 }
 @keyframes b52c-draw {
-  to {
-    stroke-dashoffset: 0;
+  from {
+    stroke-dashoffset: 1;
   }
 }
 @keyframes b52c-fade {
-  to {
-    opacity: 1;
+  from {
+    opacity: 0;
   }
 }
 @keyframes b52c-grow {

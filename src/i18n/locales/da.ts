@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Nitten, galningen og flere",
     "explorer.live": "Kæden kører",
     "explorer.down": "Kan ikke nå kæden",
-    "explorer.beatSub": "En ny blok hvert ~{s} s. Højere søjle = travlere blok.",
+    "explorer.beatSub": "En ny blok hvert ~{s}. sekund. Højere linje = travlere blok.",
     "explorer.beatSubPlain": "Højere søjle = travlere blok.",
     "explorer.barTitle": "Blok #{h} · {n} handlinger",
     "explorer.kLatest": "Seneste blok",

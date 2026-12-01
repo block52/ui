@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Ang nit, ang maniac at iba pa",
     "explorer.live": "Live ang chain",
     "explorer.down": "Hindi maabot ang chain",
-    "explorer.beatSub": "Bagong block bawat ~{s}s. Mas mataas na bar = mas abalang block.",
+    "explorer.beatSub": "Bagong block bawat ~{s}s. Mas mataas na linya = mas abalang block.",
     "explorer.beatSubPlain": "Mas mataas na bar = mas abalang block.",
     "explorer.barTitle": "Block #{h} · {n} aksyon",
     "explorer.kLatest": "Pinakabagong block",

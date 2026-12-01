@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Nitti, maanikko ja muut",
     "explorer.live": "Ketju on käynnissä",
     "explorer.down": "Ketjuun ei saada yhteyttä",
-    "explorer.beatSub": "Uusi lohko noin {s} s välein. Korkeampi palkki = vilkkaampi lohko.",
+    "explorer.beatSub": "Uusi lohko ~{s} s välein. Korkeampi viiva = vilkkaampi lohko.",
     "explorer.beatSubPlain": "Korkeampi palkki = vilkkaampi lohko.",
     "explorer.barTitle": "Lohko #{h} · {n} toimintoa",
     "explorer.kLatest": "Uusin lohko",

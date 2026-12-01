@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Nit, maniac ve dahası",
     "explorer.live": "Zincir çalışıyor",
     "explorer.down": "Zincire ulaşılamıyor",
-    "explorer.beatSub": "Yaklaşık her {s} sn'de yeni blok. Uzun çubuk = yoğun blok.",
+    "explorer.beatSub": "Her ~{s} sn'de yeni blok. Daha yüksek çizgi = daha yoğun blok.",
     "explorer.beatSubPlain": "Uzun çubuk = yoğun blok.",
     "explorer.barTitle": "Blok #{h} · {n} işlem",
     "explorer.kLatest": "Son blok",

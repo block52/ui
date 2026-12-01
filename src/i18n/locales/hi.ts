@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "निट, मैनियाक और भी",
     "explorer.live": "चेन चालू है",
     "explorer.down": "चेन तक नहीं पहुँच सके",
-    "explorer.beatSub": "लगभग हर {s} सेकंड में नया ब्लॉक। ऊँची पट्टी = व्यस्त ब्लॉक।",
+    "explorer.beatSub": "हर ~{s} सेकंड में नया ब्लॉक। ऊँची रेखा = ज़्यादा व्यस्त ब्लॉक।",
     "explorer.beatSubPlain": "ऊँची पट्टी = व्यस्त ब्लॉक।",
     "explorer.barTitle": "ब्लॉक #{h} · {n} क्रियाएँ",
     "explorer.kLatest": "नवीनतम ब्लॉक",

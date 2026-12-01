@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Тайтовый, маньяк и другие",
     "explorer.live": "Сеть работает",
     "explorer.down": "Нет связи с сетью",
-    "explorer.beatSub": "Новый блок каждые ~{s} с. Выше столбик — активнее блок.",
+    "explorer.beatSub": "Новый блок каждые ~{s} с. Чем выше линия, тем загруженнее блок.",
     "explorer.beatSubPlain": "Выше столбик — активнее блок.",
     "explorer.barTitle": "Блок №{h} · действий: {n}",
     "explorer.kLatest": "Последний блок",

@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "المتحفظ والمتهور وغيرهما",
     "explorer.live": "السلسلة تعمل",
     "explorer.down": "تعذّر الوصول إلى السلسلة",
-    "explorer.beatSub": "كتلة جديدة كل ~{s} ث. العمود الأطول = كتلة أنشط.",
+    "explorer.beatSub": "كتلة جديدة كل ~{s} ث. كلما ارتفع الخط كانت الكتلة أنشط.",
     "explorer.beatSubPlain": "العمود الأطول = كتلة أنشط.",
     "explorer.barTitle": "الكتلة رقم {h} · {n} إجراء",
     "explorer.kLatest": "أحدث كتلة",

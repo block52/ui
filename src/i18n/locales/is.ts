@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Þétti, brjálæðingurinn og fleiri",
     "explorer.live": "Keðjan er í gangi",
     "explorer.down": "Næst ekki í keðjuna",
-    "explorer.beatSub": "Ný blokk á um {s} s fresti. Hærri súla = annasamari blokk.",
+    "explorer.beatSub": "Ný blokk á ~{s} sek. fresti. Hærri lína = annasamari blokk.",
     "explorer.beatSubPlain": "Hærri súla = annasamari blokk.",
     "explorer.barTitle": "Blokk #{h} · {n} aðgerðir",
     "explorer.kLatest": "Nýjasta blokk",

@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "สายนิ่ง สายบ้า และอื่นๆ",
     "explorer.live": "เชนทำงานอยู่",
     "explorer.down": "เชื่อมต่อเชนไม่ได้",
-    "explorer.beatSub": "มีบล็อกใหม่ทุก ~{s} วินาที แท่งสูง = บล็อกยุ่ง",
+    "explorer.beatSub": "บล็อกใหม่ทุก ~{s} วินาที เส้นสูงกว่า = บล็อกที่คึกคักกว่า",
     "explorer.beatSubPlain": "แท่งสูง = บล็อกยุ่ง",
     "explorer.barTitle": "บล็อก #{h} · {n} การกระทำ",
     "explorer.kLatest": "บล็อกล่าสุด",

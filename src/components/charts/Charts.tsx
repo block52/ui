@@ -164,7 +164,7 @@ export const TrendChart: React.FC<
     const noSwitch = !!only;
     const [hover, setHover] = useState<number | null>(null);
     const [box, size] = useSize<HTMLDivElement>();
-    const uid = useId().replace(/:/g, "");
+    const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
     const label = level.label ?? ((k: string) => k);
     const full = level.full ?? label;
     const points = level.points;
@@ -429,7 +429,7 @@ export const BarChart = TrendChart;
 
 /** A small glowing trend line, e.g. under a number tile. */
 export const Sparkline: React.FC<{ values: number[]; color?: string; height?: number }> = ({ values, color = CHART.violet, height = 44 }) => {
-    const uid = useId().replace(/:/g, "");
+    const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
     if (values.length < 2) return null;
     const mx = Math.max(...values);
     const mn = Math.min(...values);
@@ -516,7 +516,7 @@ export const Donut: React.FC<{ slices: Slice[]; format?: (n: number) => string; 
 
 /** A speedometer arc that sweeps up to the score, red → amber → green. */
 export const Gauge: React.FC<{ value: number; max?: number; grade?: string; gradeColor?: string; sub?: string }> = ({ value, max = 100, grade, gradeColor = CHART.amber, sub }) => {
-    const uid = useId().replace(/:/g, "");
+    const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
     const shown = useCountUp(value);
     const pct = Math.max(0, Math.min(100, (value / max) * 100));
     return (

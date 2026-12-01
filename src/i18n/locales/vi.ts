@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Người chặt, người liều và hơn nữa",
     "explorer.live": "Chuỗi đang chạy",
     "explorer.down": "Không kết nối được chuỗi",
-    "explorer.beatSub": "Khoảng {s} giây có một khối mới. Cột cao hơn = khối bận hơn.",
+    "explorer.beatSub": "Cứ ~{s} giây có một khối mới. Đường càng cao = khối càng bận.",
     "explorer.beatSubPlain": "Cột cao hơn = khối bận hơn.",
     "explorer.barTitle": "Khối #{h} · {n} hành động",
     "explorer.kLatest": "Khối mới nhất",

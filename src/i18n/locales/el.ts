@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Ο σφιχτός, ο μανιακός και άλλοι",
     "explorer.live": "Η αλυσίδα λειτουργεί",
     "explorer.down": "Δεν υπάρχει σύνδεση με την αλυσίδα",
-    "explorer.beatSub": "Νέο μπλοκ κάθε ~{s} δευτ. Ψηλότερη μπάρα = πιο πολυάσχολο μπλοκ.",
+    "explorer.beatSub": "Νέο μπλοκ κάθε ~{s} δευτ. Ψηλότερη γραμμή = πιο γεμάτο μπλοκ.",
     "explorer.beatSubPlain": "Ψηλότερη μπάρα = πιο πολυάσχολο μπλοκ.",
     "explorer.barTitle": "Μπλοκ #{h} · {n} ενέργειες",
     "explorer.kLatest": "Τελευταίο μπλοκ",

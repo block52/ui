@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "Il nit, il maniaco e altri",
     "explorer.live": "La chain è attiva",
     "explorer.down": "Chain non raggiungibile",
-    "explorer.beatSub": "Un nuovo blocco ogni ~{s}s. Barra più alta = blocco più attivo.",
+    "explorer.beatSub": "Un nuovo blocco ogni ~{s} s. Linea più alta = blocco più attivo.",
     "explorer.beatSubPlain": "Barra più alta = blocco più attivo.",
     "explorer.barTitle": "Blocco #{h} · {n} azioni",
     "explorer.kLatest": "Ultimo blocco",

@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "紧手、疯子等等",
     "explorer.live": "链运行中",
     "explorer.down": "无法连接到链",
-    "explorer.beatSub": "大约每 {s} 秒出一个新区块。柱子越高 = 区块越忙。",
+    "explorer.beatSub": "约每 {s} 秒一个新区块。线越高，区块越繁忙。",
     "explorer.beatSubPlain": "柱子越高 = 区块越忙。",
     "explorer.barTitle": "区块 #{h} · {n} 个操作",
     "explorer.kLatest": "最新区块",

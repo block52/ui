@@ -242,7 +242,7 @@ export const en = {
     "explorer.tileAwardsSub": "The nit, the maniac and more",
     "explorer.live": "Chain is live",
     "explorer.down": "Can't reach the chain",
-    "explorer.beatSub": "A new block every ~{s}s. Taller bar = busier block.",
+    "explorer.beatSub": "A new block every ~{s}s. Higher line = busier block.",
     "explorer.beatSubPlain": "Taller bar = busier block.",
     "explorer.barTitle": "Block #{h} · {n} actions",
     "explorer.kLatest": "Latest block",

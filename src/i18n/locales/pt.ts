@@ -229,7 +229,7 @@ const strings: Translations = {
     "explorer.tileAwardsSub": "O nit, o maníaco e mais",
     "explorer.live": "A blockchain está ativa",
     "explorer.down": "Não foi possível acessar a blockchain",
-    "explorer.beatSub": "Um bloco novo a cada ~{s}s. Barra mais alta = bloco mais movimentado.",
+    "explorer.beatSub": "Um bloco novo a cada ~{s} s. Linha mais alta = bloco mais movimentado.",
     "explorer.beatSubPlain": "Barra mais alta = bloco mais movimentado.",
     "explorer.barTitle": "Bloco #{h} · {n} ações",
     "explorer.kLatest": "Último bloco",
