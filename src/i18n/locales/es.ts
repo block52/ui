@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Aceptar las nuevas condiciones",
     "club.signNote": "Unirte firma un mensaje único con tu cartera. Nunca mueve fondos y no cuesta nada. Tu dinero se queda en tu propia cartera.",
     "club.missions": "Misiones",
+    "club.noticeboard": "Tablón de anuncios",
     "club.referTitle": "Invita a un amigo: ${amount} cada uno",
     "club.referText": "Envíale este enlace. Los dos recibís el bono cuando haya jugado lo suficiente. Incluye la dirección de tu cartera.",
     "club.leaderboard": "Clasificación",

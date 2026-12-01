@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Accepter les nouvelles conditions",
     "club.signNote": "Rejoindre signe un message unique avec votre portefeuille. Cela ne déplace jamais de fonds et ne coûte rien. Votre argent reste dans votre propre portefeuille.",
     "club.missions": "Missions",
+    "club.noticeboard": "Tableau d'affichage",
     "club.referTitle": "Parrainez un ami : ${amount} chacun",
     "club.referText": "Envoyez-lui ce lien. Vous recevez tous les deux le bonus quand il aura assez joué. Il contient l'adresse de votre portefeuille.",
     "club.leaderboard": "Classement",

@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Aceitar os novos termos",
     "club.signNote": "Entrar assina uma mensagem única com sua carteira. Nunca move fundos e não custa nada. Seu dinheiro fica na sua própria carteira.",
     "club.missions": "Missões",
+    "club.noticeboard": "Mural de avisos",
     "club.referTitle": "Indique um amigo: ${amount} para cada um",
     "club.referText": "Envie este link. Vocês dois recebem o bônus quando ele tiver jogado o suficiente. Ele inclui o endereço da sua carteira.",
     "club.leaderboard": "Classificação",

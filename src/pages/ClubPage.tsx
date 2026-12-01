@@ -18,6 +18,7 @@ import { safeLook, socialLabel } from "../utils/clubLook";
 import { ClubProtection } from "../components/ClubProtection";
 import { BrowserPush } from "../components/BrowserPush";
 import { useLanguage } from "../i18n/useLanguage";
+import { ClubNoticeboard } from "../components/ClubNoticeboard";
 
 const box = "rounded-xl border border-gray-700 bg-gray-900/70";
 const field = "w-full rounded-lg border border-gray-600 bg-gray-950 px-3 py-2 text-sm text-white";
@@ -232,6 +233,8 @@ const ClubPage: React.FC = () => {
                 {error && <p className="text-sm text-red-300">{error}</p>}
             </div>
 
+            <ClubNoticeboard handle={club.handle} className={box} />
+
             {hasElements(missions) && (
                 <div className={`${box} p-5 space-y-2`}>
                     <div className="font-semibold text-white">{t("club.missions")}</div>
@@ -407,7 +410,10 @@ const ClubPage: React.FC = () => {
                                     <div className="text-xs text-gray-400">{tableSummary(table)}</div>
                                     {seatRules[table.gameId] && <div className="text-xs text-amber-300">{seatRules[table.gameId]}</div>}
                                 </div>
-                                <a href={`/table/${table.gameId}`} className="rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800">
+                                <a
+                                    href={`/table/${table.gameId}`}
+                                    className="rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800"
+                                >
                                     {t("club.openTable")}
                                 </a>
                             </li>

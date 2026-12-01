@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Setujui ketentuan baru",
     "club.signNote": "Bergabung berarti menandatangani pesan sekali pakai dengan dompetmu. Tidak pernah memindahkan dana dan gratis. Uangmu tetap di dompetmu sendiri.",
     "club.missions": "Misi",
+    "club.noticeboard": "Papan pengumuman",
     "club.referTitle": "Ajak teman: masing-masing ${amount}",
     "club.referText": "Kirim tautan ini. Kalian berdua mendapat bonus setelah dia cukup bermain. Tautan ini memuat alamat dompetmu.",
     "club.leaderboard": "Papan peringkat",

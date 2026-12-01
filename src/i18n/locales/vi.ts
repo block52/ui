@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Chấp nhận điều khoản mới",
     "club.signNote": "Khi tham gia, ví của bạn ký một tin nhắn dùng một lần. Không bao giờ chuyển tiền và hoàn toàn miễn phí. Tiền của bạn vẫn nằm trong ví của bạn.",
     "club.missions": "Nhiệm vụ",
+    "club.noticeboard": "Bảng tin",
     "club.referTitle": "Giới thiệu bạn bè: mỗi người ${amount}",
     "club.referText": "Gửi họ liên kết này. Cả hai sẽ nhận thưởng khi họ chơi đủ. Liên kết có chứa địa chỉ ví của bạn.",
     "club.leaderboard": "Bảng xếp hạng",

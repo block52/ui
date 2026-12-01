@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Samþykkja nýju skilmálana",
     "club.signNote": "Þegar þú gengur í klúbbinn undirritarðu einnota skilaboð með veskinu þínu. Það færir aldrei fé og kostar ekkert. Peningarnir þínir verða áfram í þínu eigin veski.",
     "club.missions": "Verkefni",
+    "club.noticeboard": "Tilkynningatafla",
     "club.referTitle": "Bjóddu vini: ${amount} hvor",
     "club.referText": "Sendu þeim þennan tengil. Þið fáið bæði bónusinn þegar vinurinn hefur spilað nóg. Hann inniheldur veskisfangið þitt.",
     "club.leaderboard": "Stigatafla",

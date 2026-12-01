@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "Accetta le nuove condizioni",
     "club.signNote": "Per entrare firmi un messaggio una tantum con il tuo wallet. Non sposta mai fondi e non costa nulla. I tuoi soldi restano nel tuo wallet.",
     "club.missions": "Missioni",
+    "club.noticeboard": "Bacheca",
     "club.referTitle": "Invita un amico: ${amount} a testa",
     "club.referText": "Mandagli questo link. Riceverete entrambi il bonus quando avrà giocato abbastanza. Contiene l'indirizzo del tuo wallet.",
     "club.leaderboard": "Classifica",

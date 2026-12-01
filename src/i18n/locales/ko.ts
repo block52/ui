@@ -640,6 +640,7 @@ const strings: Translations = {
     "club.acceptNewTerms": "새 약관에 동의",
     "club.signNote": "가입하면 지갑으로 일회성 메시지에 서명합니다. 자금은 절대 이동하지 않으며 비용도 없습니다. 돈은 본인 지갑에 그대로 있습니다.",
     "club.missions": "미션",
+    "club.noticeboard": "게시판",
     "club.referTitle": "친구 추천: 각자 ${amount}",
     "club.referText": "이 링크를 보내세요. 친구가 충분히 플레이하면 둘 다 보너스를 받습니다. 링크에는 내 지갑 주소가 들어 있습니다.",
     "club.leaderboard": "리더보드",
