@@ -138,6 +138,7 @@ import { ReplayTransport } from "./ReplayTransport";
 import { getCosmosBalance, getCosmosAddressSync, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
 import TableChatBox from "../../chat/TableChatBox";
 import { setChatTableSkin } from "../../chat/brand";
+import { setCircleStickers } from "../../chat/stickers";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
 import { useTableId } from "../../context/TableIdContext";
@@ -809,6 +810,12 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Options: "default", "block52", "custom", "legacy", or a full URL to a custom SVG
     const clubLook = useClubLook(id);
     const radioSlot = <TableRadio stations={radioStationsFor(clubLook?.radio)} />;
+    // The Circle's own sticker pack in Quick chat, at its tables only (block52-chat#10).
+    const clubName = clubLook?.clubName ?? "";
+    useEffect(() => {
+        setCircleStickers(clubName, clubLook?.stickers ?? []);
+        return () => setCircleStickers("", []);
+    }, [clubLook, clubName]);
     const cardBackStyle: CardBackStyle = clubLook?.cardBack ?? (import.meta.env.VITE_CARD_BACK_URL || "default");
 
     // Game Start Countdown

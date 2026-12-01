@@ -20,6 +20,10 @@ export interface ClubLook {
     playerLimits: { deposit: boolean; loss: boolean };
     /** Suggested first deposit in dollars (Circle setting cashier.minDeposit), 0 = none. */
     suggestedDeposit: number;
+    /** The Circle's own chat stickers, when its pack is on (block52-club chat.clubStickerPack). */
+    stickers: { id: string; label: string; url: string }[];
+    /** The Circle's name, when the look came with its table (names its sticker pack). */
+    clubName?: string;
 }
 
 /**
@@ -44,7 +48,13 @@ export function safeLook(raw: Partial<ClubLook> | null | undefined): ClubLook | 
         realityCheckMinutes: isNumber(raw.realityCheckMinutes) && Number.isFinite(raw.realityCheckMinutes) ? Math.min(240, Math.max(0, Math.round(raw.realityCheckMinutes))) : 0,
         playerLimits: { deposit: raw.playerLimits?.deposit !== false, loss: raw.playerLimits?.loss !== false },
         suggestedDeposit: isNumber(raw.suggestedDeposit) && raw.suggestedDeposit > 0 ? Math.round(raw.suggestedDeposit * 100) / 100 : 0,
-        radio: Array.isArray(raw.radio) ? raw.radio.filter(s => s && isString(s.name) && s.name.trim() && isHttps(s.url)).slice(0, 10).map(s => ({ name: s.name.slice(0, 40), url: s.url })) : []
+        radio: Array.isArray(raw.radio) ? raw.radio.filter(s => s && isString(s.name) && s.name.trim() && isHttps(s.url)).slice(0, 10).map(s => ({ name: s.name.slice(0, 40), url: s.url })) : [],
+        stickers: Array.isArray(raw.stickers)
+            ? raw.stickers
+                  .filter(s => s && isString(s.id) && /^[0-9a-f]{1,32}$/.test(s.id) && isString(s.label) && s.label.trim() && isHttps(s.url))
+                  .slice(0, 24)
+                  .map(s => ({ id: s.id, label: s.label.trim().slice(0, 32), url: s.url }))
+            : []
     };
 }
 
