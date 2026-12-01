@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useClubApi } from "../context/ClubApiContext";
 import { httpErrorMessage } from "../apis/HTTPClient";
 import { getCosmosAddress, getCosmosMnemonic } from "../utils/cosmos/storage";
-import { protect, protectionText, type ProtectionRequest, type ProtectionState } from "../utils/clubService";
+import { coolOffLabel, excludeLabel, pickOffered, protect, protectionChoices, protectionText, type ProtectionRequest, type ProtectionState } from "../utils/clubService";
 import { useLanguage } from "../i18n/useLanguage";
 import { hasValue, isNullish } from "../utils/guards";
 
@@ -16,8 +16,8 @@ export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({
     const mnemonic = getCosmosMnemonic();
     const [state, setState] = useState<ProtectionState | null>(null);
     const [limit, setLimit] = useState("");
-    const [days, setDays] = useState<1 | 7 | 30>(7);
-    const [months, setMonths] = useState<6 | 12 | 60 | "permanent">(6);
+    const [pickedDays, setDays] = useState(7);
+    const [pickedMonths, setMonths] = useState<number | "permanent">(6);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const { t } = useLanguage();
@@ -37,6 +37,10 @@ export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({
     };
 
     if (!api || !address || !mnemonic) return null;
+    // Only the lengths this Circle offers (its responsible gaming settings).
+    const choices = protectionChoices(state);
+    const days = pickOffered(choices.coolOffDays, pickedDays);
+    const months = pickedMonths === "permanent" ? "permanent" : pickOffered(choices.excludeMonths, pickedMonths);
     const blocked = state && state.status !== "active" && state.status !== "pending";
     const money = (n: number | null) => (isNullish(n) ? t("club.none") : t("club.perDay", { amount: n }));
 
@@ -98,12 +102,14 @@ export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({
                                 <select
                                     className={field}
                                     value={days}
-                                    onChange={e => setDays(Number(e.target.value) as 1 | 7 | 30)}
+                                    onChange={e => setDays(Number(e.target.value))}
                                     aria-label={t("club.breakLength")}
                                 >
-                                    <option value={1}>{t("club.oneDay")}</option>
-                                    <option value={7}>{t("club.days", { n: 7 })}</option>
-                                    <option value={30}>{t("club.days", { n: 30 })}</option>
+                                    {choices.coolOffDays.map(d => (
+                                        <option key={d} value={d}>
+                                            {coolOffLabel(d)}
+                                        </option>
+                                    ))}
                                 </select>
                                 <button
                                     type="button"
@@ -121,12 +127,14 @@ export const ClubProtection: React.FC<{ handle: string; clubName: string }> = ({
                                 <select
                                     className={field}
                                     value={String(months)}
-                                    onChange={e => setMonths(e.target.value === "permanent" ? "permanent" : (Number(e.target.value) as 6 | 12 | 60))}
+                                    onChange={e => setMonths(e.target.value === "permanent" ? "permanent" : Number(e.target.value))}
                                     aria-label={t("club.exclusionLength")}
                                 >
-                                    <option value="6">{t("club.months", { n: 6 })}</option>
-                                    <option value="12">{t("club.months", { n: 12 })}</option>
-                                    <option value="60">{t("club.fiveYears")}</option>
+                                    {choices.excludeMonths.map(m => (
+                                        <option key={m} value={String(m)}>
+                                            {excludeLabel(m)}
+                                        </option>
+                                    ))}
                                     <option value="permanent">{t("club.permanently")}</option>
                                 </select>
                                 <button

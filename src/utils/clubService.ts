@@ -1,6 +1,6 @@
 import { signChallenge } from "./clubLogin";
 import type { ClubLook } from "./clubLook";
-import { hasValue, isString } from "./guards";
+import { hasElements, hasValue, isString } from "./guards";
 import { t } from "../i18n";
 
 /** A club as the lobby sees it (the club service's /public/clubs/:handle). */
@@ -312,14 +312,37 @@ export interface ClubProof {
 export const payoutLabel = (kind: string): string => ({ rakeback: t("club.payoutRakeback"), "agent-payout": t("club.payoutAgent"), bonus: t("club.payoutBonus"), "union-settlement": t("club.payoutUnion") })[kind] ?? kind;
 
 /** What a player can ask for to protect themselves (block52-club#13). */
-export type ProtectionRequest = { action: "view" } | { action: "limit"; depositPerDay: number | null } | { action: "cool-off"; days: 1 | 7 | 30 } | { action: "exclude"; months: 6 | 12 | 60 | "permanent" };
+export type ProtectionRequest = { action: "view" } | { action: "limit"; depositPerDay: number | null } | { action: "cool-off"; days: number } | { action: "exclude"; months: number | "permanent" };
 
 export interface ProtectionState {
     status: string;
     until: string | null;
     chosenByYou: boolean;
     depositLimit: { club: number | null; yours: number | null; counts: number | null; waiting: { depositPerDay: number | null; from: string } | null };
+    /** The lengths this Circle offers (block52-club rg.coolOffOptions, rg.selfExclusionMonths). Older club services don't send it. */
+    choices?: ProtectionChoices;
 }
+
+export interface ProtectionChoices {
+    coolOffDays: number[];
+    excludeMonths: number[];
+}
+
+/** The usual lengths, for a club service that doesn't send its own. */
+export const DEFAULT_PROTECTION_CHOICES: ProtectionChoices = { coolOffDays: [1, 7, 30], excludeMonths: [6, 12, 60] };
+
+/** The Circle's lengths, or the usual ones. */
+export const protectionChoices = (state: Pick<ProtectionState, "choices"> | null): ProtectionChoices =>
+    hasValue(state?.choices) && hasElements(state.choices.coolOffDays) && hasElements(state.choices.excludeMonths) ? state.choices : DEFAULT_PROTECTION_CHOICES;
+
+/** The picked length if the Circle offers it, else its first. */
+export const pickOffered = <T>(offered: T[], picked: T): T => (offered.includes(picked) ? picked : offered[0]);
+
+/** "1 day", "14 days". */
+export const coolOffLabel = (days: number): string => (days === 1 ? t("club.oneDay") : t("club.days", { n: days }));
+
+/** "6 months", "5 years". */
+export const excludeLabel = (months: number): string => (months === 60 ? t("club.fiveYears") : t("club.months", { n: months }));
 
 export interface ProtectionApi {
     getProtectionChallenge: (address: string, club: string, request: ProtectionRequest) => Promise<{ nonce: string; text: string }>;
