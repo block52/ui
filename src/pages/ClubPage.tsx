@@ -6,6 +6,7 @@ import { getCosmosAddress } from "../utils/cosmos/storage";
 import {
     referralLink,
     canSubmitJoin,
+    houseRulesToRead,
     clubAsksForKyc,
     joinButtonLabel,
     joiningText,
@@ -16,6 +17,7 @@ import {
 } from "../utils/clubService";
 import { safeLook, socialLabel } from "../utils/clubLook";
 import { ClubProtection } from "../components/ClubProtection";
+import { cashBlind } from "../utils/blindsLabel";
 import { BrowserPush } from "../components/BrowserPush";
 import { useLanguage } from "../i18n/useLanguage";
 import { ClubNoticeboard } from "../components/ClubNoticeboard";
@@ -23,15 +25,20 @@ import { ClubNoticeboard } from "../components/ClubNoticeboard";
 const box = "rounded-xl border border-gray-700 bg-gray-900/70";
 const field = "w-full rounded-lg border border-gray-600 bg-gray-950 px-3 py-2 text-sm text-white";
 
-/** What a player reads and agrees to before joining. */
-const Agreements: React.FC<{ info: ClubTerms; terms: boolean; rules: boolean; setTerms: (v: boolean) => void; setRules: (v: boolean) => void }> = ({
+/**
+ * What a player reads and agrees to before joining. The house rules show
+ * whenever the Circle has any; the tick box only when it asks for one.
+ */
+const Agreements: React.FC<{ info: ClubTerms; terms: boolean; rules: boolean; setTerms: (v: boolean) => void; setRules: (v: boolean) => void; showRules?: boolean }> = ({
     info,
     terms,
     rules,
     setTerms,
-    setRules
+    setRules,
+    showRules = true
 }) => {
     const { t } = useLanguage();
+    const houseRules = showRules ? houseRulesToRead(info) : [];
     return (
         <div className="space-y-3">
             {info.terms && (
@@ -46,11 +53,11 @@ const Agreements: React.FC<{ info: ClubTerms; terms: boolean; rules: boolean; se
                     </label>
                 </div>
             )}
-            {info.houseRulesAccept && (
+            {hasElements(houseRules) && (
                 <div>
                     <div className="text-sm font-semibold text-white mb-1">{t("club.houseRules")}</div>
                     <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-700 bg-gray-950 p-3 text-xs text-gray-300 space-y-2">
-                        {info.houseRules.map(g => (
+                        {houseRules.map(g => (
                             <div key={g.title}>
                                 <div className="font-semibold text-gray-200">{g.title}</div>
                                 <ul className="list-disc pl-4">
@@ -61,10 +68,12 @@ const Agreements: React.FC<{ info: ClubTerms; terms: boolean; rules: boolean; se
                             </div>
                         ))}
                     </div>
-                    <label className="mt-2 flex items-start gap-2 text-sm text-gray-200">
-                        <input type="checkbox" className="mt-0.5" checked={rules} onChange={e => setRules(e.target.checked)} />
-                        {t("club.acceptHouseRules")}
-                    </label>
+                    {info.houseRulesAccept && (
+                        <label className="mt-2 flex items-start gap-2 text-sm text-gray-200">
+                            <input type="checkbox" className="mt-0.5" checked={rules} onChange={e => setRules(e.target.checked)} />
+                            {t("club.acceptHouseRules")}
+                        </label>
+                    )}
                 </div>
             )}
         </div>
@@ -143,6 +152,7 @@ const ClubPage: React.FC = () => {
                         {t("club.proofLink")}
                     </Link>
                 )}
+                {look && look.suggestedDeposit > 0 && <p className="mt-2 text-sm text-gray-400">{t("club.suggestedDeposit", { amount: cashBlind(String(look.suggestedDeposit)) })}</p>}
                 {look && hasElements(look.socials) && (
                     <div className="mt-2 flex flex-wrap gap-3 text-sm">
                         {look.socials.map(url => (
@@ -218,6 +228,7 @@ const ClubPage: React.FC = () => {
                             rules
                             setTerms={setAcceptedTerms}
                             setRules={() => undefined}
+                            showRules={false}
                         />
                         <button
                             type="button"
@@ -248,7 +259,7 @@ const ClubPage: React.FC = () => {
                 </div>
             )}
 
-            {status && status !== "pending" && hasWallet && <ClubProtection handle={club.handle} clubName={club.name} />}
+            {status && status !== "pending" && hasWallet && <ClubProtection handle={club.handle} clubName={club.name} limits={look?.playerLimits} />}
 
             {status === "active" && myAddress && referralBonus > 0 && (
                 <div className={`${box} p-5 space-y-2`}>
