@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { hasContent } from "../../utils/guards";
+import { hasContent, hasValue, isNullish } from "../../utils/guards";
 import { nextRealityCheck } from "../../utils/realityCheck";
 
 export interface RealityCheckState {
@@ -22,12 +22,12 @@ export const useRealityCheck = (minutes: number, stack: string | null): RealityC
 
     // Sitting down starts the clock; leaving resets it.
     useEffect(() => {
-        if (seated && seatedAt === null) {
+        if (seated && isNullish(seatedAt)) {
             setSeatedAt(Date.now());
             setStartStack(stack);
             setShown(0);
         }
-        if (!seated && seatedAt !== null) {
+        if (!seated && hasValue(seatedAt)) {
             setSeatedAt(null);
             setStartStack(null);
             setOpen(false);
@@ -36,9 +36,9 @@ export const useRealityCheck = (minutes: number, stack: string | null): RealityC
 
     // One timer for the next check.
     useEffect(() => {
-        if (seatedAt === null || open) return;
+        if (isNullish(seatedAt) || open) return;
         const due = nextRealityCheck(seatedAt, minutes, shown);
-        if (due === null) return;
+        if (isNullish(due)) return;
         const timer = setTimeout(() => setOpen(true), Math.max(0, due - Date.now()));
         return () => clearTimeout(timer);
     }, [seatedAt, minutes, shown, open]);
