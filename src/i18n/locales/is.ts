@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Tímaáminning",
     "club.realityBody": "Þú hefur setið við þetta borð í {time}. Þú settist niður með {start} og ert með {now} núna.",
     "club.realityContinue": "Halda áfram",
+    "club.suggestedDeposit": "Tillaga að fyrstu innborgun: {amount}. Þú getur lagt hvaða upphæð sem er inn í eigið veski.",
     "club.breakFor": "Taka hlé í",
     "club.breakLength": "Lengd hlés",
     "club.oneDay": "1 dag",

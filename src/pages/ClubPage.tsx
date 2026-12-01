@@ -17,6 +17,7 @@ import {
 } from "../utils/clubService";
 import { safeLook, socialLabel } from "../utils/clubLook";
 import { ClubProtection } from "../components/ClubProtection";
+import { cashBlind } from "../utils/blindsLabel";
 import { BrowserPush } from "../components/BrowserPush";
 import { useLanguage } from "../i18n/useLanguage";
 
@@ -150,6 +151,7 @@ const ClubPage: React.FC = () => {
                         {t("club.proofLink")}
                     </Link>
                 )}
+                {look && look.suggestedDeposit > 0 && <p className="mt-2 text-sm text-gray-400">{t("club.suggestedDeposit", { amount: cashBlind(String(look.suggestedDeposit)) })}</p>}
                 {look && hasElements(look.socials) && (
                     <div className="mt-2 flex flex-wrap gap-3 text-sm">
                         {look.socials.map(url => (

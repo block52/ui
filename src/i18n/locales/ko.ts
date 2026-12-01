@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "시간 확인",
     "club.realityBody": "이 테이블에서 {time} 동안 플레이했습니다. {start}로 앉았고 지금은 {now}입니다.",
     "club.realityContinue": "계속 플레이",
+    "club.suggestedDeposit": "추천 첫 입금액: {amount}. 내 지갑에 얼마든지 입금할 수 있어요.",
     "club.breakFor": "휴식 기간",
     "club.breakLength": "휴식 기간",
     "club.oneDay": "1일",

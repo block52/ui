@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Aikamuistutus",
     "club.realityBody": "Olet ollut tässä pöydässä {time}. Istuit alas summalla {start} ja sinulla on nyt {now}.",
     "club.realityContinue": "Jatka pelaamista",
+    "club.suggestedDeposit": "Ehdotettu ensitalletus: {amount}. Voit tallettaa omaan lompakkoosi minkä tahansa summan.",
     "club.breakFor": "Pidä taukoa",
     "club.breakLength": "Tauon pituus",
     "club.oneDay": "1 päivä",

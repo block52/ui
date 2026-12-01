@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Cek waktu",
     "club.realityBody": "Anda sudah {time} di meja ini. Anda duduk dengan {start} dan sekarang punya {now}.",
     "club.realityContinue": "Lanjut bermain",
+    "club.suggestedDeposit": "Setoran pertama yang disarankan: {amount}. Anda bisa menyetor berapa pun ke dompet Anda sendiri.",
     "club.breakFor": "Istirahat selama",
     "club.breakLength": "Lama istirahat",
     "club.oneDay": "1 hari",

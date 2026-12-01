@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Nhắc thời gian",
     "club.realityBody": "Bạn đã ở bàn này {time}. Bạn ngồi xuống với {start} và giờ có {now}.",
     "club.realityContinue": "Tiếp tục chơi",
+    "club.suggestedDeposit": "Khoản nạp đầu gợi ý: {amount}. Bạn có thể nạp bao nhiêu tùy ý vào ví của mình.",
     "club.breakFor": "Nghỉ trong",
     "club.breakLength": "Thời gian nghỉ",
     "club.oneDay": "1 ngày",

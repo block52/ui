@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "時間の確認",
     "club.realityBody": "このテーブルで{time}プレイしています。{start}で着席し、現在は{now}です。",
     "club.realityContinue": "プレイを続ける",
+    "club.suggestedDeposit": "おすすめの初回入金：{amount}。ご自分のウォレットにはいくらでも入金できます。",
     "club.breakFor": "休憩する期間",
     "club.breakLength": "休憩の長さ",
     "club.oneDay": "1日",

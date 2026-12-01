@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Paalala sa oras",
     "club.realityBody": "{time} ka na sa mesang ito. Umupo ka na may {start} at may {now} ka ngayon.",
     "club.realityContinue": "Ituloy ang laro",
+    "club.suggestedDeposit": "Iminumungkahing unang deposito: {amount}. Puwede kang magdeposito ng kahit magkano sa sarili mong wallet.",
     "club.breakFor": "Magpahinga nang",
     "club.breakLength": "Haba ng pahinga",
     "club.oneDay": "1 araw",

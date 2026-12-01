@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Tidstjek",
     "club.realityBody": "Du har siddet ved dette bord i {time}. Du satte dig med {start} og har {now} nu.",
     "club.realityContinue": "Spil videre",
+    "club.suggestedDeposit": "Foreslået første indbetaling: {amount}. Du kan indbetale et hvilket som helst beløb til din egen wallet.",
     "club.breakFor": "Hold pause i",
     "club.breakLength": "Pausens længde",
     "club.oneDay": "1 dag",

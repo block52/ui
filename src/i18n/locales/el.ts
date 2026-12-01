@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Έλεγχος χρόνου",
     "club.realityBody": "Είστε σε αυτό το τραπέζι για {time}. Καθίσατε με {start} και τώρα έχετε {now}.",
     "club.realityContinue": "Συνέχεια παιχνιδιού",
+    "club.suggestedDeposit": "Προτεινόμενη πρώτη κατάθεση: {amount}. Μπορείτε να καταθέσετε οποιοδήποτε ποσό στο δικό σας πορτοφόλι.",
     "club.breakFor": "Διάλειμμα για",
     "club.breakLength": "Διάρκεια διαλείμματος",
     "club.oneDay": "1 ημέρα",

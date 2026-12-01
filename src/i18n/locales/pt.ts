@@ -727,6 +727,7 @@ const strings: Translations = {
     "club.realityTitle": "Verificação de tempo",
     "club.realityBody": "Você está nesta mesa há {time}. Sentou-se com {start} e agora tem {now}.",
     "club.realityContinue": "Continuar jogando",
+    "club.suggestedDeposit": "Primeiro depósito sugerido: {amount}. Você pode depositar qualquer valor na sua própria carteira.",
     "club.breakFor": "Fazer uma pausa de",
     "club.breakLength": "Duração da pausa",
     "club.oneDay": "1 dia",
