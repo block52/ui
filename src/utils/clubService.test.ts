@@ -2,7 +2,7 @@ import { Secp256k1HdWallet } from "@cosmjs/amino";
 import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
 import { fromBase64 } from "@cosmjs/encoding";
 import { signedBytes } from "./clubLogin";
-import { keyBytes, chatRefusal, protect, protectionText, payoutLabel, referralLink, newNotifications, saveNotifications, type NotificationApi, canSubmitJoin, claimBonus, clubAsksForKyc, offerText, type ClaimApi, joinButtonLabel, joinClub, joiningText, membershipText, seatRefusal, seatProofFrom, depositRefusal, submitKyc, tableSummary, type ClubTerms, type JoinApi, type KycApi, type PublicClubTable, type SeatApi } from "./clubService";
+import { keyBytes, chatRefusal, houseRulesToRead, protect, protectionText, payoutLabel, referralLink, newNotifications, saveNotifications, type NotificationApi, canSubmitJoin, claimBonus, clubAsksForKyc, offerText, type ClaimApi, joinButtonLabel, joinClub, joiningText, membershipText, seatRefusal, seatProofFrom, depositRefusal, submitKyc, tableSummary, type ClubTerms, type JoinApi, type KycApi, type PublicClubTable, type SeatApi } from "./clubService";
 
 // The standard BIP-39 test phrase: a throwaway wallet, never funded.
 const MNEMONIC = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -26,6 +26,26 @@ describe("club page wording", () => {
     it("summarises a table, dollars for cash and chips otherwise", () => {
         expect(tableSummary(table())).toBe("Hold'em · Cash · $0.01/$0.02 · 3/6 seated");
         expect(tableSummary(table({ format: "sit-and-go", variant: "omaha", smallBlind: 25, bigBlind: 50 }))).toBe("Omaha · Sit & Go · 25/50 · 3/6 seated");
+    });
+});
+
+describe("houseRulesToRead", () => {
+    it("keeps the Circle's own rules and drops empty groups and blank lines", () => {
+        const info = {
+            houseRules: [
+                { title: "Games", rules: ["No-limit Hold'em", ""] },
+                { title: "At the table", rules: [] },
+                { title: "Our own rules", rules: ["English only at the table"] }
+            ]
+        };
+        expect(houseRulesToRead(info)).toEqual([
+            { title: "Games", rules: ["No-limit Hold'em"] },
+            { title: "Our own rules", rules: ["English only at the table"] }
+        ]);
+    });
+
+    it("is empty before the Circle's details load", () => {
+        expect(houseRulesToRead(null)).toEqual([]);
     });
 });
 

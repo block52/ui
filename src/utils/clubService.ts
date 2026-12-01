@@ -1,6 +1,6 @@
 import { signChallenge } from "./clubLogin";
 import type { ClubLook } from "./clubLook";
-import { hasValue, isString } from "./guards";
+import { hasContent, hasElements, hasValue, isString } from "./guards";
 import { t } from "../i18n";
 
 /** A club as the lobby sees it (the club service's /public/clubs/:handle). */
@@ -49,6 +49,14 @@ export interface JoinChoices {
     acceptedTerms: boolean;
     acceptedHouseRules: boolean;
 }
+
+/**
+ * The house rules a player reads before joining: the ones written from the
+ * Circle's settings and the Circle's own ("Our own rules"). Shown whenever the
+ * Circle has any, whether or not it asks players to tick that they accept them.
+ */
+export const houseRulesToRead = (info: Pick<ClubTerms, "houseRules"> | null): ClubTerms["houseRules"] =>
+    (info?.houseRules ?? []).map(g => ({ title: g.title, rules: g.rules.filter(hasContent) })).filter(g => hasElements(g.rules));
 
 /** Whether the join button can be pressed: everything the club asks for has been ticked. */
 export const canSubmitJoin = (info: ClubTerms | null, choices: Pick<JoinChoices, "acceptedTerms" | "acceptedHouseRules">): boolean =>
