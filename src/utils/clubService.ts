@@ -420,5 +420,5 @@ export async function changeWaitlist(api: WaitlistApi, handle: string, mnemonic:
 export const waitlistText = (w: WaitlistState): string => {
     if (w.seatOffered) return t("lobby.waitlistSeatReady", { minutes: w.offerMinutes });
     if (hasValue(w.position)) return w.position === 1 ? t("lobby.waitlistNext") : t("lobby.waitlistPosition", { position: w.position, count: w.length });
-    return w.length === 0 ? t("lobby.waitlistEmpty") : t("lobby.waitlistWaiting", { count: w.length }); // guards-ok: a count, not an array
+    return w.length === 0 ? t("lobby.waitlistEmpty") : t("lobby.waitlistWaiting", { count: w.length }); // guards-ok
 };
