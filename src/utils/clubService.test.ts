@@ -2,7 +2,7 @@ import { Secp256k1HdWallet } from "@cosmjs/amino";
 import { Secp256k1, Secp256k1Signature, sha256 } from "@cosmjs/crypto";
 import { fromBase64 } from "@cosmjs/encoding";
 import { signedBytes } from "./clubLogin";
-import { keyBytes, chatRefusal, circleTagline, houseRulesToRead, protect, protectionText, payoutLabel, referralLink, newNotifications, saveNotifications, type NotificationApi, canSubmitJoin, claimBonus, clubAsksForKyc, offerText, type ClaimApi, joinButtonLabel, joinClub, joiningText, membershipText, seatRefusal, seatProofFrom, depositRefusal, submitKyc, tableSummary, type ClubTerms, type JoinApi, type KycApi, type PublicClubTable, type SeatApi, changeWaitlist, waitlistText, type WaitlistApi, type WaitlistState } from "./clubService";
+import { keyBytes, chatRefusal, circleTagline, houseRulesToRead, protect, protectionText, payoutLabel, referralLink, newNotifications, saveNotifications, type NotificationApi, canSubmitJoin, claimBonus, clubAsksForKyc, offerText, type ClaimApi, joinButtonLabel, joinClub, joiningText, membershipText, seatRefusal, seatProofFrom, depositRefusal, submitKyc, tableSummary, type ClubTerms, type JoinApi, type KycApi, type PublicClubTable, type SeatApi, changeWaitlist, waitlistText, type WaitlistApi, type WaitlistState, protectionChoices, pickOffered, coolOffLabel, excludeLabel, DEFAULT_PROTECTION_CHOICES } from "./clubService";
 
 // The standard BIP-39 test phrase: a throwaway wallet, never funded.
 const MNEMONIC = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -407,5 +407,26 @@ describe("waitlist (block52-club games.waitlist)", () => {
     it("won't sign for a different wallet", async () => {
         const api: WaitlistApi = { getWaitlistChallenge: async () => ({ nonce: "n", text: "x" }), setWaitlist: async () => ({ position: null, length: 0 }) };
         await expect(changeWaitlist(api, "block52", MNEMONIC, "b521someoneelse", "0xabc", "leave")).rejects.toThrow();
+    });
+});
+
+describe("the Circle's own break and exclusion lengths (block52-club rg settings)", () => {
+    it("uses the Circle's lengths, or the usual ones from an older club service", () => {
+        expect(protectionChoices({ choices: { coolOffDays: [2, 14], excludeMonths: [12, 60] } })).toEqual({ coolOffDays: [2, 14], excludeMonths: [12, 60] });
+        expect(protectionChoices({})).toEqual(DEFAULT_PROTECTION_CHOICES);
+        expect(protectionChoices(null)).toEqual(DEFAULT_PROTECTION_CHOICES);
+        expect(protectionChoices({ choices: { coolOffDays: [], excludeMonths: [6] } })).toEqual(DEFAULT_PROTECTION_CHOICES);
+    });
+
+    it("keeps the player's pick only when it's offered", () => {
+        expect(pickOffered([2, 14], 7)).toBe(2);
+        expect(pickOffered([2, 14], 14)).toBe(14);
+    });
+
+    it("labels lengths", () => {
+        expect(coolOffLabel(1)).toBe("1 day");
+        expect(coolOffLabel(14)).toBe("14 days");
+        expect(excludeLabel(12)).toBe("12 months");
+        expect(excludeLabel(60)).toBe("5 years");
     });
 });
