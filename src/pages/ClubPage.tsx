@@ -410,10 +410,7 @@ const ClubPage: React.FC = () => {
                                     <div className="text-xs text-gray-400">{tableSummary(table)}</div>
                                     {seatRules[table.gameId] && <div className="text-xs text-amber-300">{seatRules[table.gameId]}</div>}
                                 </div>
-                                <a
-                                    href={`/table/${table.gameId}`}
-                                    className="rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800"
-                                >
+                                <a href={`/table/${table.gameId}`} className="rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800">
                                     {t("club.openTable")}
                                 </a>
                             </li>

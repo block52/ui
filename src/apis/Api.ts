@@ -40,7 +40,8 @@ export class CosmosApi extends HTTPClient {
     public getReceivedTransactions = (recipientQuery: string) =>
         this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(recipientQuery)}&order_by=2&limit=10`);
     /** The single most recent tx matching an event query (e.g. `message.sender='b521…'`). */
-    public getLatestTransaction = (eventQuery: string) => this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=1`);
+    public getLatestTransaction = (eventQuery: string) =>
+        this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=1`);
     public getValidators = (limit?: number) => this.get(`/cosmos/staking/v1beta1/validators${limit ? `?pagination.limit=${limit}` : ""}`);
     public getValidatorsByStatus = (status: string, signal?: AbortSignal) =>
         this.get(`/cosmos/staking/v1beta1/validators?status=${status}&pagination.limit=100`, { signal });
@@ -48,8 +49,7 @@ export class CosmosApi extends HTTPClient {
     public getBalanceByAddress = (address: string) => this.get(`/cosmos/bank/v1beta1/balances/${address}`);
     /** Decoded txs matching an event query, oldest first (e.g. `hand_started.game_id='0x…'`). */
     /** The newest transactions matching an event query (wallet history). */
-    public searchTxsNewest = (eventQuery: string, limit: number) =>
-        this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=${limit}`);
+    public searchTxsNewest = (eventQuery: string, limit: number) => this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=${limit}`);
     public searchTxs = (eventQuery: string, limit: number) =>
         this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=1&limit=${limit}`);
     /** A committed tx by hash (404 until it is in a block); `tx_response.code` is its execution result. */
@@ -142,96 +142,40 @@ function buildPlayerQuery(params: PlayerSearchParams): string {
 export class ClubApi extends HTTPClient {
     /** Players seated and tables open across the network, every 5 minutes, for the lobby's live line. */
     public getOnline = (hours = 24) => this.get<{ samples: { at: string; players: number; tables: number }[] }>(`/public/online?hours=${hours}`);
-    public getTableClubs = () =>
-        this.get<{ tables: Record<string, { handle: string; name: string; joining?: "open" | "approval" | "invite" }> }>("/public/table-clubs");
+    public getTableClubs = () => this.get<{ tables: Record<string, { handle: string; name: string; joining?: "open" | "approval" | "invite" }> }>("/public/table-clubs");
     public getClub = (handle: string) => this.get(`/public/clubs/${encodeURIComponent(handle)}`);
     public getMembership = (handle: string, address: string) => this.get(`/public/clubs/${encodeURIComponent(handle)}/members/${encodeURIComponent(address)}`);
     public getJoinChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/join/challenge", { address, club });
     public getClubTerms = (handle: string) => this.get(`/public/clubs/${encodeURIComponent(handle)}/terms`);
     public canSit = (handle: string, address: string, gameId: string, amount?: number) =>
-        this.get<{ allowed: boolean; reason?: string; depositLeft?: number }>(
-            `/public/clubs/${encodeURIComponent(handle)}/can-sit/${encodeURIComponent(address)}?gameId=${encodeURIComponent(gameId)}${isNullish(amount) ? "" : `&amount=${amount}`}`
-        );
-    public join = (body: {
-        address: string;
-        club: string;
-        nonce: string;
-        signature: string;
-        pubkey: string;
-        nickname?: string;
-        inviteCode?: string;
-        country?: string;
-        acceptTerms?: number;
-        acceptHouseRules?: boolean;
-        referredBy?: string;
-    }) => this.post("/public/join", body);
-    public getTableLook = (gameId: string) =>
-        this.get<{ club: { handle: string; name: string } | null; look: Partial<ClubLook> | null }>(`/public/tables/${encodeURIComponent(gameId)}/look`);
+        this.get<{ allowed: boolean; reason?: string; depositLeft?: number }>(`/public/clubs/${encodeURIComponent(handle)}/can-sit/${encodeURIComponent(address)}?gameId=${encodeURIComponent(gameId)}${isNullish(amount) ? "" : `&amount=${amount}`}`);
+    public join = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; nickname?: string; inviteCode?: string; country?: string; acceptTerms?: number; acceptHouseRules?: boolean; referredBy?: string }) => this.post("/public/join", body);
+    public getTableLook = (gameId: string) => this.get<{ club: { handle: string; name: string } | null; look: Partial<ClubLook> | null }>(`/public/tables/${encodeURIComponent(gameId)}/look`);
     public getPushKey = () => this.get<{ publicKey: string }>("/public/push/key");
     public getPushChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/push/challenge", { address, club });
-    public savePush = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; subscription: PushSubscriptionJSON }) =>
-        this.post("/public/push", body);
-    public canChat = (handle: string, address: string) =>
-        this.get<{ allowed: boolean; reason?: string }>(`/public/clubs/${encodeURIComponent(handle)}/can-chat/${encodeURIComponent(address)}`);
-    public getProtectionChallenge = (address: string, club: string, request: ProtectionRequest) =>
-        this.post<{ nonce: string; text: string }>("/public/protection/challenge", { address, club, ...request });
-    public protect = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string } & ProtectionRequest) =>
-        this.post<ProtectionState>("/public/protection", body);
+    public savePush = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; subscription: PushSubscriptionJSON }) => this.post("/public/push", body);
+    public canChat = (handle: string, address: string) => this.get<{ allowed: boolean; reason?: string }>(`/public/clubs/${encodeURIComponent(handle)}/can-chat/${encodeURIComponent(address)}`);
+    public getProtectionChallenge = (address: string, club: string, request: ProtectionRequest) => this.post<{ nonce: string; text: string }>("/public/protection/challenge", { address, club, ...request });
+    public protect = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string } & ProtectionRequest) => this.post<ProtectionState>("/public/protection", body);
     public getClubProof = (handle: string) => this.get<ClubProof>(`/public/clubs/${encodeURIComponent(handle)}/proof`);
     public getClubRaces = (handle: string) => this.get<{ races: ClubRace[] }>(`/public/clubs/${encodeURIComponent(handle)}/races`);
-    public getNotificationChallenge = (address: string, club: string) =>
-        this.post<{ nonce: string; text: string }>("/public/notifications/challenge", { address, club });
-    public saveNotifications = (body: {
-        address: string;
-        club: string;
-        nonce: string;
-        signature: string;
-        pubkey: string;
-        tournaments: boolean;
-        tables?: boolean;
-        messages?: boolean;
-        telegramChat?: string;
-    }) => this.post("/public/notifications", body);
-    public getNotifications = (address: string) =>
-        this.get<{ notifications: ClubNotification[] }>(`/public/players/${encodeURIComponent(address)}/notifications`);
+    public getNotificationChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/notifications/challenge", { address, club });
+    public saveNotifications = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; tournaments: boolean; tables?: boolean; messages?: boolean; telegramChat?: string }) => this.post("/public/notifications", body);
+    public getNotifications = (address: string) => this.get<{ notifications: ClubNotification[] }>(`/public/players/${encodeURIComponent(address)}/notifications`);
     public getSeatChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/seat-check/challenge", { address, club });
-    public checkSeat = (body: {
-        address: string;
-        club: string;
-        gameId: string;
-        nonce: string;
-        signature: string;
-        pubkey: string;
-        lat?: number;
-        lon?: number;
-    }) => this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check", body);
+    public checkSeat = (body: { address: string; club: string; gameId: string; nonce: string; signature: string; pubkey: string; lat?: number; lon?: number }) => this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check", body);
     /** The same check for a club account (username and password): it has no seed phrase, so its player token says who it is (block52-club#59). */
     public checkSeatAsAccount = (token: string, body: { club: string; gameId: string; lat?: number; lon?: number }) =>
-        this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check/account", body, {
-            headers: { authorization: `Bearer ${token}` }
-        });
-    public getClubMissions = (handle: string) =>
-        this.get<{ missions: ClubMission[]; referralBonus: number }>(`/public/clubs/${encodeURIComponent(handle)}/missions`);
+        this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check/account", body, { headers: { authorization: `Bearer ${token}` } });
+    public getClubMissions = (handle: string) => this.get<{ missions: ClubMission[]; referralBonus: number }>(`/public/clubs/${encodeURIComponent(handle)}/missions`);
     public getClubOffers = (handle: string) => this.get<{ offers: ClubOffer[] }>(`/public/clubs/${encodeURIComponent(handle)}/offers`);
-    public getClaimChallenge = (address: string, club: string, offerId: string) =>
-        this.post<{ nonce: string; text: string }>("/public/bonus-claims/challenge", { address, club, offerId });
-    public claimBonus = (body: { address: string; club: string; offerId: string; nonce: string; signature: string; pubkey: string }) =>
-        this.post("/public/bonus-claims", body);
+    public getClaimChallenge = (address: string, club: string, offerId: string) => this.post<{ nonce: string; text: string }>("/public/bonus-claims/challenge", { address, club, offerId });
+    public claimBonus = (body: { address: string; club: string; offerId: string; nonce: string; signature: string; pubkey: string }) => this.post("/public/bonus-claims", body);
     public getKycChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/kyc/challenge", { address, club });
-    public submitKyc = (body: {
-        address: string;
-        club: string;
-        nonce: string;
-        signature: string;
-        pubkey: string;
-        fullName: string;
-        birthDate: string;
-        country: string;
-    }) => this.post("/public/kyc", body);
+    public submitKyc = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; fullName: string; birthDate: string; country: string }) => this.post("/public/kyc", body);
     public getClubNoticeboard = (handle: string, lang: string) =>
         this.get<{ enabled: boolean; posts: NoticeboardPost[] }>(`/public/clubs/${encodeURIComponent(handle)}/noticeboard?lang=${encodeURIComponent(lang)}`);
-    public getPlayerMessages = (address: string, lang: string) =>
-        this.get<{ messages: ClubMessage[] }>(`/public/players/${encodeURIComponent(address)}/messages?lang=${encodeURIComponent(lang)}`);
+    public getPlayerMessages = (address: string, lang: string) => this.get<{ messages: ClubMessage[] }>(`/public/players/${encodeURIComponent(address)}/messages?lang=${encodeURIComponent(lang)}`);
     public getSignInChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/auth/challenge", { address, club });
 }
 
