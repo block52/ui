@@ -2,12 +2,17 @@ import { safeLook, socialLabel, tableStyleFor, tableStyleForLook } from "./clubL
 
 describe("safeLook", () => {
     it("keeps what's safe", () => {
-        expect(safeLook({ logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"] })).toEqual({ theme: "block52", logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"], radio: [] });
+        expect(safeLook({ logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"] })).toEqual({ theme: "block52", logo: "https://x.test/l.png", primaryColor: "#112233", accentColor: "#445566", felt: "dark", cardBack: "https://x.test/b.png", language: "es", socials: ["https://t.me/c"], radio: [], stickers: [] });
     });
 
     it("drops anything else", () => {
         const look = safeLook({ logo: "javascript:alert(1)", primaryColor: "red", felt: "<b>", cardBack: "javascript:alert(1)", socials: ["http://x.test", 'https://x.test/"x', "https://ok.test"] });
         expect(look).toMatchObject({ logo: null, primaryColor: null, felt: "classic", cardBack: "default", socials: ["https://ok.test"] });
+    });
+
+    it("keeps only the Circle's stickers with an https picture, a label and a plain id", () => {
+        const look = safeLook({ stickers: [{ id: "ab12", label: " GG ", url: "https://img.test/gg.png" }, { id: "x\"><b>", label: "Bad id", url: "https://img.test/x.png" }, { id: "cd34", label: "Not https", url: "http://img.test/x.png" }, { id: "ef56", label: "", url: "https://img.test/x.png" }] as never });
+        expect(look?.stickers).toEqual([{ id: "ab12", label: "GG", url: "https://img.test/gg.png" }]);
     });
 
     it("is nothing for an ordinary table", () => {

@@ -14,6 +14,10 @@ export interface ClubLook {
     socials: string[];
     /** Table radio stations the club chose (block52-club#46). */
     radio: { name: string; url: string }[];
+    /** The Circle's own chat stickers, when its pack is on (block52-club chat.clubStickerPack). */
+    stickers: { id: string; label: string; url: string }[];
+    /** The Circle's name, when the look came with its table (names its sticker pack). */
+    clubName?: string;
 }
 
 /**
@@ -35,7 +39,13 @@ export function safeLook(raw: Partial<ClubLook> | null | undefined): ClubLook | 
         cardBack: named || isHttps(raw.cardBack) ? (raw.cardBack as string) : "default",
         language: isString(raw.language) ? raw.language : "en",
         socials: Array.isArray(raw.socials) ? raw.socials.filter(isHttps) : [],
-        radio: Array.isArray(raw.radio) ? raw.radio.filter(s => s && isString(s.name) && s.name.trim() && isHttps(s.url)).slice(0, 10).map(s => ({ name: s.name.slice(0, 40), url: s.url })) : []
+        radio: Array.isArray(raw.radio) ? raw.radio.filter(s => s && isString(s.name) && s.name.trim() && isHttps(s.url)).slice(0, 10).map(s => ({ name: s.name.slice(0, 40), url: s.url })) : [],
+        stickers: Array.isArray(raw.stickers)
+            ? raw.stickers
+                  .filter(s => s && isString(s.id) && /^[0-9a-f]{1,32}$/.test(s.id) && isString(s.label) && s.label.trim() && isHttps(s.url))
+                  .slice(0, 24)
+                  .map(s => ({ id: s.id, label: s.label.trim().slice(0, 32), url: s.url }))
+            : []
     };
 }
 

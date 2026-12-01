@@ -11,7 +11,9 @@ export const useClubLook = (gameId: string | undefined): ClubLook | null => {
         let on = true;
         api.getTableLook(gameId).then(
             r => {
-                if (on) setLook(safeLook(r.look));
+                if (!on) return;
+                const look = safeLook(r.look);
+                setLook(look && typeof r.club?.name === "string" ? { ...look, clubName: r.club.name.slice(0, 40) } : look);
             },
             err => console.error("Couldn't load the club's look:", err)
         );

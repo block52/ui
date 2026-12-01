@@ -22,9 +22,9 @@ export {
     STICKER_COOLDOWN_MS
 } from "./chatBus";
 export type { ChatMessage, OutgoingChat } from "./chatBus";
-export { STICKERS, STICKER_PACKS, findSticker } from "./stickers";
+export { STICKERS, STICKER_PACKS, findSticker, setCircleStickers, getCirclePack, subscribeCirclePack, CIRCLE_PACK_ID, CIRCLE_STICKER_PREFIX } from "./stickers";
 export { useFavourites, getFavourites, isFavourite, toggleFavourite } from "./favourites";
-export type { StickerDef, StickerPack } from "./stickers";
+export type { StickerDef, StickerPack, CircleSticker } from "./stickers";
 export { useChatSettings, getChatSettings, updateChatSettings, setPlayerMuted, isPlayerMuted, isMessageVisible } from "./chatSettings";
 export type { ChatSettings } from "./chatSettings";
 export { senderLabel, relativeTime } from "./chatFormat";
