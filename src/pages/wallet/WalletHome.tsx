@@ -36,12 +36,13 @@ const WalletHome: React.FC = () => {
     const [showQr, setShowQr] = useState(false);
     const [showPhrase, setShowPhrase] = useState(false);
     const [copied, setCopied] = useState<string | null>(null);
+    // Before the early return below: hooks must run on every render.
+    const history = useWalletHistory(wallet.address, usdcMicroOf(wallet.balance));
 
     if (!hasContent(wallet.address)) return <CosmosWalletPage />;
 
     const address = wallet.address;
     const usdc = formatMicroAsUsdc(usdcMicroOf(wallet.balance), 6);
-    const history = useWalletHistory(address, usdcMicroOf(wallet.balance));
     const big = balanceParts(usdc);
     const mnemonic = getCosmosMnemonic();
 

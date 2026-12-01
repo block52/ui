@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
 import { hasElements, hasValue, isEmpty, isNullish } from "../../utils/guards";
 import { areaPath, changePct, changeText, changeTone, donutArcs, hourLabel, labelEvery, peakCell, smoothPath, ticksFor, tipShift } from "../../utils/chartMath";
 
@@ -29,18 +29,18 @@ export const CHART = {
     ghost: "#5b5f78"
 };
 
-/** Tracks an element's size, so a chart can be drawn at the size it's shown. */
-function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, { w: number; h: number }] {
-    const ref = useRef<T>(null);
+/** Tracks an element's size, so a chart can be drawn at the size it's shown. A callback ref, so it starts measuring
+ * whenever the box appears (e.g. after the data loads), not only on the first render. */
+function useSize<T extends HTMLElement>(): [(el: T | null) => void, { w: number; h: number }] {
+    const [el, setEl] = useState<T | null>(null);
     const [size, setSize] = useState({ w: 0, h: 0 });
     useLayoutEffect(() => {
-        const el = ref.current;
         if (!el || typeof ResizeObserver === "undefined") return;
         const ro = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
         ro.observe(el);
         return () => ro.disconnect();
-    }, []);
-    return [ref, size];
+    }, [el]);
+    return [setEl, size];
 }
 
 const reducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
