@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-import { createPortal } from "react-dom";
 import { useLocation, Link } from "react-router-dom";
 import { NetworkSelector } from "./NetworkSelector";
 import { useNetwork } from "../context/NetworkContext";
@@ -11,8 +10,6 @@ import { features } from "../config/features";
 import { LanguagePicker } from "./LanguagePicker";
 import { SiteLookSwitch } from "./SiteLookSwitch";
 import { useLanguage } from "../i18n/useLanguage";
-import ClubAuthModal from "./modals/ClubAuthModal";
-import { custodyBase, custodySignOut, getCustodySession } from "../utils/custody/session";
 
 interface MenuItem {
     path: string;
@@ -141,14 +138,6 @@ export const GlobalHeader: React.FC = () => {
     // User-facing menu items only (admin moved to right side of header)
     const menuItems: MenuItem[] = [...userMenuItems];
     // Club owners, staff and agents sign in to their club console from here (block52-club).
-    // Sign in or create a club account in a modal, against the club API (no hop to the club's site). Replaces the console link.
-    const authModal = features.clubAuthModal && features.clubAccounts && !!custodyBase();
-    const [authOpen, setAuthOpen] = useState(false);
-    const clubSession = authModal ? getCustodySession() : null;
-    const signOutClub = () => {
-        custodySignOut();
-        window.location.reload();
-    };
     const clubConsoleUrl = (import.meta.env.VITE_CLUB_CONSOLE_URLS ?? "").split(",")[0]?.trim().replace(/\/+$/, "");
 
     return (
@@ -195,18 +184,7 @@ export const GlobalHeader: React.FC = () => {
                     <div className="flex items-center gap-4 flex-shrink-0">
                         <SiteLookSwitch />
                         <LanguagePicker variant="icon" />
-                        {authModal && (
-                            clubSession ? (
-                                <button type="button" onClick={signOutClub} className={`px-3 py-2 rounded-lg text-sm font-medium hover:opacity-80 ${styles.navItemInactive}`} title="Sign out of your club account">
-                                    {clubSession.username} · Sign out
-                                </button>
-                            ) : (
-                                <button type="button" onClick={() => setAuthOpen(true)} className={`px-3 py-2 rounded-lg text-sm font-medium hover:opacity-80 ${styles.navItemInactive}`}>
-                                    Sign in
-                                </button>
-                            )
-                        )}
-                        {!authModal && features.clubLogin && clubConsoleUrl && (
+                        {features.clubLogin && clubConsoleUrl && (
                             <a href={`${clubConsoleUrl}/login`} className={`px-3 py-2 rounded-lg text-sm font-medium hover:opacity-80 ${styles.navItemInactive}`} title="For club owners, staff and agents">
                                 Club login
                             </a>
@@ -292,25 +270,10 @@ export const GlobalHeader: React.FC = () => {
                             <div className="px-4 py-2">
                                 <SiteLookSwitch wide />
                             </div>
-                            {authModal && (
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        setIsMenuOpen(false);
-                                        if (clubSession) signOutClub();
-                                        else setAuthOpen(true);
-                                    }}
-                                    className={`px-4 py-3 rounded-lg text-sm font-medium text-left hover:opacity-80 ${styles.navItemInactive}`}
-                                >
-                                    {clubSession ? `${clubSession.username} · Sign out` : "Sign in"}
-                                </button>
-                            )}
                         </div>
                     </nav>
                 )}
             </div>
-            {/* In a portal: the header's backdrop-filter makes it the containing block for position: fixed, which cut the modal off at the top. */}
-            {authModal && createPortal(<ClubAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />, document.body)}
         </header>
     );
 };
