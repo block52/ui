@@ -2,40 +2,41 @@ import React, { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { FaTimes } from "react-icons/fa";
 import { useClubMessages } from "../hooks/club/useClubMessages";
-import { bannerPasses, dropdownMs, messageLink } from "../utils/clubMessages";
+import { messageLink } from "../utils/clubMessages";
 import { ClubPosters } from "./ClubPosters";
 import { t } from "../i18n";
 import "./ClubMessages.css";
 
-/** One pass of a banner. How many passes, and how long a drop-down stays, the Circle sets (promos.bannerPasses, promos.dropdownSeconds). */
+/** A banner scrolls past 4 times (promos.bannerPasses); a drop-down stays a minute. */
 const BANNER_PASS_MS = 15_000;
+const BANNER_PASSES = 4;
+const DROPDOWN_MS = 60_000;
 
 /** Banners from the player's clubs along the top of the lobby, drop-downs on any page, and posters when the lobby opens. */
 export const ClubMessages: React.FC = () => {
-    const { banner, dropdown, posters, dismiss, dismissPoster } = useClubMessages();
+    const { banner, dropdown, posters, dismiss } = useClubMessages();
     const { pathname } = useLocation();
     const onTable = pathname.startsWith("/table/") && pathname !== "/table/admin";
     const bannerLink = banner ? messageLink(banner) : null;
     const dropdownLink = dropdown ? messageLink(dropdown) : null;
 
     const dropdownId = dropdown?.id;
-    const dropdownStays = dropdown ? dropdownMs(dropdown) : 0;
     useEffect(() => {
         if (!dropdownId) return;
-        const timer = setTimeout(() => dismiss(dropdownId), dropdownStays);
+        const timer = setTimeout(() => dismiss(dropdownId), DROPDOWN_MS);
         return () => clearTimeout(timer);
-    }, [dropdownId, dropdownStays, dismiss]);
+    }, [dropdownId, dismiss]);
 
     return (
         <>
-            <ClubPosters posters={posters} dismiss={dismissPoster} />
+            <ClubPosters posters={posters} dismiss={dismiss} />
             {banner && !onTable && (
                 <div className="b52-club-banner" data-testid="club-banner">
                     <div
                         key={banner.id}
                         className="b52-club-banner__text"
                         dir="auto"
-                        style={{ animationDuration: `${BANNER_PASS_MS}ms`, animationIterationCount: bannerPasses(banner) }}
+                        style={{ animationDuration: `${BANNER_PASS_MS}ms`, animationIterationCount: BANNER_PASSES }}
                         onAnimationEnd={() => dismiss(banner.id)}
                     >
                         {bannerLink ? <Link to={bannerLink}>{banner.text}</Link> : banner.text}

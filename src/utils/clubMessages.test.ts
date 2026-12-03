@@ -1,4 +1,4 @@
-import { ClubMessage, bannerPasses, dropdownMs, localDay, markMessageSeen, markPosterSeen, messageLink, nextMessage, nextPosters, posterSeenKey, readSeenMessages, readSessionPosters } from "./clubMessages";
+import { ClubMessage, markMessageSeen, messageLink, nextMessage, nextPosters, readSeenMessages } from "./clubMessages";
 
 const message = (over: Partial<ClubMessage>): ClubMessage => ({ id: "a", kind: "banner", club: "block52", text: "Hallo", headline: null, jump: { type: "none" }, sentAt: "2026-11-04T01:00:00Z", ...over });
 
@@ -63,52 +63,5 @@ describe("nextPosters", () => {
     });
     it("puts posters without a place last, oldest first", () => {
         expect(nextPosters([poster("late", null, "2026-11-04T03:00:00Z"), poster("early", null, "2026-11-04T02:00:00Z"), poster("first", 1)], []).map(p => p.id)).toEqual(["first", "early", "late"]);
-    });
-});
-
-describe("how often posters show (promos.posterShow)", () => {
-    const poster = (id: string, show?: ClubMessage["show"]) => message({ id, kind: "poster", order: 1, show });
-    beforeEach(() => {
-        localStorage.clear();
-        sessionStorage.clear();
-    });
-
-    it("only when they change: closed is closed", () => {
-        markPosterSeen(poster("p", "new"));
-        expect(nextPosters([poster("p", "new")], readSeenMessages(), 3, readSessionPosters())).toEqual([]);
-    });
-
-    it("once a day: closed today, back tomorrow", () => {
-        const p = poster("p", "daily");
-        markPosterSeen(p);
-        const today = localDay();
-        expect(posterSeenKey(p, today)).toBe(`p@${today}`);
-        expect(nextPosters([p], readSeenMessages(), 3, [], today)).toEqual([]);
-        expect(nextPosters([p], readSeenMessages(), 3, [], "2999-01-01").map(x => x.id)).toEqual(["p"]);
-    });
-
-    it("every login: closed for this visit only", () => {
-        const p = poster("p", "login");
-        markPosterSeen(p);
-        expect(readSeenMessages()).toEqual([]);
-        expect(nextPosters([p], [], 3, readSessionPosters())).toEqual([]);
-        sessionStorage.clear();
-        expect(nextPosters([p], [], 3, readSessionPosters()).map(x => x.id)).toEqual(["p"]);
-    });
-
-    it("an older service that doesn't say: only when they change", () => {
-        markPosterSeen(poster("p"));
-        expect(readSeenMessages()).toEqual(["p"]);
-    });
-});
-
-describe("banner passes and drop-down seconds", () => {
-    it("follow the Circle, in range, with the old defaults when it doesn't say", () => {
-        expect(bannerPasses(message({ passes: 2 }))).toBe(2);
-        expect(bannerPasses(message({ passes: 99 }))).toBe(20);
-        expect(bannerPasses(message({}))).toBe(4);
-        expect(dropdownMs(message({ kind: "dropdown", seconds: 15 }))).toBe(15_000);
-        expect(dropdownMs(message({ kind: "dropdown", seconds: 1 }))).toBe(5_000);
-        expect(dropdownMs(message({ kind: "dropdown" }))).toBe(60_000);
     });
 });
