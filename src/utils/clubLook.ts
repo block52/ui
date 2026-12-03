@@ -18,8 +18,6 @@ export interface ClubLook {
     realityCheckMinutes: number;
     /** Which limits the club lets players set themselves. */
     playerLimits: { deposit: boolean; loss: boolean };
-    /** Suggested first deposit in dollars (Circle setting cashier.minDeposit), 0 = none. */
-    suggestedDeposit: number;
 }
 
 /**
@@ -43,7 +41,6 @@ export function safeLook(raw: Partial<ClubLook> | null | undefined): ClubLook | 
         socials: Array.isArray(raw.socials) ? raw.socials.filter(isHttps) : [],
         realityCheckMinutes: isNumber(raw.realityCheckMinutes) && Number.isFinite(raw.realityCheckMinutes) ? Math.min(240, Math.max(0, Math.round(raw.realityCheckMinutes))) : 0,
         playerLimits: { deposit: raw.playerLimits?.deposit !== false, loss: raw.playerLimits?.loss !== false },
-        suggestedDeposit: isNumber(raw.suggestedDeposit) && raw.suggestedDeposit > 0 ? Math.round(raw.suggestedDeposit * 100) / 100 : 0,
         radio: Array.isArray(raw.radio) ? raw.radio.filter(s => s && isString(s.name) && s.name.trim() && isHttps(s.url)).slice(0, 10).map(s => ({ name: s.name.slice(0, 40), url: s.url })) : []
     };
 }

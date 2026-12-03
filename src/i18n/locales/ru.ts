@@ -727,7 +727,6 @@ const strings: Translations = {
     "club.realityTitle": "Напоминание о времени",
     "club.realityBody": "Вы за этим столом уже {time}. Вы сели с {start}, сейчас у вас {now}.",
     "club.realityContinue": "Продолжить игру",
-    "club.suggestedDeposit": "Рекомендуемое первое пополнение: {amount}. Вы можете внести любую сумму на свой кошелёк.",
     "club.breakFor": "Взять перерыв на",
     "club.breakLength": "Длительность перерыва",
     "club.oneDay": "1 день",

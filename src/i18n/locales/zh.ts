@@ -727,7 +727,6 @@ const strings: Translations = {
     "club.realityTitle": "时间提醒",
     "club.realityBody": "你已在这张桌上玩了 {time}。你入座时有 {start}，现在有 {now}。",
     "club.realityContinue": "继续游戏",
-    "club.suggestedDeposit": "建议首次存款：{amount}。你可以向自己的钱包存入任意金额。",
     "club.breakFor": "休息",
     "club.breakLength": "休息时长",
     "club.oneDay": "1 天",

@@ -727,7 +727,6 @@ const strings: Translations = {
     "club.realityTitle": "Zaman hatırlatması",
     "club.realityBody": "{time} süredir bu masadasınız. {start} ile oturdunuz ve şimdi {now} var.",
     "club.realityContinue": "Oynamaya devam et",
-    "club.suggestedDeposit": "Önerilen ilk yatırım: {amount}. Kendi cüzdanına istediğin tutarı yatırabilirsin.",
     "club.breakFor": "Mola süresi",
     "club.breakLength": "Mola süresi",
     "club.oneDay": "1 gün",

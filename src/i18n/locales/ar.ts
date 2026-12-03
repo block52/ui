@@ -727,7 +727,6 @@ const strings: Translations = {
     "club.realityTitle": "تذكير بالوقت",
     "club.realityBody": "أنت على هذه الطاولة منذ {time}. جلست بمبلغ {start} ولديك الآن {now}.",
     "club.realityContinue": "تابع اللعب",
-    "club.suggestedDeposit": "الإيداع الأول المقترح: {amount}. يمكنك إيداع أي مبلغ في محفظتك.",
     "club.breakFor": "خذ استراحة لمدة",
     "club.breakLength": "مدة الاستراحة",
     "club.oneDay": "يوم واحد",

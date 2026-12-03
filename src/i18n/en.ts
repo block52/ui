@@ -746,7 +746,6 @@ export const en = {
     "club.realityTitle": "Time check",
     "club.realityBody": "You've been at this table for {time}. You sat down with {start} and have {now} now.",
     "club.realityContinue": "Keep playing",
-    "club.suggestedDeposit": "Suggested first deposit: {amount}. You can deposit any amount to your own wallet.",
     "club.breakFor": "Take a break for",
     "club.breakLength": "Break length",
     "club.oneDay": "1 day",

@@ -727,7 +727,6 @@ const strings: Translations = {
     "club.realityTitle": "समय जाँच",
     "club.realityBody": "आप इस टेबल पर {time} से हैं। आप {start} के साथ बैठे थे और अब आपके पास {now} है।",
     "club.realityContinue": "खेलते रहें",
-    "club.suggestedDeposit": "सुझाई गई पहली जमा: {amount}। आप अपने वॉलेट में कोई भी राशि जमा कर सकते हैं।",
     "club.breakFor": "ब्रेक लें",
     "club.breakLength": "ब्रेक की अवधि",
     "club.oneDay": "1 दिन",

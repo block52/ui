@@ -727,7 +727,6 @@ const strings: Translations = {
     "club.realityTitle": "เตือนเวลา",
     "club.realityBody": "คุณอยู่ที่โต๊ะนี้มา {time} แล้ว คุณนั่งลงด้วย {start} และตอนนี้มี {now}",
     "club.realityContinue": "เล่นต่อ",
-    "club.suggestedDeposit": "ยอดฝากครั้งแรกที่แนะนำ: {amount} คุณฝากเข้ากระเป๋าของตัวเองได้ทุกจำนวน",
     "club.breakFor": "พักเป็นเวลา",
     "club.breakLength": "ระยะเวลาพัก",
     "club.oneDay": "1 วัน",
