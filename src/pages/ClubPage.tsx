@@ -21,7 +21,6 @@ import { cashBlind } from "../utils/blindsLabel";
 import { BrowserPush } from "../components/BrowserPush";
 import { useLanguage } from "../i18n/useLanguage";
 import { ClubNoticeboard } from "../components/ClubNoticeboard";
-import { ClubBuyWithCard } from "../components/ClubBuyWithCard";
 
 const box = "rounded-xl border border-gray-700 bg-gray-900/70";
 const field = "w-full rounded-lg border border-gray-600 bg-gray-950 px-3 py-2 text-sm text-white";
@@ -245,7 +244,6 @@ const ClubPage: React.FC = () => {
                 {error && <p className="text-sm text-red-300">{error}</p>}
             </div>
 
-            <ClubBuyWithCard handle={club.handle} className={box} />
             <ClubNoticeboard handle={club.handle} className={box} />
 
             {hasElements(missions) && (
