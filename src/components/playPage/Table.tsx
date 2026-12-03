@@ -1650,9 +1650,10 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 non-modal floating tab + panel in the top-left of the table.
                 Hidden in replay mode (read-only view of a past hand). */}
 
-            {/* Provably fair tab + verify window (ui#972) — beside the Blinds tab.
+            {/* Provably fair tab + verify window (ui#972) — beside the Blinds tab, on the
+                Traditional looks. The Flagship-style skins have the shield in their tools.
                 Hidden in replay mode, like the Blinds panel. */}
-            {!isReplayMode && <ProvablyFairPanel />}
+            {!isReplayMode && !usesFlagshipLayout(tableStyle) && <ProvablyFairPanel />}
 
             {/*//! BODY — single flex-grow container, measured by geometry engine */}
             <div ref={tableContainerRef} className="flex-grow relative overflow-visible">

@@ -34,7 +34,6 @@ import type { NetworkEndpoints } from "../../../../context/NetworkContext";
 import { formatBlindCountdown } from "./TableHeader";
 import type { TablePanelTab } from "./TablePanel";
 import styles from "./TableHeader.module.css";
-import { ProvablyFairBadge } from "../../ProvablyFair/ProvablyFairBadge";
 import { hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import { useTableHeaderSlot } from "../../../../context/TableHeaderSlotContext";
 import { useTableStyle } from "../../../../context/TableStyleContext";
@@ -253,7 +252,6 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                     )}
                 </span>
                 <span className={`text-[11px] font-semibold whitespace-nowrap ${styles.secondaryText}`}>Hand #{handNumber}</span>
-                <ProvablyFairBadge tableId={tableId} handNumber={handNumber} tableName={tableName} compact />
                 {radioSlot}
                 <span className={`text-[11px] font-semibold whitespace-nowrap ${styles.secondaryText}`}>Next: Seat {nextToAct}</span>
             </div>

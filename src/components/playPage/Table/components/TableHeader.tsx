@@ -23,7 +23,6 @@ import { useBlindLevel } from "../../../../hooks/game/useBlindLevel";
 import { formatBlindCountdown } from "../../../../utils/blindStructure";
 import { formatBlindsWithAnte } from "@block52/poker-ui-core/utils/anteRule";
 import styles from "./TableHeader.module.css";
-import { ProvablyFairBadge } from "../../ProvablyFair/ProvablyFairBadge";
 import { hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import { useTableHeaderSlot } from "../../../../context/TableHeaderSlotContext";
 import { useLanguage } from "../../../../i18n/useLanguage";
@@ -303,12 +302,6 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                                 {t("table.handNumber", { hand: handNumber })}
                             </span>
                             <span data-part="status-fair" className="contents">
-                            <ProvablyFairBadge
-                                tableId={tableId}
-                                handNumber={handNumber}
-                                tableName={tableName}
-                                gameLabel={gameOptions ? formatTableGameDisplay(gameVariant, gameOptions.bettingLimit) : undefined}
-                            />
                             {radioSlot}
                             </span>
                             <span data-part="status-actions" className={`hidden sm:inline-block text-[15px] font-semibold ${styles.secondaryText}`}>
