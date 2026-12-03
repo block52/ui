@@ -286,42 +286,5 @@ export const STICKERS: readonly StickerDef[] = [
 
 const BY_ID = new Map(STICKERS.map(s => [s.id, s]));
 
-/**
- * The Circle's own sticker pack (block52-club chat.clubStickerPack, block52-chat#10).
- * A Circle table's look lists them; every player at the table reads the same look,
- * so a `circle-<id>` sent by one shows the same picture for everyone. Cleared when
- * the player leaves the table.
- */
-export const CIRCLE_PACK_ID = "circle";
-export const CIRCLE_STICKER_PREFIX = "circle-";
-let circle: { name: string; stickers: StickerDef[] } = { name: "", stickers: [] };
-const circleById = new Map<string, StickerDef>();
-const circleListeners = new Set<() => void>();
-
-export interface CircleSticker {
-    id: string;
-    label: string;
-    url: string;
-}
-
-/** Sets the pack for the table on screen (none: pass an empty list). */
-export function setCircleStickers(name: string, list: readonly CircleSticker[]): void {
-    const stickers = list.map(x => ({ id: `${CIRCLE_STICKER_PREFIX}${x.id}`, label: x.label, icon: "", from: "#ffffff", to: "#ffffff", art: x.url, pack: CIRCLE_PACK_ID }));
-    circle = { name, stickers };
-    circleById.clear();
-    for (const st of stickers) circleById.set(st.id, st);
-    circleListeners.forEach(l => l());
-}
-
-/** The Circle pack on screen: its name and stickers (empty at an ordinary table). */
-export const getCirclePack = () => circle;
-
-export const subscribeCirclePack = (l: () => void): (() => void) => {
-    circleListeners.add(l);
-    return () => {
-        circleListeners.delete(l);
-    };
-};
-
 /** A sticker by id, or undefined for an unknown/retired id (ignore it). */
-export const findSticker = (id: string | undefined): StickerDef | undefined => (id ? (BY_ID.get(id) ?? circleById.get(id)) : undefined);
+export const findSticker = (id: string | undefined): StickerDef | undefined => (id ? BY_ID.get(id) : undefined);

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { brandClass, StylePick, setChatBrand, tableSkinOf, useChatBrand } from "./brand";
 import EmoteArt from "./skins/EmoteArt";
 import { createPortal } from "react-dom";
@@ -9,8 +9,7 @@ import { useTableChat } from "./useTableChat";
 import { senderLabel, relativeTime } from "./chatFormat";
 import { getTablePlayer, playerLabel, registerTablePlayers, TablePlayer, useTablePlayers } from "./players";
 import PlayerTag from "./PlayerTag";
-import { hasElements } from "../utils/guards";
-import { CIRCLE_PACK_ID, STICKERS, STICKER_PACKS, findSticker, getCirclePack, subscribeCirclePack } from "./stickers";
+import { STICKERS, STICKER_PACKS, findSticker } from "./stickers";
 import StickerArt from "./StickerArt";
 import { toggleFavourite, useFavourites } from "./favourites";
 import { isMessageVisible, setPlayerMuted, STICKER_STYLES, StickerStyle, updateChatSettings, useChatSettings } from "./chatSettings";
@@ -108,7 +107,6 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
     const { messages: allMessages, sendChat, sendSticker } = useTableChat();
     const settings = useChatSettings();
     const favourites = useFavourites();
-    const circlePack = useSyncExternalStore(subscribeCirclePack, getCirclePack);
     const [view, setView] = useState<ChatView>("chat");
     const [cooldown, setCooldown] = useState<string | null>(null);
     const [blockTarget, setBlockTarget] = useState<string | null>(null);
@@ -467,12 +465,6 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                         <div className="b52-chat__quick" aria-label="Quick chat stickers">
                             <div className="b52-chat__quick-hint">{cooldown ?? `Tap to pop it up above your seat · ${stickersRemaining()} of ${STICKER_RULE.max} left`}</div>
                             <div className="b52-chat__quick-grid">
-                                {hasElements(circlePack.stickers) && (
-                                    <React.Fragment key="circle">
-                                        <div className="b52-chat__quick-pack">{circlePack.name || "Circle"}</div>
-                                        {circlePack.stickers.map(st => renderSticker(st.id, CIRCLE_PACK_ID))}
-                                    </React.Fragment>
-                                )}
                                 {STICKER_PACKS.map(pack => (
                                     <React.Fragment key={pack.id}>
                                         <div className="b52-chat__quick-pack">{pack.label}</div>
