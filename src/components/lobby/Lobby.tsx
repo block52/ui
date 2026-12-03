@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFindGames, treasuryAddress, type GameWithFormat } from "../../hooks/game/useFindGames";
-import { useTableClubs } from "../../hooks/club/useTableClubs";
 import { useDeleteGame } from "../../hooks/game/useDeleteGame";
 import { useForceCloseGame } from "../../hooks/game/useForceCloseGame";
 import { useLobbyPrefs } from "../../hooks/lobby/useLobbyPrefs";
@@ -8,7 +7,6 @@ import {
     SIZE_BANDS,
     STAKE_BANDS,
     activeFilterCount,
-    inviteOnlyTables,
     filterLobbyGames,
     groupStakeRows,
     stakeLevels,
@@ -53,8 +51,6 @@ import StakePanel from "./StakePanel";
 import TablePreview from "./TablePreview";
 import { useWelcomeRedirect } from "../../hooks/wallet/useWelcomeRedirect";
 import styles from "./Lobby.module.css";
-import { Sparkline } from "../charts/Charts";
-import { useOnlineHistory } from "../../hooks/club/useOnlineHistory";
 
 interface LobbyProps {
     address: string | null;
@@ -87,7 +83,6 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     // A first-time visitor with no wallet goes to the setup first (once).
     useWelcomeRedirect(true);
     const { t } = useLanguage();
-    const tableClubs = useTableClubs();
     const { games: allGames, isLoading, error, refetch } = useFindGames();
     const { deleteGame, isDeleting } = useDeleteGame();
     const { forceCloseGame, isClosing } = useForceCloseGame();
@@ -101,14 +96,13 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
         sizes: [],
         sort: "most-players",
         treasuryOnly: hasContent(treasuryAddress),
-        inviteOnly: false,
         hideFull: false,
         hideEmpty: false,
         rowSizes: {},
         tab: "cash",
         types: {}
     });
-    const { stakes, sizes, treasuryOnly, inviteOnly, hideFull, hideEmpty, rowSizes } = prefs;
+    const { stakes, sizes, treasuryOnly, hideFull, hideEmpty, rowSizes } = prefs;
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [previewId, setPreviewId] = useState<string | null>(null);
     const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -125,9 +119,6 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     }, [searchOpen]);
 
     const rawGames = useMemo(() => allGames.filter(g => isListedTable(g, nowMs)), [allGames, nowMs]);
-    const onlineLine = useOnlineHistory();
-    const inviteTables = useMemo(() => inviteOnlyTables(tableClubs), [tableClubs]);
-    const clubNames = useMemo(() => Object.fromEntries(Object.entries(tableClubs).map(([id, c]) => [id, c.name])), [tableClubs]);
     const games = useMemo(
         () =>
             filterLobbyGames(rawGames, {
@@ -136,13 +127,10 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 sizes,
                 treasuryOnly,
                 treasuryAddress,
-                clubNames,
                 hideFull,
-                hideEmpty,
-                showInviteOnly: inviteOnly,
-                inviteOnly: inviteTables
+                hideEmpty
             }),
-        [rawGames, query, stakes, sizes, treasuryOnly, clubNames, hideFull, hideEmpty, inviteOnly, inviteTables]
+        [rawGames, query, stakes, sizes, treasuryOnly, hideFull, hideEmpty]
     );
     const counts = useMemo(() => tabCounts(rawGames), [rawGames]);
     // The areas switched on (Cash games, Sit & Go, Tournaments); several stack one under another.
@@ -164,12 +152,12 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     const openSection = sections.find(sec => sec.rows.some(r => r.key === openStake));
     const openRow = openSection?.rows.find(r => r.key === openStake);
     const preview = hasContent(previewId) ? rawGames.find(g => g.gameId === previewId) : undefined;
-    const filterCount = activeFilterCount({ query, stakes, sizes, hideFull, hideEmpty, inviteOnly });
+    const filterCount = activeFilterCount({ query, stakes, sizes, hideFull, hideEmpty });
 
-    const clubOf = useCallback((gameId: string) => tableClubs[gameId]?.name ?? DEFAULT_CLUB_NAME, [tableClubs]);
+    const clubOf = useCallback((_gameId: string) => DEFAULT_CLUB_NAME, []);
     const clearFilters = () => {
         setQuery("");
-        setPrefs({ stakes: [], sizes: [], inviteOnly: false, hideFull: false, hideEmpty: false });
+        setPrefs({ stakes: [], sizes: [], hideFull: false, hideEmpty: false });
     };
 
     const handleDelete = useCallback(async () => {
@@ -202,11 +190,6 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                     <span className={styles.liveLine}>
                         <span className={styles.dot} />
                         {t("lobby.liveLine", { tables: rawGames.length, players: seatedTotal(rawGames) })}
-                        {safeLength(onlineLine) > 1 && (
-                            <span className={styles.liveSpark} aria-hidden="true">
-                                <Sparkline values={onlineLine} color="#34d399" height={20} />
-                            </span>
-                        )}
                     </span>
                     <div className={styles.tabs} role="group" aria-label={t("lobby.areas")}>
                         {LOBBY_TABS.map(tb => (
@@ -334,14 +317,6 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                     </div>
                     <div className={styles.chips}>
                         <span className={styles.chipLabel}>{t("lobby.showLabel")}</span>
-                        <button
-                            type="button"
-                            className={`${styles.chip} ${inviteOnly ? styles.chipOn : ""}`}
-                            onClick={() => setPrefs({ inviteOnly: !inviteOnly })}
-                            aria-pressed={inviteOnly}
-                        >
-                            {t("lobby.inviteOnly")}
-                        </button>
                         <button
                             type="button"
                             className={`${styles.chip} ${hideFull ? styles.chipOn : ""}`}

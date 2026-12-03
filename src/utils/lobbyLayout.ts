@@ -89,19 +89,11 @@ export interface LobbyFilter {
     hideFull?: boolean;
     /** Leave out tables nobody is sitting at. */
     hideEmpty?: boolean;
-    /** Show tables of invite-only Circles (seen, not joinable). Off = they stay hidden. */
-    showInviteOnly?: boolean;
-    /** gameIds of tables whose Circle is invite-only. */
-    inviteOnly?: ReadonlySet<string>;
 }
 
-/** Does a table pass the Show switches (invite only, hide full, hide empty)? */
-export const passesShowFilters = (game: GameWithFormat, f: Pick<LobbyFilter, "hideFull" | "hideEmpty" | "showInviteOnly" | "inviteOnly">): boolean =>
-    !(f.hideFull && openSeats(game) <= 0) && !(f.hideEmpty && game.currentPlayers <= 0) && (Boolean(f.showInviteOnly) || !f.inviteOnly?.has(game.gameId));
-
-/** gameIds of tables whose Circle only lets people in by invite. */
-export const inviteOnlyTables = (tables: Record<string, { joining?: string }>): Set<string> =>
-    new Set(Object.entries(tables).filter(([, c]) => c.joining === "invite").map(([id]) => id));
+/** Does a table pass the Show switches (hide full, hide empty)? */
+export const passesShowFilters = (game: GameWithFormat, f: Pick<LobbyFilter, "hideFull" | "hideEmpty">): boolean =>
+    !(f.hideFull && openSeats(game) <= 0) && !(f.hideEmpty && game.currentPlayers <= 0);
 
 /** All tables that pass the lobby filters. */
 export const filterLobbyGames = (games: GameWithFormat[], f: LobbyFilter): GameWithFormat[] =>
@@ -283,8 +275,8 @@ export const othersAtLevel = (games: GameWithFormat[], game: GameWithFormat): Ga
         .sort((a, b) => Number(openSeats(b) > 0) - Number(openSeats(a) > 0) || b.currentPlayers - a.currentPlayers || a.gameId.localeCompare(b.gameId));
 
 /** How many lobby filters are set (search counts as one), for the Filters button badge. */
-export const activeFilterCount = (f: { query: string; stakes: readonly StakeBand[]; sizes: readonly SizeBand[]; hideFull?: boolean; hideEmpty?: boolean; inviteOnly?: boolean }): number =>
-    Number(hasContent(f.query.trim())) + Number(hasElements([...f.stakes])) + Number(hasElements([...f.sizes])) + Number(Boolean(f.hideFull)) + Number(Boolean(f.hideEmpty)) + Number(Boolean(f.inviteOnly));
+export const activeFilterCount = (f: { query: string; stakes: readonly StakeBand[]; sizes: readonly SizeBand[]; hideFull?: boolean; hideEmpty?: boolean }): number =>
+    Number(hasContent(f.query.trim())) + Number(hasElements([...f.stakes])) + Number(hasElements([...f.sizes])) + Number(Boolean(f.hideFull)) + Number(Boolean(f.hideEmpty));
 
 /** True when a USDC balance (decimal string) is above zero. */
 export const hasBalance = (usdc: string): boolean => Number(usdc) > 0;
@@ -313,8 +305,7 @@ export interface LobbyPrefs {
     sizes: SizeBand[];
     sort: LobbySort;
     treasuryOnly: boolean;
-    /** Show switches: invite-only Circles' tables, and hiding full or empty tables. */
-    inviteOnly?: boolean;
+    /** Show switches: hiding full or empty tables. */
     hideFull?: boolean;
     hideEmpty?: boolean;
     /** Table sizes switched on in each stake row, by stake key. A stake with no entry starts on its busiest size. */
@@ -351,7 +342,6 @@ export const parseLobbyPrefs = (raw: string | null, defaults: LobbyPrefs): Lobby
             sizes: Array.isArray(data.sizes) ? data.sizes.filter(isSizeBand) : defaults.sizes,
             sort: isString(data.sort) ? (toLobbySort(data.sort) ?? defaults.sort) : defaults.sort,
             treasuryOnly: isBoolean(data.treasuryOnly) ? data.treasuryOnly : defaults.treasuryOnly,
-            inviteOnly: isBoolean(data.inviteOnly) ? data.inviteOnly : defaults.inviteOnly,
             hideFull: isBoolean(data.hideFull) ? data.hideFull : defaults.hideFull,
             hideEmpty: isBoolean(data.hideEmpty) ? data.hideEmpty : defaults.hideEmpty,
             rowSizes: isRecord(data.rowSizes) ? parseRowSizes(data.rowSizes) : defaults.rowSizes,

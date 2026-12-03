@@ -18,7 +18,7 @@ export const CHECK_WORDS = 3;
  * not signed in with a club account and has not seen it. Players who already had a
  * wallet never get it.
  */
-export const shouldOfferWelcome = (s: { pending: boolean; hasCustody: boolean; seen: boolean }): boolean => s.pending && !s.hasCustody && !s.seen;
+export const shouldOfferWelcome = (s: { pending: boolean; seen: boolean }): boolean => s.pending && !s.seen;
 
 /** A recovery phrase as its words. */
 export const phraseWords = (phrase: string): string[] => phrase.trim().split(/\s+/).filter(hasContent);

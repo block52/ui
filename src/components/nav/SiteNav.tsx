@@ -4,22 +4,18 @@ import { Link, useLocation } from "react-router-dom";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useCosmosWallet } from "../../hooks/wallet/useCosmosWallet";
 import { useProfileAvatar } from "../../context/profile/ProfileAvatarContext";
-import { features } from "../../config/features";
 import { formatMicroAsUsdc } from "../../constants/currency";
-import { custodyBase, custodySignOut, getCustodySession } from "../../utils/custody/session";
 import { hasContent } from "../../utils/guards";
 import { lobbyBalanceLabel } from "../../utils/lobbyLayout";
 import { NAV_ITEMS, activeNavItem, showsSiteNav, usdcMicroOf, type NavItem } from "../../utils/siteNav";
 import { NetworkSelector } from "../NetworkSelector";
 import { LanguagePicker } from "../LanguagePicker";
 import { SiteLookSwitch } from "../SiteLookSwitch";
-import ClubAuthModal from "../modals/ClubAuthModal";
 import { NavGlyph } from "./NavGlyph";
 import { WalletSheet } from "./WalletSheet";
 import { MyTablesButton } from "./MyTablesButton";
 import styles from "./SiteNav.module.css";
 
-const CLUB_CONSOLE_URL = (import.meta.env.VITE_CLUB_CONSOLE_URLS ?? "").split(",")[0]?.trim().replace(/\/+$/, "");
 const EXPLORE = NAV_ITEMS.filter(i => i.group === "explore");
 const HELP = NAV_ITEMS.filter(i => i.group === "help");
 const HANDS = NAV_ITEMS.filter(i => i.path === "/hands");
@@ -52,7 +48,6 @@ export const SiteNav: React.FC = () => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [exploreOpen, setExploreOpen] = useState(false);
     const [moreOpen, setMoreOpen] = useState(false);
-    const [authOpen, setAuthOpen] = useState(false);
     const [walletOpen, setWalletOpen] = useState(false);
     const exploreRef = useRef<HTMLDivElement>(null);
 
@@ -85,16 +80,9 @@ export const SiteNav: React.FC = () => {
     const inExplore = active?.group === "explore" || active?.group === "help";
     const balance = formatMicroAsUsdc(usdcMicroOf(wallet.balance), 6);
     const hasWallet = hasContent(wallet.address);
-    const clubAuth = features.clubAuthModal && features.clubAccounts && !!custodyBase();
-    const clubSession = clubAuth ? getCustodySession() : null;
 
     // The balance and Deposit open the game wallet panel here, on any page.
     const openWallet = () => setWalletOpen(true);
-
-    const signOutClub = () => {
-        custodySignOut();
-        window.location.reload();
-    };
 
     const avatar = (
         <span className={styles.meWrap}>
@@ -113,30 +101,16 @@ export const SiteNav: React.FC = () => {
                             <NavGlyph icon="hands" />
                             {t("hands.title")}
                         </Link>
-                        {clubAuth ? (
-                            <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); if (clubSession) signOutClub(); else setAuthOpen(true); }}>
-                                <NavGlyph icon="key" />
-                                {clubSession ? `${clubSession.username} · ${t("nav.signOut")}` : t("nav.signIn")}
-                            </button>
-                        ) : null}
-                        {!clubAuth && features.clubLogin && hasContent(CLUB_CONSOLE_URL) ? (
-                            <a role="menuitem" href={`${CLUB_CONSOLE_URL}/login`}>
-                                <NavGlyph icon="key" />
-                                {t("nav.clubLogin")}
-                            </a>
-                        ) : null}
                         <Link role="menuitem" to="/admin" onClick={() => setMenuOpen(false)}>
                             <NavGlyph icon="gear" />
                             {t("nav.admin")}
                         </Link>
                         <div className={styles.menuSettings}>
                             <LanguagePicker variant="row" />
-                            {features.nodeSelector ? (
-                                <div className={styles.menuRow}>
-                                    <span>{t("nav.network")}</span>
-                                    <NetworkSelector />
-                                </div>
-                            ) : null}
+                            <div className={styles.menuRow}>
+                                <span>{t("nav.network")}</span>
+                                <NetworkSelector />
+                            </div>
                             <SiteLookSwitch wide />
                         </div>
                     </div>
@@ -221,8 +195,6 @@ export const SiteNav: React.FC = () => {
             ) : null}
 
             <MyTablesButton />
-
-            {clubAuth ? createPortal(<ClubAuthModal isOpen={authOpen} onClose={() => setAuthOpen(false)} />, document.body) : null}
         </>
     );
 };

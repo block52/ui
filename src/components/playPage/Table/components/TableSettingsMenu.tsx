@@ -12,7 +12,6 @@ import { NetworkSelector } from "../../../NetworkSelector";
 import { LanguagePicker } from "../../../LanguagePicker";
 import { ProfileAvatarButton } from "../../../profile";
 import { TopUpModal } from "../../../modals";
-import { features } from "../../../../config/features";
 import { CHIP_STYLES } from "../../../../config/chipSets";
 import { useGameSettings } from "../../../../context/GameSettingsContext";
 import { useSitOutIntent } from "../../../../context/SitOutIntentContext";
@@ -325,12 +324,10 @@ export const TableSettingsMenu: React.FC<TableSettingsMenuProps> = props => {
                         <div className="px-3">
                             <LanguagePicker variant="row" />
                         </div>
-                        {features.nodeSelector && (
-                            <div className="px-3 py-2 flex items-center gap-3">
-                                <span className="text-xs text-white/50">{t("table.network")}</span>
-                                <NetworkSelector />
-                            </div>
-                        )}
+                        <div className="px-3 py-2 flex items-center gap-3">
+                            <span className="text-xs text-white/50">{t("table.network")}</span>
+                            <NetworkSelector />
+                        </div>
                     </>
                 );
         }

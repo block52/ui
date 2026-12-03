@@ -353,7 +353,6 @@ a.pill:hover { color: #fff; }
 .liveLine { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; }
 .liveLine .dot { color: var(--good); animation: blink 1.6s infinite; }
 /* The last day of players online, as a tiny line beside the live count (the Block52 chart kit's sparkline). */
-.liveSpark { display: inline-block; width: 64px; height: 20px; }
 .tabActions { margin-left: auto; display: flex; gap: 10px; align-items: center; }
 .quickWrap { position: relative; }
 .quickWrap > button svg { width: 16px; height: 16px; }
@@ -601,16 +600,12 @@ a.pill:hover { color: #fff; }
 .promo { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 16px 16px 16px 14px; border-radius: 20px; text-decoration: none; color: var(--fg); border: 1px solid rgba(196, 181, 253, 0.28); background: radial-gradient(130% 120% at 0% 0%, rgba(124, 58, 237, 0.5), transparent 62%), linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); box-shadow: var(--lift); }
 .promo:hover { border-color: rgba(196, 181, 253, 0.6); box-shadow: var(--lift), 0 0 0 1px rgba(196, 181, 253, 0.25), 0 0 26px rgba(124, 58, 237, 0.35); }
 .promo:active { transform: translateY(2px); box-shadow: var(--press); }
-.promoCircle { border-color: rgba(245, 158, 11, 0.3); background: radial-gradient(130% 120% at 0% 0%, rgba(245, 158, 11, 0.28), transparent 60%), radial-gradient(90% 120% at 100% 100%, rgba(124, 58, 237, 0.3), transparent 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02)); }
-.promoCircle:hover { border-color: rgba(252, 211, 77, 0.6); box-shadow: var(--lift), 0 0 26px rgba(245, 158, 11, 0.28); }
 .promoArt { flex: none; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; color: var(--vi2); background: rgba(10, 8, 20, 0.45); border: 1px solid rgba(255, 255, 255, 0.08); }
-.promoCircle .promoArt { color: #fcd34d; }
 .promoArt svg { width: 44px; height: 44px; }
 .promoText { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .promoText b { font-size: 15px; font-weight: 750; }
 .promoText small { font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 .promoText i { font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--vi2); margin-top: 3px; }
-.promoCircle .promoText i { color: #fcd34d; }
 .sideLive { background: radial-gradient(120% 90% at 100% 0%, rgba(52, 211, 153, 0.18), transparent 60%), linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)); }
 .sideLive .sideEyebrow { display: inline-flex; align-items: center; gap: 8px; color: var(--good); }
 .sideLiveNums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

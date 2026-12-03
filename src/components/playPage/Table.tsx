@@ -80,9 +80,7 @@ import { toast } from "react-toastify";
 
 import { isValidPlayerAddress } from "../../utils/addressUtils";
 import { CardBackStyle } from "../../utils/cardImages";
-import { useClubLook } from "../../hooks/club/useClubLook";
 import { TableRadio } from "./TableRadio";
-import { tableStyleForLook } from "../../utils/clubLook";
 import { defaultTableStyleFor, getSavedTableStyle, getSiteLook, saveTableStyle } from "../../utils/siteLook";
 import { TABLE_STYLE_LABELS, TableStyle, dealsFaceDown, isThreeTableStyle, nextTableStyle, skinAttrFor, stageShapeFor, tableStyleFromUrl, usesFlagshipLayout } from "../../utils/tableStyle";
 import { TableStyleProvider } from "../../context/TableStyleContext";
@@ -805,9 +803,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
 
     // Card back style configuration - driven by VITE_CARD_BACK_URL env var
     // Options: "default", "block52", "custom", "legacy", or a full URL to a custom SVG
-    const clubLook = useClubLook(id);
-    const radioSlot = <TableRadio stations={radioStationsFor(clubLook?.radio)} />;
-    const cardBackStyle: CardBackStyle = clubLook?.cardBack ?? (import.meta.env.VITE_CARD_BACK_URL || "default");
+    const radioSlot = <TableRadio stations={radioStationsFor(null)} />;
+    const cardBackStyle: CardBackStyle = import.meta.env.VITE_CARD_BACK_URL || "default";
 
     // Game Start Countdown
     const { gameStartTime, showCountdown, handleCountdownComplete, handleSkipCountdown } = useGameStartCountdown();
@@ -964,13 +961,6 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     const [tableStyle, setTableStyle] = useState<TableStyle>(() =>
         tableStyleFromUrl(window.location.search, getSavedTableStyle() ?? defaultTableStyleFor(getSiteLook(), import.meta.env.VITE_TABLE_STYLE))
     );
-    // A club table starts in the club theme's skin, or its felt (Flagship for the Block52 theme
-    // in the Flagship look). The player can still switch it.
-    const clubFelt = clubLook?.felt;
-    const clubTheme = clubLook?.theme;
-    useEffect(() => {
-        if (clubFelt && clubTheme) setTableStyle(tableStyleForLook({ theme: clubTheme, felt: clubFelt }, getSiteLook()));
-    }, [clubFelt, clubTheme]);
     // The player's own pick is remembered for the next table.
     const cycleTableStyle = useCallback(() => {
         setTableStyle(prev => {
@@ -1700,7 +1690,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                             }}
                         >
                             <TableBoard
-                                clubLogo={clubLook?.logo ?? clubLogo}
+                                clubLogo={clubLogo}
                                 potDisplayValues={potDisplayValues}
                                 communityCards={tableDataValues.tableDataCommunityCards || []}
                                 isSitAndGoWaitingForPlayers={isSitAndGoWaitingForPlayers}

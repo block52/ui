@@ -14,11 +14,10 @@ import type { GameWithFormat } from "../../utils/convertUtils";
 import styles from "./Lobby.module.css";
 
 const PROMO_TEXT: Record<PromoKind, { title: TranslationKey; body: TranslationKey; cta: TranslationKey }> = {
-    newHere: { title: "lobby.promoNewTitle", body: "lobby.promoNewBody", cta: "lobby.promoNewCta" },
-    runCircle: { title: "lobby.promoCircleTitle", body: "lobby.promoCircleBody", cta: "lobby.promoCircleCta" }
+    newHere: { title: "lobby.promoNewTitle", body: "lobby.promoNewBody", cta: "lobby.promoNewCta" }
 };
 
-/** Each promotion's picture: four steps for New here?, rings of seats for a Circle. */
+/** Each promotion's picture: four steps for New here?. */
 const PROMO_ART: Record<PromoKind, React.ReactNode> = {
     newHere: (
         <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -27,18 +26,6 @@ const PROMO_ART: Record<PromoKind, React.ReactNode> = {
             <circle cx="26.5" cy="39" r="3.2" fill="currentColor" opacity=".8" />
             <circle cx="37.5" cy="28" r="3.2" fill="currentColor" opacity=".6" />
             <circle cx="48.5" cy="17" r="4.6" fill="#34d399" />
-        </svg>
-    ),
-    runCircle: (
-        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <circle cx="32" cy="32" r="22" stroke="currentColor" strokeWidth="2.2" strokeDasharray="3 5" opacity=".7" />
-            <circle cx="32" cy="32" r="11" stroke="currentColor" strokeWidth="2.4" />
-            <circle cx="32" cy="10" r="4" fill="currentColor" />
-            <circle cx="51" cy="21" r="4" fill="currentColor" opacity=".8" />
-            <circle cx="51" cy="43" r="4" fill="currentColor" opacity=".6" />
-            <circle cx="32" cy="54" r="4" fill="currentColor" opacity=".8" />
-            <circle cx="13" cy="43" r="4" fill="currentColor" opacity=".6" />
-            <circle cx="13" cy="21" r="4" fill="#f59e0b" />
         </svg>
     )
 };
@@ -97,7 +84,7 @@ const LobbySide: React.FC<LobbySideProps> = ({ games }) => {
                             </span>
                         </>
                     );
-                    const cls = `${styles.promo} ${p.kind === "runCircle" ? styles.promoCircle : ""}`;
+                    const cls = styles.promo;
                     return p.external ? (
                         <a key={p.kind} href={p.href} target="_blank" rel="noopener noreferrer" className={cls}>
                             {inner}

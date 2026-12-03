@@ -38,12 +38,7 @@ describe("lobbyPromos", () => {
         expect(lobbyPromos({})[0]).toEqual({ kind: "newHere", href: "/how-it-works", external: false });
     });
 
-    it("sends Run your own Circle to the first club console", () => {
-        expect(lobbyPromos({ VITE_CLUB_CONSOLE_URLS: " https://club.example.com/ , https://other.example.com" })[1]).toEqual({ kind: "runCircle", href: "https://club.example.com", external: true });
-    });
-
-    it("falls back to the FAQ without an https console", () => {
-        expect(lobbyPromos({})[1]).toEqual({ kind: "runCircle", href: "/faq", external: false });
-        expect(lobbyPromos({ VITE_CLUB_CONSOLE_URLS: "http://localhost:3000" })[1].href).toBe("/faq");
+    it("offers only New here?", () => {
+        expect(lobbyPromos({ VITE_ANY: "x" })).toHaveLength(1);
     });
 });

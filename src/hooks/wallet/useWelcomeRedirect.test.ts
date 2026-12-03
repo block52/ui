@@ -4,13 +4,10 @@ import { WELCOME_PENDING_KEY, WELCOME_SEEN_KEY } from "../../utils/welcomeSetup"
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({ useNavigate: () => mockNavigate }));
-let mockCustody: object | null = null;
-jest.mock("../../utils/custody/session", () => ({ getCustodySession: () => mockCustody }));
 
 describe("useWelcomeRedirect", () => {
     beforeEach(() => {
         mockNavigate.mockReset();
-        mockCustody = null;
         localStorage.clear();
     });
 
@@ -20,12 +17,9 @@ describe("useWelcomeRedirect", () => {
         expect(mockNavigate).toHaveBeenCalledWith("/welcome", { replace: true });
     });
 
-    it("leaves existing players, club sign-ins, and visitors who have seen it", () => {
+    it("leaves existing players and visitors who have seen it", () => {
         renderHook(() => useWelcomeRedirect(true));
         localStorage.setItem(WELCOME_PENDING_KEY, "1");
-        mockCustody = { address: "b521" };
-        renderHook(() => useWelcomeRedirect(true));
-        mockCustody = null;
         localStorage.setItem(WELCOME_SEEN_KEY, "1");
         renderHook(() => useWelcomeRedirect(true));
         expect(mockNavigate).not.toHaveBeenCalled();

@@ -24,7 +24,6 @@ import {
     busiestRow,
     levelSummary,
     growFrom,
-    inviteOnlyTables,
     type LobbyFilter,
     LEVEL_DEFAULT_STAKES,
     tileTable,
@@ -589,16 +588,14 @@ describe("stake levels and tiles", () => {
         expect(tileSizesLabel([2])).toBe("H/U");
     });
 
-    it("hides full or empty tables, and invite-only Circles' tables unless asked", () => {
-        const games = [cash("busy", 0.01, 0.02, 3, 9), cash("full", 0.01, 0.02, 2, 2), cash("empty", 0.01, 0.02, 0, 9), cash("vip", 0.01, 0.02, 4, 9)];
+    it("hides full or empty tables when asked", () => {
+        const games = [cash("busy", 0.01, 0.02, 3, 9), cash("full", 0.01, 0.02, 2, 2), cash("empty", 0.01, 0.02, 0, 9)];
         const base = { query: "", stakes: [], sizes: [], treasuryOnly: false, treasuryAddress: "" };
-        const invite = inviteOnlyTables({ vip: { joining: "invite" }, busy: { joining: "open" } });
-        const ids = (f: Partial<LobbyFilter>) => filterLobbyGames(games, { ...base, inviteOnly: invite, ...f }).map(g => g.gameId);
+        const ids = (f: Partial<LobbyFilter>) => filterLobbyGames(games, { ...base, ...f }).map(g => g.gameId);
         expect(ids({})).toEqual(["busy", "full", "empty"]);
-        expect(ids({ showInviteOnly: true })).toEqual(["busy", "full", "empty", "vip"]);
         expect(ids({ hideFull: true })).toEqual(["busy", "empty"]);
         expect(ids({ hideEmpty: true })).toEqual(["busy", "full"]);
-        expect(activeFilterCount({ query: "", stakes: [], sizes: [], hideFull: true, inviteOnly: true })).toBe(2);
+        expect(activeFilterCount({ query: "", stakes: [], sizes: [], hideFull: true, hideEmpty: true })).toBe(2);
     });
 
     it("works out how to sit the panel over the tile it grows from", () => {
