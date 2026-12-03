@@ -46,7 +46,7 @@
 import { useProfileAvatar } from "../../context/profile/ProfileAvatarContext";
 import { buildHandShareUrl } from "../../utils/handReplay";
 import { useEffect, useState, useMemo, useCallback, memo, useRef } from "react";
-import { isCashFormat, isTournamentFormat } from "../../utils/gameFormatUtils";
+import { isTournamentFormat } from "../../utils/gameFormatUtils";
 import { formatPotDisplay, formatChipCount } from "../../utils/potDisplayUtils";
 // Position arrays now come from useTableLayout hook
 // // Position arrays now come from useTableLayout hook
@@ -81,8 +81,6 @@ import { toast } from "react-toastify";
 import { isValidPlayerAddress } from "../../utils/addressUtils";
 import { CardBackStyle } from "../../utils/cardImages";
 import { useClubLook } from "../../hooks/club/useClubLook";
-import { useRealityCheck } from "../../hooks/club/useRealityCheck";
-import { RealityCheck } from "../RealityCheck";
 import { TableRadio } from "./TableRadio";
 import { tableStyleForLook } from "../../utils/clubLook";
 import { defaultTableStyleFor, getSavedTableStyle, getSiteLook, saveTableStyle } from "../../utils/siteLook";
@@ -193,7 +191,7 @@ import { useDealerPosition } from "../../hooks/game/useDealerPosition";
 import { useTurnNotification } from "../../hooks/notifications/useTurnNotification";
 import ConnectionBanner from "./ConnectionBanner";
 
-import { hasContent, hasElements, hasValue, isNullish } from "../../utils/guards";
+import { hasElements, hasValue, isNullish } from "../../utils/guards";
 import { resolveDebugOverlayAction } from "../../utils/debugOverlayKeys";
 
 //* Here's the typical sequence of a poker hand:
@@ -922,10 +920,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     const { legalActions: playerLegalActions, playerStatus, sitInMethod, pendingSitOut } = usePlayerLegalActions();
 
     // Add the usePlayerSeatInfo hook
-    const { currentUserSeat, userDataBySeat } = usePlayerSeatInfo();
-    // The club's time check (rg.realityCheckMinutes), for cash tables: stacks there are dollars.
-    const myStack = currentUserSeat > 0 && isCashFormat(gameFormat) ? (userDataBySeat[currentUserSeat]?.stack ?? null) : null;
-    const realityCheck = useRealityCheck(clubLook?.realityCheckMinutes ?? 0, myStack);
+    const { currentUserSeat } = usePlayerSeatInfo();
 
     // Add the useNextToActInfo hook
     const {
@@ -1441,9 +1436,6 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         subscribeToTable(id);
                     }}
                 />
-            )}
-            {realityCheck.open && hasValue(realityCheck.seatedAt) && hasContent(realityCheck.startStack) && hasContent(myStack) && (
-                <RealityCheck seatedAt={realityCheck.seatedAt} startStack={realityCheck.startStack} stack={myStack} onClose={realityCheck.dismiss} />
             )}
             {/* Replay transport (ui#816): hand selector, play / pause / step / scrub, Go Live */}
             {isReplayMode && hasValue(replayHandNumber) && (

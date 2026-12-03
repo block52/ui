@@ -329,15 +329,13 @@ export interface ClubProof {
 export const payoutLabel = (kind: string): string => ({ rakeback: t("club.payoutRakeback"), "agent-payout": t("club.payoutAgent"), bonus: t("club.payoutBonus"), "union-settlement": t("club.payoutUnion") })[kind] ?? kind;
 
 /** What a player can ask for to protect themselves (block52-club#13). */
-export type ProtectionRequest = { action: "view" } | { action: "limit"; depositPerDay: number | null } | { action: "loss-limit"; lossPerDay: number | null } | { action: "cool-off"; days: 1 | 7 | 30 } | { action: "exclude"; months: 6 | 12 | 60 | "permanent" };
+export type ProtectionRequest = { action: "view" } | { action: "limit"; depositPerDay: number | null } | { action: "cool-off"; days: 1 | 7 | 30 } | { action: "exclude"; months: 6 | 12 | 60 | "permanent" };
 
 export interface ProtectionState {
     status: string;
     until: string | null;
     chosenByYou: boolean;
     depositLimit: { club: number | null; yours: number | null; counts: number | null; waiting: { depositPerDay: number | null; from: string } | null };
-    /** The player's own daily loss limit (older services don't send it). */
-    lossLimit?: { yours: number | null; waiting: { lossPerDay: number | null; from: string } | null };
 }
 
 export interface ProtectionApi {
