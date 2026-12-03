@@ -5,7 +5,6 @@ import type { WithdrawalSignatureResponse } from "../utils/withdrawalSignature";
 import type { ClubMission, ClubNotification, ClubOffer, ClubProof, ClubRace, ProtectionRequest, ProtectionState } from "../utils/clubService";
 import type { ClubLook } from "../utils/clubLook";
 import type { ClubMessage } from "../utils/clubMessages";
-import { deviceId } from "../utils/deviceId";
 
 export class PaymentApi extends HTTPClient {
     public createCryptoPayment = (data: { amount: number; currency: string; cosmosAddress: string }) => this.post("/api/nowpayments/create", data);
@@ -149,7 +148,7 @@ export class ClubApi extends HTTPClient {
     public getClubTerms = (handle: string) => this.get(`/public/clubs/${encodeURIComponent(handle)}/terms`);
     public canSit = (handle: string, address: string, gameId: string, amount?: number) =>
         this.get<{ allowed: boolean; reason?: string; depositLeft?: number }>(`/public/clubs/${encodeURIComponent(handle)}/can-sit/${encodeURIComponent(address)}?gameId=${encodeURIComponent(gameId)}${isNullish(amount) ? "" : `&amount=${amount}`}`);
-    public join = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; nickname?: string; inviteCode?: string; country?: string; acceptTerms?: number; acceptHouseRules?: boolean; referredBy?: string }) => this.post("/public/join", { ...body, device: deviceId() });
+    public join = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; nickname?: string; inviteCode?: string; country?: string; acceptTerms?: number; acceptHouseRules?: boolean; referredBy?: string }) => this.post("/public/join", body);
     public getTableLook = (gameId: string) => this.get<{ club: { handle: string; name: string } | null; look: Partial<ClubLook> | null }>(`/public/tables/${encodeURIComponent(gameId)}/look`);
     public getPushKey = () => this.get<{ publicKey: string }>("/public/push/key");
     public getPushChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/push/challenge", { address, club });
@@ -163,10 +162,10 @@ export class ClubApi extends HTTPClient {
     public saveNotifications = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; tournaments: boolean; tables?: boolean; messages?: boolean; telegramChat?: string }) => this.post("/public/notifications", body);
     public getNotifications = (address: string) => this.get<{ notifications: ClubNotification[] }>(`/public/players/${encodeURIComponent(address)}/notifications`);
     public getSeatChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/seat-check/challenge", { address, club });
-    public checkSeat = (body: { address: string; club: string; gameId: string; nonce: string; signature: string; pubkey: string; lat?: number; lon?: number }) => this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check", { ...body, device: deviceId() });
+    public checkSeat = (body: { address: string; club: string; gameId: string; nonce: string; signature: string; pubkey: string; lat?: number; lon?: number }) => this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check", body);
     /** The same check for a club account (username and password): it has no seed phrase, so its player token says who it is (block52-club#59). */
     public checkSeatAsAccount = (token: string, body: { club: string; gameId: string; lat?: number; lon?: number }) =>
-        this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check/account", { ...body, device: deviceId() }, { headers: { authorization: `Bearer ${token}` } });
+        this.post<{ allowed: boolean; reason?: string; locationNeeded?: boolean }>("/public/seat-check/account", body, { headers: { authorization: `Bearer ${token}` } });
     public getClubMissions = (handle: string) => this.get<{ missions: ClubMission[]; referralBonus: number }>(`/public/clubs/${encodeURIComponent(handle)}/missions`);
     public getClubOffers = (handle: string) => this.get<{ offers: ClubOffer[] }>(`/public/clubs/${encodeURIComponent(handle)}/offers`);
     public getClaimChallenge = (address: string, club: string, offerId: string) => this.post<{ nonce: string; text: string }>("/public/bonus-claims/challenge", { address, club, offerId });
