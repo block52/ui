@@ -921,3 +921,25 @@ When making changes:
 ---
 
 Last Updated: 2026-10-19
+
+## Complex PRs need an explainer video (MANDATORY)
+
+When you open or substantially update a pull request that is **complex**, make a short animated explainer and embed it at the top of the PR body, under the `Fixes #…` line. The tool, the style guide and the steps are in [block52/pr-explainers](https://github.com/block52/pr-explainers) (`README.md`, `STYLE.md`).
+
+**A PR is complex when any of these is true:**
+
+- It changes more than one layer (engine, chain, SDK, UI, indexer) or needs a matching PR in another repo.
+- It changes consensus behaviour, game rules, payouts, the bridge, or anything else that moves money.
+- It adds or changes a protocol, a message flow, a state machine, or a wire format.
+- It needs a chain halt to release.
+- The reason for the change cannot be seen from the diff: a reviewer would need a diagram or a paragraph of background to follow it.
+
+**Do not make one for** one-line fixes, docs-only changes, dependency or version bumps, engine pins with no behaviour of their own, renames, or test-only changes. If a reviewer would understand the change from the diff and two sentences, skip it.
+
+**Rules:**
+
+- Follow `STYLE.md` in pr-explainers; do not restyle per video. 30 to 90 seconds, captions on screen.
+- Every number, name and claim on screen must be one verified for the PR.
+- Media goes on this repo's `pr-screenshots` branch under `explainers/`, never on a working branch or `main`. Embed the GIF and link the MP4.
+- In a public repo, never show an unfixed vulnerability or how to exploit one.
+- The video does not replace the written PR body, the tests, or UI screenshots.
