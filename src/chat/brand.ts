@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { isString } from "@block52/ui-sdk/helpers";
 
 /**
  * Which look the chat wears (block52-chat#2). Two layers:
@@ -20,8 +21,8 @@ export type ChatBrand = StylePick | TableSkin;
 export const TABLE_SKINS: readonly TableSkin[] = ["flagship", "chipchair", "badbeat", "maison"];
 const PICKS: readonly StylePick[] = ["block52", "texashodl"];
 
-export const isTableSkin = (v: unknown): v is TableSkin => typeof v === "string" && (TABLE_SKINS as readonly string[]).includes(v);
-export const isChatBrand = (v: unknown): v is ChatBrand => isTableSkin(v) || (typeof v === "string" && (PICKS as readonly string[]).includes(v));
+export const isTableSkin = (v: unknown): v is TableSkin => isString(v) && (TABLE_SKINS as readonly string[]).includes(v);
+export const isChatBrand = (v: unknown): v is ChatBrand => isTableSkin(v) || (isString(v) && (PICKS as readonly string[]).includes(v));
 
 const LS_BRAND = "b52.chat.brand";
 

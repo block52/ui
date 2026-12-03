@@ -7,6 +7,7 @@ import { isMessageVisible, useChatSettings } from "./chatSettings";
 import { findThrowable } from "./throwables";
 import { seatCentre } from "./seatRegistry";
 import ArtIcon from "./art/Art";
+import { isEmpty } from "@block52/ui-sdk/helpers";
 
 /** Throws older than this when they arrive (a reconnect backlog) don't animate. */
 const MAX_AGE_MS = 3000;
@@ -58,7 +59,7 @@ export const ThrowLayer: React.FC<{ seatedAddresses?: readonly string[] }> = ({ 
         []
     );
 
-    if (flights.length === 0) return null;
+    if (isEmpty(flights)) return null;
     return createPortal(
         <div className={`b52-throw-layer${brandClass(brand)}`} aria-hidden="true">
             {flights.map(f => (

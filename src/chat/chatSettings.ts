@@ -9,6 +9,7 @@
  * Blocking only hides on this client; nothing is sent to anyone.
  */
 import { useEffect, useState } from "react";
+import { isBoolean, isString } from "@block52/ui-sdk/helpers";
 
 export interface ChatSettings {
     enabled: boolean;
@@ -41,12 +42,12 @@ function load(): ChatSettings {
         if (!raw) return DEFAULTS;
         const p = JSON.parse(raw);
         return {
-            enabled: typeof p.enabled === "boolean" ? p.enabled : DEFAULTS.enabled,
-            seatBubbles: typeof p.seatBubbles === "boolean" ? p.seatBubbles : DEFAULTS.seatBubbles,
-            muteSpectators: typeof p.muteSpectators === "boolean" ? p.muteSpectators : DEFAULTS.muteSpectators,
-            throwables: typeof p.throwables === "boolean" ? p.throwables : DEFAULTS.throwables,
+            enabled: isBoolean(p.enabled) ? p.enabled : DEFAULTS.enabled,
+            seatBubbles: isBoolean(p.seatBubbles) ? p.seatBubbles : DEFAULTS.seatBubbles,
+            muteSpectators: isBoolean(p.muteSpectators) ? p.muteSpectators : DEFAULTS.muteSpectators,
+            throwables: isBoolean(p.throwables) ? p.throwables : DEFAULTS.throwables,
             stickerStyle: STICKER_STYLES.some(s => s.id === p.stickerStyle) ? p.stickerStyle : DEFAULTS.stickerStyle,
-            muted: Array.isArray(p.muted) ? p.muted.filter((a: unknown) => typeof a === "string").map((a: string) => a.toLowerCase()) : []
+            muted: Array.isArray(p.muted) ? p.muted.filter((a: unknown) => isString(a)).map((a: string) => a.toLowerCase()) : []
         };
     } catch {
         return DEFAULTS;

@@ -9,7 +9,7 @@ import { GameMessageBus } from "@block52/poker-ui-core/bus/GameMessageBus";
 import { type GameStreamItem } from "@block52/poker-ui-core/bus/types";
 import { viteEnv } from "../utils/viteEnv";
 import { toGameFormat, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
-import { hasElements, hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import { hasElements, hasValue, isNullish, isString } from "@block52/ui-sdk/helpers";
 import type { ValidationError } from "../components/playPage/TableErrorPage";
 import { CosmosApi } from "../apis/Api";
 import { useCometRpcApiFactory } from "./CosmosApiContext";
@@ -412,7 +412,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
                     const chat = message as { type?: string; from?: string; message?: string; sticker?: string; throw?: string; to?: string; ts?: number };
                     if (chat?.type === "chat") {
                         const me = getCosmosAddressSync()?.toLowerCase();
-                        if (typeof chat.message === "string" && chat.from?.toLowerCase() !== me) {
+                        if (isString(chat.message) && chat.from?.toLowerCase() !== me) {
                             pushChatMessage({ from: chat.from, text: chat.message, sticker: chat.sticker, throwId: chat.throw, to: chat.to, ts: chat.ts ?? Date.now(), mine: false });
                         }
                         continue;

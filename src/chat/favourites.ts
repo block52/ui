@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { findSticker } from "./stickers";
+import { isString } from "@block52/ui-sdk/helpers";
 
 const LS_KEY = "b52.chat.favourites";
 
@@ -13,7 +14,7 @@ function load(): string[] {
         const raw = localStorage.getItem(LS_KEY);
         const parsed: unknown = raw ? JSON.parse(raw) : [];
         // Drop ids that aren't (or are no longer) stickers, and duplicates.
-        return Array.isArray(parsed) ? [...new Set(parsed.filter((id): id is string => typeof id === "string" && !!findSticker(id)))] : [];
+        return Array.isArray(parsed) ? [...new Set(parsed.filter((id): id is string => isString(id) && !!findSticker(id)))] : [];
     } catch {
         return [];
     }

@@ -1,6 +1,7 @@
 import { STORAGE_KEYS } from "../constants/storageKeys";
 import { TableStyle, isTableStyle, tableStyleFromEnv } from "./tableStyle";
 import { viteEnv } from "./viteEnv";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 /**
  * The whole site's look. "flagship" (the default) is the Block52 Flagship:
@@ -31,7 +32,7 @@ const safeGet = (key: string): string | null => {
 
 const safeSet = (key: string, value: string | null): void => {
     try {
-        if (value === null) window.localStorage.removeItem(key);
+        if (isNullish(value)) window.localStorage.removeItem(key);
         else window.localStorage.setItem(key, value);
     } catch {
         // Private mode or blocked storage: the look just isn't remembered.

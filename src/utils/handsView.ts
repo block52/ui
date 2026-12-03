@@ -1,6 +1,7 @@
 import { PlayerStatus } from "@block52/poker-vm-sdk";
 import type { PlayerHand } from "@block52/poker-ui-core/types/players";
 import type { TranslationKey } from "../i18n";
+import { isEmpty } from "@block52/ui-sdk/helpers";
 
 /** The Hands page's filter chips. */
 export type HandsFilter = "all" | "won" | "lost" | "folded";
@@ -40,7 +41,7 @@ export const biggestWin = (hands: PlayerHand[], counts: (hand: PlayerHand) => bo
     hands.reduce<PlayerHand | undefined>((best, h) => (h.won_amount > 0 && counts(h) && (!best || h.won_amount > best.won_amount) ? h : best), undefined);
 
 /** Share of loaded hands that won a pot, as a whole percent (0 with no hands). */
-export const winShare = (hands: PlayerHand[]): number => (hands.length === 0 ? 0 : Math.round((handsCounts(hands).won / hands.length) * 100));
+export const winShare = (hands: PlayerHand[]): number => (isEmpty(hands) ? 0 : Math.round((handsCounts(hands).won / hands.length) * 100));
 
 /** Where a hand's replay opens: its table at that hand. */
 export const replayUrlFor = (hand: Pick<PlayerHand, "game_id" | "hand_number">): string => `/table/${hand.game_id}?hand=${hand.hand_number}`;

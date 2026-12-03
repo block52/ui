@@ -23,6 +23,7 @@ import RichText from "./RichText";
 import { EMOTES } from "./emotes";
 import { REPLIES } from "./memes/castList";
 import b52Logo from "./art/b52-logo.svg";
+import { isNumber, isEmpty, safeLength } from "@block52/ui-sdk/helpers";
 
 /** The looks the player can switch between from the chat header (hidden while a table skin is on). */
 const BRAND_PICKS: { brand: StylePick; label: string }[] = [
@@ -49,7 +50,7 @@ const GRIPS: Exclude<Grip, "move">[] = ["n", "s", "e", "w", "ne", "nw", "se", "s
 function readBox(): Box | null {
     try {
         const b = JSON.parse(localStorage.getItem(LS_BOX) ?? "null");
-        return b && [b.x, b.y, b.w, b.h].every((n: unknown) => typeof n === "number") ? b : null;
+        return b && [b.x, b.y, b.w, b.h].every((n: unknown) => isNumber(n)) ? b : null;
     } catch {
         return null;
     }
@@ -200,7 +201,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
             seenRef.current = messages.length;
         } else {
             const delta = messages.length - seenRef.current;
-            if (delta > 0 && !messages[messages.length - 1]?.mine) setUnread(u => u + delta);
+            if (delta > 0 && !messages[safeLength(messages) - 1]?.mine) setUnread(u => u + delta);
             seenRef.current = messages.length;
         }
     }, [messages, open]);
@@ -360,7 +361,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                     {settings.enabled && view === "chat" && (
                         <>
                             <div className="b52-chat__messages" ref={listRef}>
-                                {messages.length === 0 ? (
+                                {isEmpty(messages) ? (
                                     <div className="b52-chat__empty"><EmoteArt id="happy" size={44} /><span>Say hello</span></div>
                                 ) : (
                                     messages.map(m => {
@@ -479,7 +480,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                         <div className="b52-chat__quick" aria-label="Favourite stickers">
                             <div className="b52-chat__quick-hint">{cooldown ?? `Your favourites from every pack · ${stickersRemaining()} of ${STICKER_RULE.max} left`}</div>
                             <div className="b52-chat__quick-grid">
-                                {favourites.length === 0 ? (
+                                {isEmpty(favourites) ? (
                                     <div className="b52-chat__quick-fav-empty">Nothing here yet. Tap ☆ on any sticker in Quick chat to add it to your favourites.</div>
                                 ) : (
                                     favourites.map(id => renderSticker(id, "fav"))
@@ -493,7 +494,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                             <div className="b52-chat__quick-hint">
                                 {throwHint ?? (throwTarget ? `Pick something to throw · ${throwStatus().remaining} of ${THROW_RULE.max} left` : "Who's it for?")}
                             </div>
-                            {targets.length === 0 ? (
+                            {isEmpty(targets) ? (
                                 <div className="b52-chat__quick-fav-empty">Nobody else is seated yet.</div>
                             ) : (
                                 <div className="b52-chat__targets" role="radiogroup" aria-label="Throw at">
@@ -546,7 +547,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                             </label>
                             <div className="b52-chat__muted">
                                 <div className="b52-chat__muted-title">Blocked players</div>
-                                {settings.muted.length === 0 ? (
+                                {isEmpty(settings.muted) ? (
                                     <div className="b52-chat__muted-empty">Nobody. Tap a name in the chat to block it.</div>
                                 ) : (
                                     settings.muted.map(a => (

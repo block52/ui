@@ -1,3 +1,5 @@
+import { isNullish, isNumber } from "@block52/ui-sdk/helpers";
+
 /**
  * Send limits for stickers and throwables (block52-chat#7). Kept low on purpose
  * so they stay fun and nobody wants to switch them off. Typed chat has no limit.
@@ -28,7 +30,7 @@ export class RateLimiter {
     waitMs(now: number = Date.now()): number {
         this.prune(now);
         const last = this.sent[this.sent.length - 1];
-        const gap = last === undefined ? 0 : Math.max(0, this.rule.minGapMs - (now - last));
+        const gap = isNullish(last) ? 0 : Math.max(0, this.rule.minGapMs - (now - last));
         const full = this.sent.length >= this.rule.max ? this.rule.windowMs - (now - this.sent[0]) : 0;
         return Math.max(gap, full);
     }
@@ -61,6 +63,6 @@ export class RateLimiter {
 
     /** Restore saved send times (anything outside the window drops off on the next check). */
     restore(times: unknown): void {
-        this.sent = Array.isArray(times) ? times.filter((t): t is number => typeof t === "number").sort((a, b) => a - b) : [];
+        this.sent = Array.isArray(times) ? times.filter((t): t is number => isNumber(t)).sort((a, b) => a - b) : [];
     }
 }
