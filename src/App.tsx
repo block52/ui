@@ -12,18 +12,27 @@ import Dashboard from "./pages/Dashboard";
 // explorer/admin/table pages download on demand when their route is visited.
 // Dashboard stays eager because it is the "/" landing route — eager-loading it
 // avoids a Suspense flash on the most common entry point.
+// Multi-tabling workspace (ui#55): the /table/:id route now renders a workspace
+// that can keep several tables live at once, each in its own GameStateProvider.
+// It statically imports Table, so Table ships in this lazy chunk.
+const MultiTableRoute = lazy(() => import("./components/MultiTable/MultiTableWorkspace"));
 const Table = lazy(() => import("./components/playPage/Table"));
 const CosmosWalletPage = lazy(() => import("./components/CosmosWalletPage"));
+const WalletHome = lazy(() => import("./pages/wallet/WalletHome"));
 const TournamentLobbyPage = lazy(() => import("./pages/TournamentLobbyPage"));
 const TournamentPage = lazy(() => import("./pages/TournamentPage"));
 const TableRoute = lazy(() => import("./pages/TableRoute"));
 const TournamentTableRoute = lazy(() => import("./pages/TournamentTableRoute"));
 const BlocksPage = lazy(() => import("./pages/explorer/BlocksPage"));
+const ExplorerHome = lazy(() => import("./pages/explorer/ExplorerHome"));
 const BlockDetailPage = lazy(() => import("./pages/explorer/BlockDetailPage"));
+const BlockHome = lazy(() => import("./pages/explorer/BlockHome"));
+const TxHome = lazy(() => import("./pages/explorer/TxHome"));
 const TransactionPage = lazy(() => import("./pages/explorer/TransactionPage"));
 const AddressPage = lazy(() => import("./pages/explorer/AddressPage"));
 const AllAccountsPage = lazy(() => import("./pages/explorer/AllAccountsPage"));
 const DistributionPage = lazy(() => import("./pages/explorer/DistributionPage"));
+const FairnessPage = lazy(() => import("./pages/fairness/FairnessPage"));
 const HandReplayPage = lazy(() => import("./pages/explorer/HandReplayPage"));
 const HandPage = lazy(() => import("./pages/explorer/HandPage"));
 const TestSigningPage = lazy(() => import("./pages/TestSigningPage"));
@@ -35,19 +44,32 @@ const GenesisState = lazy(() => import("./pages/GenesisState"));
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const NodeStatusPage = lazy(() => import("./pages/NodeStatusPage"));
 const NodesPage = lazy(() => import("./pages/NodesPage"));
+const WelcomeSetup = lazy(() => import("./pages/welcome/WelcomeSetup"));
+const NodesHome = lazy(() => import("./pages/nodes/NodesHome"));
+const NodeHome = lazy(() => import("./pages/nodes/NodeHome"));
 const PlayersPage = lazy(() => import("./pages/PlayersPage"));
 const PlayerAwardsPage = lazy(() => import("./pages/PlayerAwardsPage"));
+const PlayersHome = lazy(() => import("./pages/players/PlayersHome"));
+const AwardsHome = lazy(() => import("./pages/players/AwardsHome"));
 const MyHandsPage = lazy(() => import("./pages/MyHandsPage"));
+const HandsHome = lazy(() => import("./pages/hands/HandsHome"));
 const PlayerProfilePage = lazy(() => import("./pages/PlayerProfilePage"));
 const TechNotesPage = lazy(() => import("./pages/tech-notes/TechNotesPage"));
+const TechNotesHome = lazy(() => import("./pages/tech-notes/TechNotesHome"));
+const HowItWorksPage = lazy(() => import("./pages/explainers/HowItWorksPage"));
+const FaqPage = lazy(() => import("./pages/explainers/FaqPage"));
+const PlayResponsiblyPage = lazy(() => import("./pages/explainers/PlayResponsiblyPage"));
 // test-sdk only has a named export; re-shape it to a default for React.lazy.
 const TestSdk = lazy(() => import("./test-sdk").then(m => ({ default: m.TestSdk })));
 import { GameStateProvider } from "./context/GameStateContext";
 import { GameSettingsProvider } from "./context/GameSettingsContext";
+import { getSiteLook, siteLookScopeFor } from "./utils/siteLook";
+import "./styles/flagshipSite.css";
 import { generateCSSVariables } from "./utils/colorConfig";
 import { useEffect, useState, lazy, Suspense } from "react";
 import FaviconSetter from "./components/FaviconSetter";
 import { ErrorBoundary } from "./components/common/ErrorBoundary";
+import { SiteNav, SiteNavPage } from "./components/nav/SiteNav";
 import { GlobalHeader } from "./components/GlobalHeader";
 import { ProfileAvatarProvider } from "./context/profile/ProfileAvatarContext";
 import { ProfileAvatarModal } from "./components/profile";
@@ -91,6 +113,12 @@ function AppContent() {
     const location = useLocation();
     const [showChipDebug, setShowChipDebug] = useState(false);
 
+    // The whole site's look (Flagship or Traditional); the page background follows it.
+    const siteLook = getSiteLook();
+    useEffect(() => {
+        document.documentElement.dataset.siteBg = siteLook;
+    }, [siteLook]);
+
     // Inject CSS variables on mount
     useEffect(() => {
         const style = document.createElement("style");
@@ -115,12 +143,14 @@ function AppContent() {
     }, []);
 
     return (
-        <div className="bg-[#2c3245] min-h-screen">
+        <div className="bg-[#2c3245] min-h-screen" data-site-look={siteLookScopeFor(siteLook, location.pathname)}>
             <FaviconSetter />
-            <GlobalHeader />
+            {/* Flagship: the icon rail + top bar (tab bar on phones). Traditional: the old header. */}
+            {siteLook === "flagship" ? <SiteNav /> : <GlobalHeader />}
             <ProfileAvatarModal />
             {/* poker-vm#2097: a throw inside a page shows an error page, not a white
                 screen; keyed by path so navigating away resets it. */}
+            <SiteNavPage enabled={siteLook === "flagship"}>
             <ErrorBoundary key={location.pathname} showDetails={import.meta.env.DEV}>
             {/* ui#779: lazy routes need a Suspense boundary for their load state. */}
             <Suspense fallback={<RouteFallback />}>
@@ -130,7 +160,7 @@ function AppContent() {
                     path="/table/:id"
                     element={
                         <TableRoute>
-                            <Table />
+                            <MultiTableRoute />
                         </TableRoute>
                     }
                 />
@@ -145,7 +175,7 @@ function AppContent() {
                     }
                 />
                 <Route path="/table/admin" element={<TableAdminPage />} /> {/* Legacy - keep for backwards compat */}
-                <Route path="/wallet" element={<CosmosWalletPage />} />
+                <Route path="/wallet" element={siteLook === "flagship" ? <WalletHome /> : <CosmosWalletPage />} />
                 {/* User-facing routes */}
                 <Route path="/withdrawals" element={<WithdrawalDashboard />} />
                 <Route path="/bridge/withdrawals" element={<WithdrawalDashboard />} />
@@ -161,27 +191,33 @@ function AppContent() {
                 <Route path="/bridge/manual" element={<ManualBridgeTrigger />} />
                 <Route path="/bridge/admin" element={<BridgeAdminDashboard />} />
                 <Route path="/genesis" element={<GenesisState />} />
-                <Route path="/explorer" element={<BlocksPage />} />
-                <Route path="/explorer/block/:height" element={<BlockDetailPage />} />
-                <Route path="/explorer/tx/:hash" element={<TransactionPage />} />
+                <Route path="/explorer" element={siteLook === "flagship" ? <ExplorerHome /> : <BlocksPage />} />
+                <Route path="/explorer/block/:height" element={siteLook === "flagship" ? <BlockHome /> : <BlockDetailPage />} />
+                <Route path="/explorer/tx/:hash" element={siteLook === "flagship" ? <TxHome /> : <TransactionPage />} />
                 <Route path="/explorer/address" element={<AddressPage />} />
                 <Route path="/explorer/address/:address" element={<AddressPage />} />
                 <Route path="/explorer/accounts" element={<AllAccountsPage />} />
                 <Route path="/explorer/distribution" element={<DistributionPage />} />
+                <Route path="/fairness" element={<FairnessPage />} />
                 <Route path="/explorer/hand/:gameId/:handNumber" element={<HandReplayPage />} />
                 <Route path="/explorer/hand/:gameId" element={<HandPage />} />
-                <Route path="/hands" element={<MyHandsPage />} />
-                <Route path="/players" element={<PlayersPage />} />
+                <Route path="/hands" element={siteLook === "flagship" ? <HandsHome /> : <MyHandsPage />} />
+                <Route path="/players" element={siteLook === "flagship" ? <PlayersHome /> : <PlayersPage />} />
                 <Route path="/players/:address" element={<PlayerProfilePage />} />
-                <Route path="/awards" element={<PlayerAwardsPage />} />
+                <Route path="/awards" element={siteLook === "flagship" ? <AwardsHome /> : <PlayerAwardsPage />} />
                 <Route path="/tournaments" element={<TournamentLobbyPage />} />
-                <Route path="/nodes" element={<NodesPage />} />
-                <Route path="/node/:name" element={<NodeStatusPage />} />
-                <Route path="/tech-notes" element={<TechNotesPage />} />
+                <Route path="/nodes" element={siteLook === "flagship" ? <NodesHome /> : <NodesPage />} />
+                <Route path="/node/:name" element={siteLook === "flagship" ? <NodeHome /> : <NodeStatusPage />} />
+                <Route path="/tech-notes" element={siteLook === "flagship" ? <TechNotesHome /> : <TechNotesPage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/faq" element={<FaqPage />} />
+                <Route path="/play-responsibly" element={<PlayResponsiblyPage />} />
+                <Route path="/welcome" element={<WelcomeSetup />} />
                 <Route path="/" element={<Dashboard />} />
             </Routes>
             </Suspense>
             </ErrorBoundary>
+            </SiteNavPage>
             <ToastContainer
                 position="top-right"
                 autoClose={3000}
@@ -216,9 +252,9 @@ function App() {
                             <PaymentApiProvider>
                                 <CosmosApiProvider>
                                     <IndexerApiProvider>
-                                        <ActionSubmitProvider>
-                                            <AppContent />
-                                        </ActionSubmitProvider>
+                                            <ActionSubmitProvider>
+                                                <AppContent />
+                                            </ActionSubmitProvider>
                                     </IndexerApiProvider>
                                 </CosmosApiProvider>
                             </PaymentApiProvider>

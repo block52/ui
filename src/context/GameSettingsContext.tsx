@@ -9,6 +9,7 @@
  */
 
 import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
+import { parseAutoRebuyMode, type AutoRebuyMode } from "../utils/autoRebuy";
 import { findChipStyle } from "@block52/poker-ui-core/config/chipSets";
 import { getAutoDealEnabled, getAutoPostBlindsEnabled, getAutoNewHandEnabled, getAutoFoldEnabled, getCallClockEnabled } from "../utils/urlParams";
 import { isNullish } from "@block52/ui-sdk/helpers";
@@ -26,9 +27,11 @@ const LS_KEY_STACKS_BB_CASH = "setting_stacksbbcash";
 const LS_KEY_STACKS_BB_TOURNAMENT = "setting_stacksbbtournament";
 const LS_KEY_SITIN_OPTIONS = "setting_sitinoptions";
 const LS_KEY_PRE_SELECT_CHECK = "setting_preselectcheck";
-const LS_KEY_WIN_CELEBRATION = "setting_wincelebration";
+const LS_KEY_HIDE_BUSTED = "setting_hidebusted";
 const LS_KEY_POT_AS_CHIPS = "setting_potaschips";
+const LS_KEY_FLIP_BOARD = "setting_flipboard";
 const LS_KEY_CHIP_STYLE = "setting_chipstyle";
+const LS_KEY_AUTO_REBUY = "setting_autorebuy";
 
 function readBoolSetting(key: string, fallback: boolean): boolean {
     const stored = localStorage.getItem(key);
@@ -62,19 +65,23 @@ export interface GameSettings {
     // a Check/Fold (check if free, fold to a bet). Pure view/opt-in preference — the
     // queued intent itself stays ephemeral per-round.
     preSelectCheck: boolean;
-    // When ON (default), the gold-chip win celebration plays on the winning seat
-    // (ui#847). Turn OFF for a calmer table — the pot still awards, just without
-    // the animation. Pairs with the winner banner (ui#848).
-    winCelebration: boolean;
+    // When ON (default), a player who busts out of a Sit & Go or tournament
+    // disappears from the table: their seat goes completely blank. When OFF they
+    // stay on the table, dimmed.
+    hideBustedPlayers: boolean;
     // When OFF (default), the pot shows as plain "Total Pot: $x" text. When ON, it
     // shows as a chip stack + amount pill with a POT caption, matching the player
     // bets on the table (ui#772).
     potAsChips: boolean;
+    /** Flagship: the flop, turn and river land face down and turn over (as at Maison 52), instead of dropping in face up. */
+    flipBoardCards: boolean;
     // Which chip look to draw: an id from config/chipSets.ts (ui#842). Defaults to
     // the photoreal marble set; "notched" is the flat set, sharpest at small
     // sizes. Either way cash games show $/¢ chips and SNG/tournaments show point
     // chips.
     chipStyle: string;
+    /** Auto re-buy at cash tables (off unless the player picks it). */
+    autoRebuy: AutoRebuyMode;
 }
 
 export interface GameSettingsContextValue extends GameSettings {
@@ -91,9 +98,11 @@ export interface GameSettingsContextValue extends GameSettings {
     toggleStacksInBBTournament: () => void;
     toggleSitInOptions: () => void;
     togglePreSelectCheck: () => void;
-    toggleWinCelebration: () => void;
+    toggleHideBustedPlayers: () => void;
     togglePotAsChips: () => void;
+    toggleFlipBoardCards: () => void;
     setChipStyle: (id: string) => void;
+    setAutoRebuy: (mode: AutoRebuyMode) => void;
 }
 
 const GameSettingsContext = createContext<GameSettingsContextValue | null>(null);
@@ -134,13 +143,15 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const [preSelectCheck, setPreSelectCheck] = useState<boolean>(() =>
         readBoolSetting(LS_KEY_PRE_SELECT_CHECK, false)
     );
-    const [winCelebration, setWinCelebration] = useState<boolean>(() =>
-        readBoolSetting(LS_KEY_WIN_CELEBRATION, true)
+    const [hideBustedPlayers, setHideBustedPlayers] = useState<boolean>(() =>
+        readBoolSetting(LS_KEY_HIDE_BUSTED, true)
     );
     const [potAsChips, setPotAsChips] = useState<boolean>(() =>
         readBoolSetting(LS_KEY_POT_AS_CHIPS, false)
     );
+    const [flipBoardCards, setFlipBoardCards] = useState<boolean>(() => readBoolSetting(LS_KEY_FLIP_BOARD, false));
     // An unknown or retired id falls back to the configured default.
+    const [autoRebuy, setAutoRebuyState] = useState<AutoRebuyMode>(() => parseAutoRebuyMode(localStorage.getItem(LS_KEY_AUTO_REBUY)));
     const [chipStyle, setChipStyleState] = useState<string>(() => findChipStyle(localStorage.getItem(LS_KEY_CHIP_STYLE)).id);
 
     const toggleAutoDeal = useCallback(() => {
@@ -247,10 +258,10 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         });
     }, []);
 
-    const toggleWinCelebration = useCallback(() => {
-        setWinCelebration(prev => {
+    const toggleHideBustedPlayers = useCallback(() => {
+        setHideBustedPlayers(prev => {
             const next = !prev;
-            localStorage.setItem(LS_KEY_WIN_CELEBRATION, String(next));
+            localStorage.setItem(LS_KEY_HIDE_BUSTED, String(next));
             return next;
         });
     }, []);
@@ -263,10 +274,23 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         });
     }, []);
 
+    const toggleFlipBoardCards = useCallback(() => {
+        setFlipBoardCards(prev => {
+            const next = !prev;
+            localStorage.setItem(LS_KEY_FLIP_BOARD, String(next));
+            return next;
+        });
+    }, []);
+
     const setChipStyle = useCallback((id: string) => {
         const next = findChipStyle(id).id;
         localStorage.setItem(LS_KEY_CHIP_STYLE, next);
         setChipStyleState(next);
+    }, []);
+
+    const setAutoRebuy = useCallback((mode: AutoRebuyMode) => {
+        localStorage.setItem(LS_KEY_AUTO_REBUY, mode);
+        setAutoRebuyState(mode);
     }, []);
 
     const value = useMemo<GameSettingsContextValue>(
@@ -284,9 +308,11 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             stacksInBBTournament,
             sitInOptions,
             preSelectCheck,
-            winCelebration,
+            hideBustedPlayers,
             potAsChips,
+            flipBoardCards,
             chipStyle,
+            autoRebuy,
             toggleAutoDeal,
             toggleAutoPostBlinds,
             toggleAutoNewHand,
@@ -300,9 +326,11 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             toggleStacksInBBTournament,
             toggleSitInOptions,
             togglePreSelectCheck,
-            toggleWinCelebration,
+            toggleHideBustedPlayers,
             togglePotAsChips,
-            setChipStyle
+            toggleFlipBoardCards,
+            setChipStyle,
+            setAutoRebuy
         }),
         [
             autoDeal,
@@ -318,9 +346,11 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             stacksInBBTournament,
             sitInOptions,
             preSelectCheck,
-            winCelebration,
+            hideBustedPlayers,
             potAsChips,
+            flipBoardCards,
             chipStyle,
+            autoRebuy,
             toggleAutoDeal,
             toggleAutoPostBlinds,
             toggleAutoNewHand,
@@ -333,9 +363,11 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             toggleStacksInBBTournament,
             toggleSitInOptions,
             togglePreSelectCheck,
-            toggleWinCelebration,
+            toggleHideBustedPlayers,
             togglePotAsChips,
-            setChipStyle
+            toggleFlipBoardCards,
+            setChipStyle,
+            setAutoRebuy
         ]
     );
 

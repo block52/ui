@@ -9,6 +9,7 @@
  */
 
 import React, { useMemo } from "react";
+import { TableStyle, dealsFaceDown, usesFlagshipLayout } from "../../../../utils/tableStyle";
 import { getCardImageUrl, getCardBackUrl, CardBackStyle } from "../../../../utils/cardImages";
 import { PotDisplayValues } from "@block52/poker-ui-core/utils/potDisplayUtils";
 import { useCardAnimations } from "../../../../hooks/animations/useCardAnimations";
@@ -17,9 +18,12 @@ import OppositePlayerCards from "../../Card/OppositePlayerCards";
 import { TotalPotDisplay } from "./TotalPotDisplay";
 import { MainPotDisplay } from "./MainPotDisplay";
 import { NounsGlasses } from "./NounsGlasses";
-import { feltLogoForTheme, type TableStyleOption } from "../../../../utils/tableStyle";
+import { FlagshipCard } from "../../Card/FlagshipCard";
+import flagshipMark from "../../../../assets/flagship/mark.svg";
+import flagshipWordmark from "../../../../assets/flagship/wordmark.png";
 
-export type TableTheme = TableStyleOption;
+import { feltLogoForTheme } from "../../../../utils/tableStyle";
+
 
 export interface TableBoardProps {
     // Display data
@@ -32,7 +36,7 @@ export interface TableBoardProps {
 
     // Styling
     cardBackStyle: CardBackStyle;
-    tableTheme?: TableTheme;
+    tableTheme?: TableStyle;
 
     // Winning hand cards — cards in this set get the lift animation
     winnerCards?: Set<string>;
@@ -54,7 +58,8 @@ export const TableBoard: React.FC<TableBoardProps> = ({
     // into place when its staggered flag turns on, one after another. Late mount /
     // replay reveals already-dealt slots immediately.
     const { revealedSlots } = useCardAnimations();
-    const { potAsChips } = useGameSettings();
+    const { potAsChips, flipBoardCards } = useGameSettings();
+    const faceDown = dealsFaceDown(tableTheme, flipBoardCards);
 
     // Memoize community cards rendering
     const communityCardsElements = useMemo(() => {
@@ -89,32 +94,61 @@ export const TableBoard: React.FC<TableBoardProps> = ({
                 return (
                     <div
                         key={`${idx}-${card}`}
-                        className={`card animate-fall${isWinCard ? " animate-win-card" : ""}${shouldMute ? " opacity-40" : ""}`}
+                        className={`card${faceDown ? "" : " animate-fall"}${isWinCard ? " animate-win-card" : ""}${shouldMute ? " opacity-40" : ""}`}
                     >
-                        <OppositePlayerCards frontSrc={getCardImageUrl(card)} backSrc={getCardBackUrl(cardBackStyle)} flipped />
+                        {faceDown ? (
+                            // Bad Beat, Maison 52, Chip and a Chair (and the Flagship when picked): the card lands face down on the felt, is rolled over, then lifts up flat (ui#36)
+                            <div className="bb-flip">
+                                <div className="bb-flip-in">
+                                    <FlagshipCard code={card} className="fs-board bb-flip-front" />
+                                    <FlagshipCard back className="fs-board bb-flip-back" />
+                                </div>
+                            </div>
+                        ) : usesFlagshipLayout(tableTheme) ? (
+                            <FlagshipCard code={card} className="fs-board" />
+                        ) : (
+                            <OppositePlayerCards frontSrc={getCardImageUrl(card)} backSrc={getCardBackUrl(cardBackStyle)} flipped />
+                        )}
                     </div>
                 );
             } else {
-                // An empty slot draws nothing, but keeps its width so the row does not
-                // shift as each card is dealt into place.
-                return <div key={idx} className="w-[85px] h-[127px] aspect-square" aria-hidden="true" data-testid="board-slot-empty" />;
+                // An empty slot draws nothing on the plain looks (the skins draw their own slot), but keeps
+                // its width so the row does not shift as each card is dealt into place.
+                return <div key={idx} data-part="board-slot" className="w-[85px] h-[127px] aspect-square" aria-hidden="true" data-testid="board-slot-empty" />;
             }
         });
-    }, [communityCards, cardBackStyle, winnerCards, revealedSlots]);
+    }, [communityCards, cardBackStyle, winnerCards, revealedSlots, tableTheme]);
 
     return (
         <>
-            {/* Club Logo */}
-            <div className={`table-logo ${tableTheme === "nouns" ? "table-logo-nouns" : ""}`}>
-                {tableTheme === "nouns" ? (
-                    <NounsGlasses width={300} className="nouns-glasses-logo" />
-                ) : (
-                    <img src={feltLogoForTheme(tableTheme, clubLogo)} alt="Club Logo" />
-                )}
-            </div>
+            {/* Club Logo (Maison 52 draws its wordmark on the 3D felt) */}
+            {tableTheme === "maison" ? null : tableTheme === "chipchair" ? (
+                // Chip and a Chair's felt: its name, big and faint, as in the concept
+                <div className="table-logo cc-logo" aria-hidden="true">
+                    <span className="cc-wordmark">Chip and a Chair</span>
+                </div>
+            ) : tableTheme === "badbeat" ? (
+                // Bad Beat's felt: the broadcast wordmark, slanted, "BEAT" in crimson.
+                <div className="table-logo fs-logo bb-logo" aria-hidden="true">
+                    <span className="bb-wordmark">
+                        <span>BAD</span> <b>BEAT</b>
+                    </span>
+                </div>
+            ) : tableTheme === "flagship" ? (
+                // The Block52 flagship felt: the wordmark across the table, the
+                // mark alone on the upright phone table (the skin picks one).
+                <div className="table-logo fs-logo" aria-hidden="true">
+                    <span className="fs-wordmark" style={{ WebkitMaskImage: `url(${flagshipWordmark})`, maskImage: `url(${flagshipWordmark})` }} />
+                    <img className="fs-mark" src={flagshipMark} alt="" />
+                </div>
+            ) : (
+                <div className={`table-logo ${tableTheme === "nouns" ? "table-logo-nouns" : ""}`}>
+                    {tableTheme === "nouns" ? <NounsGlasses width={300} className="nouns-glasses-logo" /> : <img src={feltLogoForTheme(tableTheme, clubLogo)} alt="Club Logo" />}
+                </div>
+            )}
 
             {/* Central Display Area */}
-            <div className="flex flex-col items-center justify-center -mt-8">
+            <div data-part="board-column" className="flex flex-col items-center justify-center -mt-8">
                 {/* Hide pot display when sit-and-go is waiting for players */}
                 {/* Fixed-height pot slot (ui#918): the pots grow upward from its bottom edge, so the
                     community cards never move with the pot count, pot-as-chips or street. */}

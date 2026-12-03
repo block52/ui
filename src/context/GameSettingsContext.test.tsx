@@ -5,32 +5,25 @@ import { DEFAULT_CHIP_STYLE_ID } from "@block52/poker-ui-core/config/chipSets";
 
 const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => <GameSettingsProvider>{children}</GameSettingsProvider>;
 
-describe("GameSettingsContext — win celebration (ui#847)", () => {
+describe("GameSettingsContext — hide busted players", () => {
     beforeEach(() => {
         localStorage.clear();
     });
 
-    it("is on by default, so existing players see no change", () => {
+    it("hides busted players by default", () => {
         const { result } = renderHook(() => useGameSettings(), { wrapper });
-        expect(result.current.winCelebration).toBe(true);
+        expect(result.current.hideBustedPlayers).toBe(true);
     });
 
-    it("toggles off and back on, persisting each change", () => {
-        const { result } = renderHook(() => useGameSettings(), { wrapper });
+    it("can keep them on the table instead, and remembers that", () => {
+        const { result, unmount } = renderHook(() => useGameSettings(), { wrapper });
+        act(() => result.current.toggleHideBustedPlayers());
+        expect(result.current.hideBustedPlayers).toBe(false);
+        expect(localStorage.getItem("setting_hidebusted")).toBe("false");
+        unmount();
 
-        act(() => result.current.toggleWinCelebration());
-        expect(result.current.winCelebration).toBe(false);
-        expect(localStorage.getItem("setting_wincelebration")).toBe("false");
-
-        act(() => result.current.toggleWinCelebration());
-        expect(result.current.winCelebration).toBe(true);
-        expect(localStorage.getItem("setting_wincelebration")).toBe("true");
-    });
-
-    it("remembers the choice across a reload", () => {
-        localStorage.setItem("setting_wincelebration", "false");
-        const { result } = renderHook(() => useGameSettings(), { wrapper });
-        expect(result.current.winCelebration).toBe(false);
+        const again = renderHook(() => useGameSettings(), { wrapper });
+        expect(again.result.current.hideBustedPlayers).toBe(false);
     });
 });
 

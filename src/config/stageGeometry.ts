@@ -51,6 +51,8 @@
  * - Issue #46:  https://github.com/block52/ui/issues/46
  */
 
+import { BADBEAT_CAMERA, MAISON_CAMERA, badBeatScene, seatAngle, type TableCameraSpec } from "../utils/badBeatScene";
+
 // ─── Types ───────────────────────────────────────────────────────────
 
 export interface Position {
@@ -145,11 +147,136 @@ export const STAGE_DIMS: Record<StageOrientation, StageDims> = {
     }
 };
 
+/**
+ * The stage's shape. "standard" is every table style's ring; "flagship" (the
+ * Block52 Flagship skin) swaps the tall 1:2 portrait pill for the flagship's
+ * wide oval on phones. Landscape is the same for both. Set by the table when
+ * its style changes ({@link setStageShape}); the layout cache is keyed on it.
+ */
+export type StageShape = "standard" | "flagship" | "badbeat" | "maison" | "chipchair";
+let stageShape: StageShape = "standard";
+
+/** Switch the stage shape. Returns true when it changed (the caller re-lays out). */
+export function setStageShape(shape: StageShape): boolean {
+    if (shape === stageShape) return false;
+    stageShape = shape;
+    return true;
+}
+
+export function getStageShape(): StageShape {
+    return stageShape;
+}
+
+/** The flagship's phone stage: the concept's table exactly — a 0.7 (714×1020)
+ *  rail tipped back 12° under a perspective of 1.45× its width (the skin
+ *  draws it) — on a 900×1460 stage. You sit low enough that the rim runs
+ *  through the middle of your cards. */
+export const FLAGSHIP_PORTRAIT_DIMS: StageDims = {
+    stageWidth: 900,
+    stageHeight: 1460,
+    tableWidth: 654,
+    tableHeight: 960,
+    centerX: 450,
+    centerY: 730,
+    originX: 123,
+    originY: 250
+};
+
+/**
+ * Chip and a Chair's stage on every screen (Dzeezbtc/ui#40): the concept's
+ * round, overly table — a 720×960 oval, a little taller than it is wide — on a 900×1240
+ * stage, its seats round the rim ({@link chipChairSeats}).
+ */
+export const CHIPCHAIR_DIMS: StageDims = {
+    stageWidth: 900,
+    stageHeight: 1240,
+    tableWidth: 720,
+    tableHeight: 960,
+    centerX: 450,
+    centerY: 630,
+    originX: 90,
+    originY: 150
+};
+/** Chip and a Chair's controls column on the right (TV, desktop) and on a phone held sideways (px). */
+export const CHIPCHAIR_COLUMN = { desktop: 400, phone: 290 } as const;
+/** …and its block along the bottom of an upright phone (px): the blue "You" bar, the bet sizes and the buttons. */
+export const CHIPCHAIR_PORTRAIT_DOCK = 250;
+/** How far (px) outside the oval's rim a plate's centre sits, upright. */
+export const CHIPCHAIR_SEAT_OUT = 18;
+
+/**
+ * Chip and a Chair's upright seats: evenly round the oval, you at the bottom,
+ * each plate centred just outside the rim, as in the concept.
+ */
+export function chipChairSeats(tableSize: number): [number, number][] {
+    const d = CHIPCHAIR_DIMS;
+    const rx = d.tableWidth / 2 + 30 + CHIPCHAIR_SEAT_OUT;
+    const ry = d.tableHeight / 2 + 30 + CHIPCHAIR_SEAT_OUT;
+    return Array.from({ length: tableSize }, (_, i) => {
+        const a = Math.PI / 2 + (i * 2 * Math.PI) / tableSize;
+        return [Math.round((d.centerX + Math.cos(a) * rx) * 10) / 10, Math.round((d.centerY + Math.sin(a) * ry) * 10) / 10];
+    });
+}
+
+/** True on the flagship's shapes: the flagship itself and Bad Beat (the same table, its own fit on phones). */
+function isFlagshipShape(): boolean {
+    return stageShape !== "standard";
+}
+
+function isFlagshipPortrait(): boolean {
+    return isFlagshipShape() && getStageOrientation() === "portrait";
+}
+
+/**
+ * Bad Beat on a phone held sideways: the bet buttons sit in a column down the
+ * right ({@link BADBEAT_SIDE_COLUMN} px), so the table fills the height and the
+ * width left of it instead of sitting small above a full-width button bar.
+ */
+export const BADBEAT_SIDE_COLUMN = 290;
+/** …and keeps this much (px) clear at the bottom for your plate and its clock. */
+export const BADBEAT_SIDE_BOTTOM = 28;
+/** Bad Beat on an upright phone: the table rises this far (px) into the gap under the top bar. */
+export const BADBEAT_PORTRAIT_LIFT = 60;
+
+/** Maison 52's dock (layout A): a bar this tall (px) along the bottom on a big screen… */
+export const MAISON_DOCK_HEIGHT = 156;
+/** …a column this wide (px) on the right on a phone held sideways… */
+export const MAISON_SIDE_COLUMN = 290;
+/** …and a block this tall (px) along the bottom on an upright phone. */
+export const MAISON_PORTRAIT_DOCK = 200;
+
+/** The camera of a stage drawn as a 3D table (Bad Beat, Maison 52), or null for a flat one. */
+export function threeTableCamera(shape: StageShape = stageShape): TableCameraSpec | null {
+    if (shape === "badbeat") return BADBEAT_CAMERA;
+    if (shape === "maison") return MAISON_CAMERA;
+    return null;
+}
+
+/** On a phone held sideways, how wide (px) the controls' column on the right is (0 when there is none). */
+function sideColumnWidth(mode: ViewportMode): number {
+    if (stageShape === "chipchair") return mode === "mobile-landscape" ? CHIPCHAIR_COLUMN.phone : mode === "mobile-portrait" ? 0 : CHIPCHAIR_COLUMN.desktop;
+    if (mode !== "mobile-landscape") return 0;
+    if (stageShape === "badbeat") return BADBEAT_SIDE_COLUMN;
+    if (stageShape === "maison") return MAISON_SIDE_COLUMN;
+    return 0;
+}
+
+/** What the stage keeps clear (px) at the bottom: the footer, a 3D table's dock, or just room for your plate beside a column. */
+function bottomReserve(mode: ViewportMode, footerOverlay: number): number {
+    if (stageShape === "chipchair" && mode === "mobile-portrait") return CHIPCHAIR_PORTRAIT_DOCK;
+    if (sideColumnWidth(mode) > 0) return BADBEAT_SIDE_BOTTOM;
+    if (stageShape === "maison") return mode === "mobile-portrait" ? MAISON_PORTRAIT_DOCK : MAISON_DOCK_HEIGHT;
+    return footerOverlay;
+}
+
 export function getStageOrientation(): StageOrientation {
     return getViewportMode() === "mobile-portrait" ? "portrait" : "landscape";
 }
 
 export function getStageDims(): StageDims {
+    // Chip and a Chair is the concept's round, overly table on every screen (ui#40)
+    if (stageShape === "chipchair") return CHIPCHAIR_DIMS;
+    if (isFlagshipPortrait()) return FLAGSHIP_PORTRAIT_DIMS;
     return STAGE_DIMS[getStageOrientation()];
 }
 
@@ -257,8 +384,50 @@ const PORTRAIT_SEAT_COORDS: Record<number, [number, number][]> = {
     ]
 };
 
+// Flagship seats: spaced EVENLY along the rim (across the TV, pulled in 5%
+// sideways so the side seats' cards clear the history panel; you sit low
+// enough that your cards stay clear of the felt logo) (equal arc length between
+// neighbours, you alone at 6 o'clock), each avatar sitting on the rim. On the
+// phone the rim is the tilted one the skin draws, so these are its projected
+// points. Generated, then the engine's SEAT_SPREAD pulls each 30px inward.
+const FLAGSHIP_PORTRAIT_SEAT_COORDS: Record<number, [number, number][]> = {
+    2: [[450, 1361], [450, 314.2]],
+    4: [[450, 1361], [79.6, 770.2], [450, 314.2], [820.4, 770.2]],
+    6: [[450, 1361], [82.1, 1012], [108.8, 545.3], [450, 314.2], [791.2, 545.3], [817.9, 1012]],
+    9: [
+        [450, 1361],
+        [152.6, 1162.2],
+        [75.7, 849.8],
+        [108.8, 545.3],
+        [307.6, 342.2],
+        [592.4, 342.2],
+        [791.2, 545.3],
+        [824.3, 849.8],
+        [747.4, 1162.2]
+    ]
+};
+const FLAGSHIP_LANDSCAPE_SEAT_COORDS: Record<number, [number, number][]> = {
+    2: [[800, 886], [800, 292]],
+    4: [[800, 886], [296.6, 574.2], [800, 292], [1303.4, 574.2]],
+    6: [[800, 886], [382, 775.3], [380.2, 372.7], [800, 292], [1219.8, 372.7], [1218, 775.3]],
+    9: [
+        [800, 886],
+        [508.5, 840.6],
+        [306.8, 648.9],
+        [380.2, 372.7],
+        [648.5, 297.1],
+        [951.5, 297.1],
+        [1219.8, 372.7],
+        [1293.2, 648.9],
+        [1091.5, 840.6]
+    ]
+};
+
 /** Seat coordinates for the current orientation's stage. */
 export function getSeatCoords(tableSize: TableSize): [number, number][] {
+    if (stageShape === "chipchair") return chipChairSeats(tableSize);
+    if (isFlagshipPortrait()) return FLAGSHIP_PORTRAIT_SEAT_COORDS[tableSize];
+    if (isFlagshipShape()) return FLAGSHIP_LANDSCAPE_SEAT_COORDS[tableSize];
     return getStageOrientation() === "portrait" ? PORTRAIT_SEAT_COORDS[tableSize] : SEAT_COORDS[tableSize];
 }
 
@@ -331,6 +500,7 @@ const PORTRAIT_DECK_ORIGIN: Position = { left: "250px", top: "360px" };
 
 /** The deck origin for the current orientation's felt. */
 export function getDeckOrigin(): Position {
+    if (isFlagshipPortrait()) return { left: "320px", top: "350px" };
     return getStageOrientation() === "portrait" ? PORTRAIT_DECK_ORIGIN : DECK_ORIGIN;
 }
 
@@ -683,6 +853,12 @@ export interface PositionArrays {
     dealers: Position[];
     turnAnimations: Position[];
     winAnimations: Position[];
+    /** Bad Beat only: per seat, its angle round the 3D table (utils/badBeatScene). */
+    seatAngles?: number[];
+    /** Bad Beat only: per seat, where a shown hand stands up (table-div px), just in from its cards. */
+    feltCards?: Position[];
+    /** Bad Beat only: where the board's middle card lies (table-div px). */
+    boardCentre?: Position;
     /** Per seat, the two hole-card centres (ui#21 dealing animation targets). */
     holeCards: HoleCardSlotPosition[];
     /** The deck the hole cards fly from (a single point). */
@@ -757,6 +933,18 @@ export function betSideFor(x: number, y: number, tableWidth: number, tableHeight
     return nx < 0 ? "left" : "right";
 }
 
+/**
+ * Which way a seat's face-down cards stick out on the flagship table, away from
+ * the felt: seats left of centre push them left, right of centre right, and the
+ * seats near the middle (top and bottom) push them up. `left` is the seat's x in
+ * table-div pixels.
+ */
+export function holeCardSideFor(left: string, tableWidth: number): "left" | "right" | "up" {
+    const nx = (parseFloat(left) - tableWidth / 2) / (tableWidth / 2);
+    if (Math.abs(nx) < 0.15) return "up";
+    return nx < 0 ? "left" : "right";
+}
+
 /** Keep-out rectangle (centre and half sizes) in table-div pixels. */
 export interface BetObstacle {
     x: number;
@@ -803,6 +991,96 @@ export function placeBetSpots(
     });
 }
 
+/** A seat's footprint on the flagship table, around its coordinate (table-div px). */
+export interface FlagshipSeatBox {
+    halfW: number;
+    up: number;
+    down: number;
+}
+/** Another player: avatar and cards above the coordinate, the plate below it. */
+export const FLAGSHIP_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 84, down: 52 };
+/** You: your two big cards stand above your plate. */
+export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 156, down: 52 };
+/** You on the phone: bigger cards, and a clear gap between their tips and your bet. */
+export const FLAGSHIP_YOUR_BOX_PORTRAIT: FlagshipSeatBox = { halfW: 100, up: 205, down: 52 };
+/** The widest bet group the flagship draws (chips plus "$12,345.67"), and half its height. */
+export const FLAGSHIP_BET_HALF_W = 78;
+export const FLAGSHIP_BET_HALF_H = 17;
+const BET_GAP = 8;
+
+/**
+ * The flagship board's keep-out, relative to the felt's centre: the five 85px
+ * community cards plus the pot pill above them (table-div px).
+ */
+export function flagshipBoardKeepOut(tableWidth: number, tableHeight: number): BetObstacle {
+    return { x: tableWidth / 2, y: tableHeight / 2 - 25, hw: 232, hy: 85 };
+}
+
+/**
+ * The way "in front" points from a seat on the flagship's stadium felt: straight
+ * off the rim toward the felt, along the rim's inward normal. On the straight
+ * sides that is straight across; on the round ends it points at that end's
+ * centre. (x, y) and the felt size are table-div pixels.
+ */
+export function inwardNormal(x: number, y: number, tableWidth: number, tableHeight: number): [number, number] {
+    const horizontal = tableWidth >= tableHeight;
+    const r = (horizontal ? tableHeight : tableWidth) / 2;
+    let cx: number;
+    let cy: number;
+    if (horizontal) {
+        cy = r;
+        cx = Math.min(Math.max(x, r), tableWidth - r);
+    } else {
+        cx = r;
+        cy = Math.min(Math.max(y, r), tableHeight - r);
+    }
+    const dx = cx - x;
+    const dy = cy - y;
+    const len = Math.hypot(dx, dy);
+    return len === 0 ? [0, -1] : [dx / len, dy / len];
+}
+
+/**
+ * The flagship's bet spots: every bet goes straight out in front of its player
+ * (along the rim's inward normal), just far enough to clear that player's own
+ * avatar, cards and plate, for the widest bet. You are the seat alone at the
+ * bottom centre, and your bet goes straight up past your big cards. The spot is
+ * the centre of the bet group, in table-div pixels.
+ */
+export function placeBetSpotsInFront(
+    players: Position[],
+    tableWidth: number,
+    tableHeight: number,
+    yourBox: FlagshipSeatBox = FLAGSHIP_YOUR_BOX,
+    seatBox: FlagshipSeatBox = FLAGSHIP_SEAT_BOX
+): ChipPosition[] {
+    const r = (n: number) => `${Math.round(n * 10) / 10}px`;
+    const cx = tableWidth / 2;
+    return players.map(seat => {
+        const sx = parseFloat(seat.left);
+        const sy = parseFloat(seat.top);
+        const isYou = Math.abs(sx - cx) < tableWidth * 0.05 && sy > tableHeight / 2;
+        const box = isYou ? yourBox : seatBox;
+        const [nx, ny] = isYou ? [0, -1] : inwardNormal(sx, sy, tableWidth, tableHeight);
+        // Separate the bet from the seat along whichever axis takes the shorter move.
+        const across = Math.abs(nx) > 1e-6 ? (box.halfW + FLAGSHIP_BET_HALF_W + BET_GAP) / Math.abs(nx) : Infinity;
+        const vertical = ny < 0 ? box.up : box.down;
+        const along = Math.abs(ny) > 1e-6 ? (vertical + FLAGSHIP_BET_HALF_H + BET_GAP) / Math.abs(ny) : Infinity;
+        const d = Math.min(across, along);
+        const x = sx + nx * d;
+        let y = sy + ny * d;
+        // A side seat level with the board: slide the bet straight up or down,
+        // whichever is shorter, until it clears the board.
+        const board = flagshipBoardKeepOut(tableWidth, tableHeight);
+        if (Math.abs(x - board.x) < board.hw + FLAGSHIP_BET_HALF_W && Math.abs(y - board.y) < board.hy + FLAGSHIP_BET_HALF_H) {
+            const above = board.y - board.hy - FLAGSHIP_BET_HALF_H - BET_GAP / 2;
+            const below = board.y + board.hy + FLAGSHIP_BET_HALF_H + BET_GAP / 2;
+            y = Math.abs(y - above) <= Math.abs(y - below) ? above : below;
+        }
+        return { left: r(x), top: r(y), bottom: r(tableHeight - y), side: betSideFor(sx, sy, tableWidth, tableHeight) };
+    });
+}
+
 /** The button goes on the chips' left (toward the centre for right-arc seats),
  *  except on the left arc, where the table interior is to the right. */
 export function dealerSideFor(side: BetSide | undefined): "left" | "right" {
@@ -833,7 +1111,7 @@ export function betBoardFor(tableSize: number, portrait: boolean, tableWidth: nu
  */
 const layoutCache = new Map<string, PositionArrays>();
 export function getLayoutPositions(tableSize: TableSize, mode: ViewportMode): PositionArrays {
-    const key = `${mode}|${tableSize}`;
+    const key = `${stageShape}|${mode}|${tableSize}`;
     let hit = layoutCache.get(key);
     if (!hit) {
         hit = withBetSpots(getAllPositions(tableSize), tableSize, mode);
@@ -847,12 +1125,55 @@ export function clearLayoutCache(): void {
     layoutCache.clear();
 }
 
+/**
+ * Bad Beat's table (Dzeezbtc/ui#36) is the concept's three.js table: the seat
+ * ring keeps the flagship's order and spacing (each seat's angle round the
+ * table), and every plate, bet amount and dealing target is that seat's 3D
+ * point projected through the same fixed camera the WebGL table is drawn with
+ * (utils/badBeatScene). The cards, chips and D disc are 3D objects on the felt.
+ */
+export function badBeatPositions(positions: PositionArrays, tableWidth: number, tableHeight: number, camera: TableCameraSpec = BADBEAT_CAMERA): PositionArrays {
+    const r = (n: number) => `${Math.round(n * 10) / 10}px`;
+    const angleOf = (p: Position) => seatAngle(parseFloat(p.left), parseFloat(p.top), tableWidth, tableHeight);
+    const seatAngles = positions.players.map(angleOf);
+    const scene = badBeatScene(seatAngles, tableWidth, tableHeight, camera);
+    const at = ([x, y]: [number, number], p?: Position): Position => ({ ...p, left: r(x), top: r(y) });
+    const plates = scene.screen.plates.map((pt, i) => at(pt, positions.players[i]));
+    const vacant = badBeatScene(positions.vacantPlayers.map(angleOf), tableWidth, tableHeight, camera).screen.plates.map((pt, i) => at(pt, positions.vacantPlayers[i]));
+    const chips: ChipPosition[] = scene.screen.betLabels.map(([x, y], i) => ({
+        left: r(x),
+        top: r(y),
+        bottom: r(tableHeight - y),
+        side: betSideFor(parseFloat(positions.players[i].left), parseFloat(positions.players[i].top), tableWidth, tableHeight)
+    }));
+    const holeCards: HoleCardSlotPosition[] = scene.screen.holes.map(([x, y]) => ({ first: at([x - 12, y]), second: at([x + 12, y]) }));
+    return {
+        ...positions,
+        players: plates,
+        vacantPlayers: vacant,
+        turnAnimations: plates,
+        winAnimations: plates,
+        dealers: scene.screen.holes.map(pt => at(pt)),
+        holeCards,
+        deck: at(scene.screen.pot),
+        chips,
+        seatAngles,
+        feltCards: scene.screen.shown.map(pt => at(pt)),
+        boardCentre: at(scene.screen.board)
+    };
+}
+
 /** Replace the chip spots with {@link placeBetSpots} for the seat ring. */
 export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mode: ViewportMode): PositionArrays {
     const dims = getStageDims();
     const portrait = mode === "mobile-portrait";
     const mobile = mode === "mobile-portrait" || mode === "mobile-landscape";
     const board = betBoardFor(tableSize, portrait, dims.tableWidth, dims.tableHeight);
+    const camera = threeTableCamera();
+    if (camera) return badBeatPositions(positions, dims.tableWidth, dims.tableHeight, camera);
+    if (isFlagshipShape()) {
+        return { ...positions, chips: placeBetSpotsInFront(positions.players, dims.tableWidth, dims.tableHeight, portrait ? FLAGSHIP_YOUR_BOX_PORTRAIT : FLAGSHIP_YOUR_BOX) };
+    }
     return {
         ...positions,
         chips: placeBetSpots(positions.players, seatEnvelope(mobile), dims.tableWidth, dims.tableHeight, board)
@@ -955,6 +1276,15 @@ export const PLAYER_UI_PADDING: Record<ViewportMode, { x: number; top: number; b
     "mobile-portrait":  { x: 70, top: 90, bottom: 90 },    // symmetric — vertical stadium, hero at the bottom
 };
 
+/** Room around the flagship phone table's seats ({@link getContentBounds}). */
+export const FLAGSHIP_PORTRAIT_PADDING = { x: 110, top: 90, bottom: 90 };
+/** Across a big screen the flagship seats' cards stick out sideways, so leave them room.
+ *  The top seat's cards stand above its avatar, so the top gets extra room: the
+ *  table sits a little lower, clear of the bar above it. */
+export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 150, bottom: 90 };
+/** The flagship table's size across a big screen, relative to a full fit. */
+export const FLAGSHIP_DESKTOP_SCALE = 0.93;
+
 export interface ContentBounds {
     width: number;
     height: number;
@@ -966,7 +1296,23 @@ export interface ContentBounds {
  *  Uses per-viewport padding — desktop gets full room, mobile gets tighter fit. */
 export function getContentBounds(tableSize: TableSize): ContentBounds {
     const mode = getViewportMode();
-    const pad = PLAYER_UI_PADDING[mode];
+    // The flagship phone table keeps the concept's breathing room either side
+    // (the table fills ~3/4 of the width, not edge to edge).
+    const basePad = isFlagshipPortrait() ? FLAGSHIP_PORTRAIT_PADDING : isFlagshipShape() && mode === "desktop" ? FLAGSHIP_DESKTOP_PADDING : PLAYER_UI_PADDING[mode];
+    // Bad Beat: what the fixed camera shows of the plates and rail (projected) is the content.
+    const camera = threeTableCamera();
+    if (camera) {
+        const dims = getStageDims();
+        const angles = getLayoutPositions(tableSize, mode).seatAngles ?? [];
+        const { content } = badBeatScene(angles, dims.tableWidth, dims.tableHeight, camera);
+        return {
+            width: content.x1 - content.x0,
+            height: content.y1 - content.y0,
+            centerX: dims.originX + (content.x0 + content.x1) / 2,
+            centerY: dims.originY + (content.y0 + content.y1) / 2
+        };
+    }
+    const pad = basePad;
     const coords = getSeatCoords(tableSize);
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     for (const [x, y] of coords) {
@@ -1004,36 +1350,42 @@ export function calculateZoom(
     // Usable space = container minus any fixed overlay minus breathing room.
     // Portrait needs no axis swap: the portrait stage is already vertical, so
     // its content bounds are taller than wide and fit the viewport directly.
-    const usableWidth = containerWidth - params.paddingH;
-    const usableHeight = containerHeight - params.footerOverlay - params.paddingV;
+    const side = sideColumnWidth(mode);
+    const usableWidth = containerWidth - params.paddingH - side;
+    // sideways, your plate and its clock sit at the very bottom: keep room for them
+    const usableHeight = containerHeight - bottomReserve(mode, params.footerOverlay) - params.paddingV;
 
     const scaleByWidth = usableWidth / bounds.width;
     const scaleByHeight = usableHeight / bounds.height;
     const fitScale = Math.min(scaleByWidth, scaleByHeight);
 
-    const result = Math.max(MIN_SCALE, Math.min(fitScale, MAX_GLOBAL_SCALE));
+    // Across a big screen the flagship's side seats push their cards outward,
+    // so it sits a touch smaller to keep them clear of the side panel.
+    // Bad Beat's table is tipped back, so it stands shorter than its flat bounds: let it grow.
+    const shapeScale = threeTableCamera() ? 1 : isFlagshipShape() && mode === "desktop" ? FLAGSHIP_DESKTOP_SCALE : 1;
+    const result = Math.max(MIN_SCALE, Math.min(fitScale * shapeScale, MAX_GLOBAL_SCALE));
 
     return result;
 }
 
 /**
- * Build CSS transform — pixel-based, no percentages.
- * Centers the content within the measured container.
- * CSS wrapper must have: top:0; left:0; transform-origin: 0 0;
+ * Where the table's content sits in the measured container (px), before the
+ * zoom: its content centred in the usable area.
  */
-export function getTableTransform(
+export function getTableOffset(
     zoom: number,
     tableSize: TableSize,
     containerWidth: number,
     containerHeight: number
-): string {
+): { tx: number; ty: number } {
     const mode = getViewportMode();
     const params = VIEWPORT_PARAMS[mode];
     const bounds = getContentBounds(tableSize);
 
     // Center of the usable area within the container
-    const usableCenterX = containerWidth / 2;
-    const usableCenterY = (containerHeight - params.footerOverlay) / 2;
+    const usableCenterX = (containerWidth - sideColumnWidth(mode)) / 2;
+    const lift = stageShape === "badbeat" && mode === "mobile-portrait" ? BADBEAT_PORTRAIT_LIFT : 0;
+    const usableCenterY = (containerHeight - bottomReserve(mode, params.footerOverlay)) / 2 - lift;
 
     // Content center after scaling (transform-origin: 0 0).
     // Portrait needs no special case: the portrait stage is natively vertical
@@ -1044,5 +1396,14 @@ export function getTableTransform(
     const tx = usableCenterX - scaledCenterX;
     const ty = usableCenterY - scaledCenterY;
 
+    return { tx, ty };
+}
+
+/**
+ * Build CSS transform — pixel-based, no percentages ({@link getTableOffset}, then the zoom).
+ * CSS wrapper must have: top:0; left:0; transform-origin: 0 0;
+ */
+export function getTableTransform(zoom: number, tableSize: TableSize, containerWidth: number, containerHeight: number): string {
+    const { tx, ty } = getTableOffset(zoom, tableSize, containerWidth, containerHeight);
     return `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) scale(${zoom})`;
 }

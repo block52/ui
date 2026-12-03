@@ -1,0 +1,119 @@
+/* First-visit setup (Flagship look). */
+.page {
+    --bg: #07060d;
+    --panel: rgba(255, 255, 255, 0.04);
+    --panel2: rgba(255, 255, 255, 0.07);
+    --line: rgba(255, 255, 255, 0.09);
+    --line2: rgba(255, 255, 255, 0.16);
+    --fg: #f4f2fa;
+    --muted: #a39fb8;
+    --faint: #7a7494;
+    --vi2: #c4b5fd;
+    --good: #34d399;
+    --bad: #fb7185;
+    --gold: #f59e0b;
+    --grad: linear-gradient(120deg, #c026d3 0%, #7c3aed 50%, #3b82f6 100%);
+    --disp: "Unbounded", ui-sans-serif, system-ui, sans-serif;
+    --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+    position: relative;
+    isolation: isolate;
+    min-height: calc(100vh - 80px);
+    display: grid;
+    place-items: center;
+    padding: 40px 16px 110px;
+    color: var(--fg);
+    font-family: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+.backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--bg); overflow: hidden; }
+.backdrop i { position: absolute; border-radius: 50%; filter: blur(110px); opacity: 0.45; animation: drift 28s ease-in-out infinite alternate; }
+.backdrop i:nth-child(1) { width: 560px; height: 560px; left: 10%; top: -160px; background: #7c1f94; }
+.backdrop i:nth-child(2) { width: 520px; height: 520px; right: 5%; top: 30%; background: #2b3fbf; opacity: 0.35; animation-delay: -9s; }
+.backdrop i:nth-child(3) { width: 420px; height: 420px; left: 30%; bottom: -200px; background: #4a1fa8; opacity: 0.3; animation-delay: -16s; }
+@keyframes drift { to { transform: translate(4vw, 5vh) scale(1.12); } }
+
+.card { width: min(520px, 100%); padding: 34px 32px 30px; border-radius: 28px; background: rgba(16, 13, 28, 0.72); border: 1px solid var(--line2); box-shadow: 0 40px 120px -40px rgba(124, 58, 237, 0.55); backdrop-filter: blur(18px); }
+.step { display: flex; flex-direction: column; align-items: stretch; gap: 14px; text-align: center; }
+.step h1 { margin: 0; font-family: var(--disp); font-weight: 600; font-size: clamp(24px, 3.4vw, 30px); letter-spacing: -0.02em; line-height: 1.15; }
+.step > p { margin: 0 0 6px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+
+.dots { display: flex; justify-content: center; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; }
+.dot, .dotOn, .dotDone { height: 6px; border-radius: 99px; transition: width 0.3s, background 0.3s; }
+.dot { width: 18px; background: var(--line2); }
+.dotDone { width: 18px; background: rgba(196, 181, 253, 0.6); }
+.dotOn { width: 34px; background: var(--grad); }
+
+/* The four cards above the title: each keeps the fan's tilt, and turns over in 3D, one after another. */
+.suits { display: flex; justify-content: center; gap: 10px; margin-bottom: 4px; }
+.suits > span { width: 46px; height: 62px; perspective: 600px; }
+.suits > span:nth-child(1) { transform: rotate(-8deg) translateY(4px); }
+.suits > span:nth-child(4) { transform: rotate(8deg) translateY(4px); }
+.flip { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; animation: card-turn 7.2s cubic-bezier(0.45, 0, 0.2, 1) infinite both; }
+.suits > span:nth-child(2) .flip { animation-delay: 0.22s; }
+.suits > span:nth-child(3) .flip { animation-delay: 0.44s; }
+.suits > span:nth-child(4) .flip { animation-delay: 0.66s; }
+.face, .back { position: absolute; inset: 0; border-radius: 10px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7); }
+.face { display: grid; place-items: center; font-size: 24px; background: linear-gradient(160deg, #fff, #e9e4f7); color: #111; }
+.suits > span:nth-child(2) .face, .suits > span:nth-child(3) .face { color: #e11d48; }
+.back {
+    transform: rotateY(180deg);
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    background:
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px),
+        repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.12) 0 3px, transparent 3px 9px),
+        linear-gradient(160deg, #7c3aed, #c026d3);
+}
+/* Face down, flip up with a little lift, rest face up, then turn back over. */
+@keyframes card-turn {
+    0% { transform: rotateY(180deg) translateY(0); }
+    10% { transform: rotateY(90deg) translateY(-8px); }
+    18% { transform: rotateY(-8deg) translateY(-3px); }
+    22% { transform: rotateY(0deg) translateY(0); }
+    72% { transform: rotateY(0deg) translateY(0); }
+    80% { transform: rotateY(90deg) translateY(-8px); }
+    88% { transform: rotateY(188deg) translateY(-2px); }
+    92%, 100% { transform: rotateY(180deg) translateY(0); }
+}
+
+.primary, .secondary { display: inline-flex; align-items: center; justify-content: center; height: 52px; border-radius: 16px; font-size: 15.5px; font-weight: 700; text-decoration: none; cursor: pointer; border: 0; }
+.primary { background: var(--grad); color: #fff; box-shadow: 0 14px 34px -12px rgba(124, 58, 237, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.primary:disabled { opacity: 0.45; cursor: not-allowed; }
+.secondary { background: var(--panel2); color: var(--fg); border: 1px solid var(--line2); }
+.secondary:hover { background: rgba(255, 255, 255, 0.1); }
+.link, .skip { background: none; border: 0; color: var(--vi2); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; padding: 4px; }
+.skip { color: var(--faint); margin-top: 4px; }
+.error { margin: 0; color: var(--bad); font-size: 13.5px; }
+.warn { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; font-size: 13.5px; line-height: 1.5; text-align: left; }
+
+.phrase { width: 100%; padding: 14px 16px; border-radius: 16px; background: var(--panel2); border: 1px solid var(--line2); color: var(--fg); font-family: var(--mono); font-size: 14px; line-height: 1.6; resize: vertical; outline: none; }
+.phrase:focus { border-color: rgba(196, 181, 253, 0.5); }
+
+.qr { align-self: center; padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 6px rgba(124, 58, 237, 0.25), 0 20px 50px -20px rgba(124, 58, 237, 0.8); line-height: 0; }
+.address { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); color: var(--fg); cursor: pointer; text-align: left; }
+.address code { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.address span { flex: none; font-size: 12.5px; font-weight: 700; color: var(--vi2); }
+
+.wordsWrap { position: relative; }
+.words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; transition: filter 0.3s; }
+.words li { display: flex; align-items: baseline; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); font-family: var(--mono); font-size: 13.5px; text-align: left; }
+.words small { color: var(--faint); font-size: 11px; min-width: 16px; }
+.hidden { filter: blur(7px); user-select: none; }
+.reveal { position: absolute; inset: 0; margin: auto; width: max-content; height: 44px; padding: 0 20px; border-radius: 14px; border: 1px solid var(--line2); background: rgba(16, 13, 28, 0.9); color: var(--fg); font-weight: 700; cursor: pointer; }
+
+.checks { display: flex; flex-direction: column; gap: 10px; }
+.checks label { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 12px; text-align: left; }
+.checks span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.checks input { height: 46px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line2); padding: 0 14px; color: var(--fg); font-family: var(--mono); font-size: 15px; outline: none; }
+.checks input:focus { border-color: rgba(196, 181, 253, 0.5); }
+
+.felt { align-self: center; width: 200px; height: 110px; border-radius: 999px; background: radial-gradient(70% 70% at 50% 40%, #3b2a8f, #1a1440); border: 3px solid rgba(196, 181, 253, 0.5); box-shadow: 0 0 40px rgba(124, 58, 237, 0.5), inset 0 0 30px rgba(0, 0, 0, 0.5); position: relative; }
+.felt i { position: absolute; inset: 14px; border-radius: inherit; border: 1px dashed rgba(196, 181, 253, 0.35); }
+
+@media (max-width: 520px) {
+    .card { padding: 26px 18px 22px; border-radius: 24px; }
+    .words { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .backdrop i { animation: none; }
+    /* Still and face up. */
+    .flip { animation: none; transform: none; }
+}
