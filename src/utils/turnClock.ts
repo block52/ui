@@ -51,13 +51,11 @@ export const TIMEOUT_BLOCK_TIME_MARGIN_MS = 5_000;
 export const CLOCK_CALLER_STAGGER_MS = 5_000;
 
 /**
- * When a turn's clock starts, after its anchor (engine
- * `TurnClockStartAllowanceMs`, ui#944). A move is stamped with its block's
- * time, which on pokerchain's 5s blocks is ~5.4s before anyone can see it, so
- * the clock starts one block interval after the stamp. Without this a player
- * saw ~9s of a 15s pre-flop clock and their own auto-fold fired at that point.
+ * When a turn's clock starts, after its anchor. The engine on main starts it at
+ * the anchor itself, so this is 0; the one-block allowance (ui#944) comes with
+ * the engine's TurnClockStartAllowanceMs in block52/ui#952.
  */
-export const TURN_CLOCK_START_ALLOWANCE_MS = 5_000;
+export const TURN_CLOCK_START_ALLOWANCE_MS = 0;
 
 /** When the turn's own clock starts counting (epoch ms), from its anchor. */
 export const turnClockStartMs = (anchorMs: number): number => anchorMs + TURN_CLOCK_START_ALLOWANCE_MS;
@@ -76,28 +74,18 @@ export const turnCountdownStartMs = (anchorMs: number, isOptimistic: boolean, no
     isOptimistic ? nowMs : turnClockStartMs(anchorMs);
 
 /**
- * The pre-flop turn clock (poker-vm#2143): 15s to act pre-flop, the table's
- * full `gameOptions.timeout` on the flop, turn and river. Mirrors the engine's
- * `PreflopTimeoutSeconds`; a table already shorter than 15s keeps its own.
- */
-export const PREFLOP_TIMEOUT_SECONDS = 15;
-
-/**
  * Seconds a player gets to act in `round` on a table whose clock is
- * `timeoutSeconds` (engine `turnTimeoutSeconds`). The time bank adds on top.
+ * `timeoutSeconds`: the table's `gameOptions.timeout` on every street, as the
+ * engine on main runs it (a shorter pre-flop clock comes with block52/ui#952).
+ * The time bank adds on top.
  */
-export const turnTimeoutSeconds = (timeoutSeconds: number, round: TexasHoldemRound | null | undefined): number => {
-    if (round === TexasHoldemRound.PREFLOP && timeoutSeconds > PREFLOP_TIMEOUT_SECONDS) {
-        return PREFLOP_TIMEOUT_SECONDS;
-    }
-    return timeoutSeconds;
-};
+export const turnTimeoutSeconds = (timeoutSeconds: number, _round?: TexasHoldemRound | null): number => timeoutSeconds;
 
 /**
  * Absolute deadline (epoch ms) of the current turn, mirroring the engine's
  * `TurnDeadlineMs` exactly: the latest turn-advancing recorded action (every
  * action but `time-bank`, which extends the turn without advancing it) plus
- * the street's clock ({@link turnTimeoutSeconds}: 15s pre-flop, else
+ * the street's clock ({@link turnTimeoutSeconds}: the table's
  * `gameOptions.timeout` seconds), plus one `timeBankMs` per `time-bank` recorded
  * for this turn (at or after the anchor).
  *
@@ -170,26 +158,23 @@ export const nextTimeBankMs = (player: PlayerDTO | null | undefined): number | n
 
 /**
  * Extra time the time bank has granted the current turn (ui#19/#20): for each
- * `time-bank` after the last turn-advancing action, what that player's use
- * granted (`timeBankLastGrantMs`), mirroring the engine's TurnDeadlineMs. 0
- * when nobody used it this turn.
- *
- * It goes by order, not timestamp (ui#944): every action in a block shares that
- * block's time, so a tap and the move ending the turn can carry the same stamp.
- * A timestamp test counted the tap against the next turn too, leaving the alarm
- * clock stuck on "armed" for a player acting again.
+ * `time-bank` recorded at or after the clock's anchor, what that player's use
+ * granted (`timeBankLastGrantMs`), mirroring the engine's TurnDeadlineMs on main.
+ * 0 when nobody used it this turn.
  */
 export const timeBankGrantedMs = (gameState: TexasHoldemStateDTO | null | undefined): number => {
     const previousActions = gameState?.previousActions ?? [];
+    const anchor = turnClockAnchorMs(previousActions);
+    if (isNullish(anchor)) {
+        return 0;
+    }
     const grantOf = (address: string): number => {
         const player = gameState?.players?.find(p => p.address?.toLowerCase() === address.toLowerCase());
         return playerTimeBank(player).timeBankLastGrantMs ?? 0;
     };
-    let granted = 0;
-    for (let i = previousActions.length - 1; i >= 0 && previousActions[i].action === NonPlayerActionType.TIME_BANK; i--) {
-        granted += grantOf(previousActions[i].playerId);
-    }
-    return granted;
+    return previousActions
+        .filter(action => action.action === NonPlayerActionType.TIME_BANK && normalizeTimestamp(action.timestamp) >= anchor)
+        .reduce((total, action) => total + grantOf(action.playerId), 0);
 };
 
 /**

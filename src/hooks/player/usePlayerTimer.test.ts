@@ -191,12 +191,12 @@ describe("usePlayerTimer", () => {
         });
     });
 
-    // poker-vm#2143: 15s to act pre-flop, the table's clock on later streets.
-    describe("street clock (poker-vm#2143)", () => {
-        it("counts down from 15s pre-flop", () => {
+    // The table's clock on every street, as the engine on main runs it.
+    describe("street clock", () => {
+        it("counts down from the table's 25s pre-flop", () => {
             setState({ ...state(1, 25), round: TexasHoldemRound.PREFLOP });
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
-            expect(result.current.timeoutValue).toBe(15);
+            expect(result.current.timeoutValue).toBe(25);
         });
 
         it("counts down from the table's 25s on the flop, turn and river", () => {
@@ -207,7 +207,7 @@ describe("usePlayerTimer", () => {
             }
         });
 
-        it("adds a time bank on top of the 15s pre-flop clock", () => {
+        it("adds a time bank on top of the pre-flop clock", () => {
             const now = Date.now();
             const base = state(1, 25);
             setState({
@@ -221,9 +221,9 @@ describe("usePlayerTimer", () => {
                 gameOptions: { ...base.gameOptions, timeBankMs: 45_000 }
             });
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
-            // 15s pre-flop + 45s bank, 10s gone since the turn began
-            expect(result.current.timeoutValue).toBe(60);
-            expect(result.current.timeRemaining).toBe(50);
+            // 25s pre-flop + 45s bank, 10s gone since the turn began
+            expect(result.current.timeoutValue).toBe(70);
+            expect(result.current.timeRemaining).toBe(60);
         });
     });
 
@@ -245,19 +245,19 @@ describe("usePlayerTimer", () => {
             };
         };
 
-        it("keeps showing the 15s turn clock after the bank is tapped with time left", () => {
-            setState(banked(4_000)); // tapped with 11s of the 15s left
+        it("keeps showing the turn clock after the bank is tapped with time left", () => {
+            setState(banked(4_000)); // tapped with 21s of the 25s left
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
             expect(result.current.isTimeBankArmed).toBe(true);
             expect(result.current.isInTimeBank).toBe(false);
-            expect(result.current.phaseTimeRemaining).toBe(11);
-            expect(result.current.phaseTimeoutValue).toBe(15);
+            expect(result.current.phaseTimeRemaining).toBe(21);
+            expect(result.current.phaseTimeoutValue).toBe(25);
             // the total left (what auto-fold waits on) still includes the bank
-            expect(result.current.timeRemaining).toBe(56);
+            expect(result.current.timeRemaining).toBe(66);
         });
 
         it("switches to a fresh 45s bank clock when the turn clock runs out", () => {
-            setState(banked(25_000)); // 15s turn clock spent, 10s into the bank
+            setState(banked(35_000)); // 25s turn clock spent, 10s into the bank
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
             expect(result.current.isTimeBankArmed).toBe(false);
             expect(result.current.isInTimeBank).toBe(true);
@@ -270,7 +270,7 @@ describe("usePlayerTimer", () => {
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
             expect(result.current.isTimeBankArmed).toBe(false);
             expect(result.current.isInTimeBank).toBe(false);
-            expect(result.current.phaseTimeoutValue).toBe(15);
+            expect(result.current.phaseTimeoutValue).toBe(25);
         });
     });
 
@@ -299,9 +299,9 @@ describe("usePlayerTimer", () => {
         });
 
         it("counts a committed turn from the chain's clock start, as before", () => {
-            setProjected(projected(9_000), false); // 4s into the clock
+            setProjected(projected(9_000), false); // 9s into the clock
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
-            expect(result.current.phaseTimeRemaining).toBe(21);
+            expect(result.current.phaseTimeRemaining).toBe(16);
         });
     });
 

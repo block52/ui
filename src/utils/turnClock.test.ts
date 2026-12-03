@@ -15,7 +15,6 @@ import {
     clockCallDueAtMs,
     clockCallOpportunity,
     clockCallerRank,
-    PREFLOP_TIMEOUT_SECONDS,
     TURN_CLOCK_START_ALLOWANCE_MS,
     timeBankGrantedMs,
     turnClockPhase,
@@ -97,38 +96,28 @@ function state(over: Partial<TexasHoldemStateDTO> = {}): TexasHoldemStateDTO {
     };
 }
 
-describe("turnTimeoutSeconds — 15s pre-flop, the table's clock after (poker-vm#2143)", () => {
-    it("caps the pre-flop clock at 15s", () => {
-        expect(PREFLOP_TIMEOUT_SECONDS).toBe(15);
-        expect(turnTimeoutSeconds(25, TexasHoldemRound.PREFLOP)).toBe(15);
-        expect(turnTimeoutSeconds(30, TexasHoldemRound.PREFLOP)).toBe(15);
-    });
-
-    it("gives the flop, turn and river the table's full clock", () => {
-        for (const round of [TexasHoldemRound.FLOP, TexasHoldemRound.TURN, TexasHoldemRound.RIVER]) {
+describe("turnTimeoutSeconds — the table's clock on every street", () => {
+    it("gives every street the table's full clock", () => {
+        for (const round of [TexasHoldemRound.PREFLOP, TexasHoldemRound.FLOP, TexasHoldemRound.TURN, TexasHoldemRound.RIVER]) {
             expect(turnTimeoutSeconds(25, round)).toBe(25);
         }
-    });
-
-    it("keeps a table's own clock pre-flop when it is already 15s or shorter", () => {
-        expect(turnTimeoutSeconds(15, TexasHoldemRound.PREFLOP)).toBe(15);
         expect(turnTimeoutSeconds(10, TexasHoldemRound.PREFLOP)).toBe(10);
     });
 });
 
 describe("turnDeadlineMs — mirrors the engine's TurnDeadlineMs", () => {
-    it("runs 15s pre-flop and the full timeout on the flop", () => {
-        expect(turnDeadlineMs(state({ round: TexasHoldemRound.PREFLOP }))).toBe(T0 + A + 15_000);
+    it("runs the full timeout pre-flop and on the flop", () => {
+        expect(turnDeadlineMs(state({ round: TexasHoldemRound.PREFLOP }))).toBe(T0 + A + 30_000);
         expect(turnDeadlineMs(state({ round: TexasHoldemRound.FLOP }))).toBe(T0 + A + 30_000);
     });
 
-    it("adds the time bank on top of the 15s pre-flop clock", () => {
+    it("adds the time bank on top of the pre-flop clock", () => {
         const s = state({
             round: TexasHoldemRound.PREFLOP,
             players: [player(P1, 1), withGrant(player(P2, 2), 45_000), player(P3, 3), player(P5, 5)],
             previousActions: [action(1, T0), action(2, T0 + 10_000, { action: NonPlayerActionType.TIME_BANK, playerId: P2, seat: 2 })]
         });
-        expect(turnDeadlineMs(s)).toBe(T0 + A + 15_000 + 45_000);
+        expect(turnDeadlineMs(s)).toBe(T0 + A + 30_000 + 45_000);
     });
 
     it("is the latest recorded action plus the timeout in seconds", () => {
@@ -153,18 +142,6 @@ describe("turnDeadlineMs — mirrors the engine's TurnDeadlineMs", () => {
         });
         // the second use grants 30s, not the table's 45s first extension
         expect(turnDeadlineMs(s)).toBe(T0 + A + 30_000 + 30_000);
-    });
-
-    it("a tap in the same block as the move does not count against the next turn (ui#944)", () => {
-        const s = state({
-            players: [player(P1, 1), withGrant(player(P2, 2), 45_000), player(P3, 3), player(P5, 5)],
-            previousActions: [
-                action(1, T0, { action: NonPlayerActionType.TIME_BANK, playerId: P2, seat: 2 }),
-                action(2, T0, { action: PlayerActionType.CHECK, playerId: P2, seat: 2 })
-            ]
-        });
-        expect(timeBankGrantedMs(s)).toBe(0);
-        expect(turnDeadlineMs(s)).toBe(T0 + A + 30_000);
     });
 
     it("a time-bank from an EARLIER turn does not count", () => {
@@ -331,11 +308,10 @@ describe("turnClockPhase — the turn clock runs out first, then the bank (ui#19
     });
 });
 
-describe("turn clock start allowance (ui#944)", () => {
-    it("starts the clock one 5s block after the move's stamp", () => {
-        expect(TURN_CLOCK_START_ALLOWANCE_MS).toBe(5_000);
-        // pre-flop: 15s of clock that begins 5s after the stamp
-        expect(turnDeadlineMs(state({ round: TexasHoldemRound.PREFLOP }))).toBe(T0 + 5_000 + 15_000);
+describe("turn clock start", () => {
+    it("starts the clock at the move's stamp, as the engine on main does", () => {
+        expect(TURN_CLOCK_START_ALLOWANCE_MS).toBe(0);
+        expect(turnDeadlineMs(state({ round: TexasHoldemRound.PREFLOP }))).toBe(T0 + 30_000);
     });
 });
 
@@ -347,7 +323,7 @@ describe("turnClockPhase before the clock starts (ui#944)", () => {
 
 describe("turnCountdownStartMs (ui#944)", () => {
     it("counts a committed turn from the chain's clock start", () => {
-        expect(turnCountdownStartMs(10_000, false, 99_000)).toBe(15_000);
+        expect(turnCountdownStartMs(10_000, false, 99_000)).toBe(10_000);
     });
 
     it("counts a turn first seen on a projection from now, because its stamp is stale", () => {
