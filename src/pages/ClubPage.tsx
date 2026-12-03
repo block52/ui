@@ -20,7 +20,6 @@ import { ClubProtection } from "../components/ClubProtection";
 import { cashBlind } from "../utils/blindsLabel";
 import { BrowserPush } from "../components/BrowserPush";
 import { useLanguage } from "../i18n/useLanguage";
-import { ClubNoticeboard } from "../components/ClubNoticeboard";
 
 const box = "rounded-xl border border-gray-700 bg-gray-900/70";
 const field = "w-full rounded-lg border border-gray-600 bg-gray-950 px-3 py-2 text-sm text-white";
@@ -243,8 +242,6 @@ const ClubPage: React.FC = () => {
                 <p className="text-xs text-gray-500">{t("club.signNote")}</p>
                 {error && <p className="text-sm text-red-300">{error}</p>}
             </div>
-
-            <ClubNoticeboard handle={club.handle} className={box} />
 
             {hasElements(missions) && (
                 <div className={`${box} p-5 space-y-2`}>

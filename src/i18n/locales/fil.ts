@@ -647,7 +647,6 @@ const strings: Translations = {
     "club.acceptNewTerms": "Tanggapin ang bagong patakaran",
     "club.signNote": "Sa pagsali, pipirma ang wallet mo ng isang beses na mensahe. Hindi ito naglilipat ng pera at libre ito. Mananatili ang pera mo sa sarili mong wallet.",
     "club.missions": "Mga misyon",
-    "club.noticeboard": "Bulletin board",
     "club.referTitle": "Mag-refer ng kaibigan: ${amount} bawat isa",
     "club.referText": "Ipadala sa kanila ang link na ito. Pareho kayong makakakuha ng bonus kapag sapat na ang nilaro nila. Kasama rito ang address ng wallet mo.",
     "club.leaderboard": "Leaderboard",

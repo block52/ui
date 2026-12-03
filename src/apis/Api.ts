@@ -5,7 +5,6 @@ import type { WithdrawalSignatureResponse } from "../utils/withdrawalSignature";
 import type { ClubMission, ClubNotification, ClubOffer, ClubProof, ClubRace, ProtectionRequest, ProtectionState, WaitlistAction, WaitlistState } from "../utils/clubService";
 import type { ClubLook } from "../utils/clubLook";
 import type { ClubMessage } from "../utils/clubMessages";
-import type { NoticeboardPost } from "../utils/noticeboard";
 import { deviceId } from "../utils/deviceId";
 
 export class PaymentApi extends HTTPClient {
@@ -174,8 +173,6 @@ export class ClubApi extends HTTPClient {
     public claimBonus = (body: { address: string; club: string; offerId: string; nonce: string; signature: string; pubkey: string }) => this.post("/public/bonus-claims", body);
     public getKycChallenge = (address: string, club: string) => this.post<{ nonce: string; text: string }>("/public/kyc/challenge", { address, club });
     public submitKyc = (body: { address: string; club: string; nonce: string; signature: string; pubkey: string; fullName: string; birthDate: string; country: string }) => this.post("/public/kyc", body);
-    public getClubNoticeboard = (handle: string, lang: string) =>
-        this.get<{ enabled: boolean; posts: NoticeboardPost[] }>(`/public/clubs/${encodeURIComponent(handle)}/noticeboard?lang=${encodeURIComponent(lang)}`);
     public getPlayerMessages = (address: string, lang: string) => this.get<{ messages: ClubMessage[] }>(`/public/players/${encodeURIComponent(address)}/messages?lang=${encodeURIComponent(lang)}`);
     public getWaitlist = (handle: string, gameId: string, address: string) =>
         this.get<WaitlistState>(`/public/waitlist/${encodeURIComponent(handle)}/${encodeURIComponent(gameId)}?address=${encodeURIComponent(address)}`);

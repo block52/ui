@@ -647,7 +647,6 @@ const strings: Translations = {
     "club.acceptNewTerms": "Godkend de nye vilkår",
     "club.signNote": "Når du bliver medlem, signerer du en engangsbesked med din wallet. Den flytter aldrig penge og koster ingenting. Dine penge bliver i din egen wallet.",
     "club.missions": "Missioner",
-    "club.noticeboard": "Opslagstavle",
     "club.referTitle": "Henvis en ven: ${amount} hver",
     "club.referText": "Send dem dette link. I får begge bonussen, når de har spillet nok. Det indeholder din wallet-adresse.",
     "club.leaderboard": "Rangliste",

@@ -666,7 +666,6 @@ export const en = {
     "club.acceptNewTerms": "Accept the new terms",
     "club.signNote": "Joining signs a one-time message with your wallet. It never moves funds and costs nothing. Your money stays in your own wallet.",
     "club.missions": "Missions",
-    "club.noticeboard": "Noticeboard",
     "club.referTitle": "Refer a friend: ${amount} each",
     "club.referText": "Send them this link. You both get the bonus once they've played enough. It includes your wallet address.",
     "club.leaderboard": "Leaderboard",

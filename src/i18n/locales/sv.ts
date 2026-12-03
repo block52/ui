@@ -647,7 +647,6 @@ const strings: Translations = {
     "club.acceptNewTerms": "Godkänn de nya villkoren",
     "club.signNote": "När du går med signerar du ett engångsmeddelande med din plånbok. Det flyttar aldrig pengar och kostar ingenting. Dina pengar stannar i din egen plånbok.",
     "club.missions": "Uppdrag",
-    "club.noticeboard": "Anslagstavla",
     "club.referTitle": "Värva en vän: ${amount} var",
     "club.referText": "Skicka den här länken. Ni får båda bonusen när din vän har spelat tillräckligt. Den innehåller din plånboksadress.",
     "club.leaderboard": "Topplista",
