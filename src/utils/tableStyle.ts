@@ -79,12 +79,6 @@ export const stageShapeFor = (style: TableStyle): StageShape => (isThreeTableSty
 /** The flat chip set a style draws (BadBeatChip), for the styles that draw their own. */
 export const flatChipLookFor = (style: TableStyle): "badbeat" | "maison" | "chipchair" => (style === "maison" || style === "chipchair" ? style : "badbeat");
 
-/** Names the appearance toggle used before the skins came in; the same list and checks. */
-export const TABLE_STYLE_OPTIONS = TABLE_STYLES;
-export type TableStyleOption = TableStyle;
-export const isTableStyleOption = isTableStyle;
-/** Initial appearance from VITE_TABLE_STYLE; unknown or unset values fall back to modern. */
-export const resolveDefaultTableStyle = tableStyleFromEnv;
 
 /** Official felt watermark for the Blockchain Poker appearance. */
 export const BLOCKCHAIN_POKER_FELT_LOGO = "/appearances/blockchain-poker/official-felt-logo-2000.png";

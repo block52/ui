@@ -1,4 +1,4 @@
-import { TABLE_STYLES, TABLE_STYLE_LABELS, dealsFaceDown, flatChipLookFor, isTableStyle, nextTableStyle, skinAttrFor, stageShapeFor, tableStyleFromEnv, tableStyleFromUrl, usesFlagshipLayout, isThreeTableStyle, BLOCKCHAIN_POKER_CARD_BACK, BLOCKCHAIN_POKER_FELT_LOGO, cardBackStyleForTheme, feltLogoForTheme, isTableStyleOption, resolveDefaultTableStyle } from "./tableStyle";
+import { TABLE_STYLES, TABLE_STYLE_LABELS, dealsFaceDown, flatChipLookFor, isTableStyle, nextTableStyle, skinAttrFor, stageShapeFor, tableStyleFromEnv, tableStyleFromUrl, usesFlagshipLayout, isThreeTableStyle, BLOCKCHAIN_POKER_CARD_BACK, BLOCKCHAIN_POKER_FELT_LOGO, cardBackStyleForTheme, feltLogoForTheme } from "./tableStyle";
 
 describe("tableStyle", () => {
     it("knows every style and names each one", () => {
@@ -100,19 +100,19 @@ describe("dealsFaceDown (Flagship flip option)", () => {
     });
 
     it("accepts known appearance ids and rejects anything else", () => {
-        expect(isTableStyleOption("blockchainpoker")).toBe(true);
-        expect(isTableStyleOption("modern")).toBe(true);
-        expect(isTableStyleOption("unknown")).toBe(false);
-        expect(isTableStyleOption(undefined)).toBe(false);
-        expect(isTableStyleOption("")).toBe(false);
+        expect(isTableStyle("blockchainpoker")).toBe(true);
+        expect(isTableStyle("modern")).toBe(true);
+        expect(isTableStyle("unknown")).toBe(false);
+        expect(isTableStyle(undefined)).toBe(false);
+        expect(isTableStyle("")).toBe(false);
     });
 
     it("reads a valid VITE_TABLE_STYLE and falls back to modern otherwise", () => {
-        expect(resolveDefaultTableStyle("blockchainpoker")).toBe("blockchainpoker");
-        expect(resolveDefaultTableStyle("nouns")).toBe("nouns");
-        expect(resolveDefaultTableStyle("")).toBe("modern");
-        expect(resolveDefaultTableStyle(undefined)).toBe("modern");
-        expect(resolveDefaultTableStyle("neon")).toBe("modern");
+        expect(tableStyleFromEnv("blockchainpoker")).toBe("blockchainpoker");
+        expect(tableStyleFromEnv("nouns")).toBe("nouns");
+        expect(tableStyleFromEnv("")).toBe("modern");
+        expect(tableStyleFromEnv(undefined)).toBe("modern");
+        expect(tableStyleFromEnv("neon")).toBe("modern");
     });
 
     it("selects the Blockchain Poker felt logo by appearance, not the club logo", () => {

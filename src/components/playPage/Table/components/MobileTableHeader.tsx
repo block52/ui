@@ -44,7 +44,6 @@ import { tableUrl } from "@block52/poker-ui-core/utils/tableUrl";
 import BlindsButton from "../../BlindsButton";
 import { playersLabel, type TournamentRunners } from "@block52/poker-ui-core/utils/tournamentResult";
 
-export type TableStyleOption = TableStyle;
 
 
 export interface MobileTableHeaderProps {
