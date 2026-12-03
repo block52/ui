@@ -667,9 +667,3 @@ a.pill:hover { color: #fff; }
 .sideLiveNums { display: flex; gap: 18px; align-items: baseline; }
 .sideLiveNums div { display: flex; align-items: baseline; gap: 6px; }
 .sideLiveNums b { display: inline; font-size: 20px; }
-
-/* Waitlist on a full Circle table (block52-club games.waitlist). */
-.sheetFoot:has(.waitlist) { flex-wrap: wrap; }
-.waitlist { display: flex; flex-direction: column; gap: 6px; flex: 1 1 100%; }
-.waitlist .btn { width: 100%; }
-.waitlistLine { font-size: 12px; color: var(--muted); text-align: center; }

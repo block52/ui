@@ -10,7 +10,6 @@ import { useLanguage } from "../../i18n/useLanguage";
 import { hasContent, hasElements, hasValue } from "../../utils/guards";
 import MiniTable from "./MiniTable";
 import TournamentDetail from "./TournamentDetail";
-import WaitlistButton from "./WaitlistButton";
 import { useLobbyTournamentLive } from "../../hooks/lobby/useLobbyTournamentLive";
 import styles from "./Lobby.module.css";
 
@@ -177,7 +176,6 @@ const TablePreview: React.FC<TablePreviewProps> = ({ game, clubName, isCreator, 
                         </a>
                     ) : (
                         <>
-                            {isCashFormat(game.gameFormat) ? <WaitlistButton gameId={game.gameId} /> : null}
                             <a href={`/table/${game.gameId}`} target="_blank" rel="noopener noreferrer" className={`${styles.btn} ${styles.btnXl} ${styles.btnGhost}`}>
                                 {t("lobby.watch")}
                             </a>
