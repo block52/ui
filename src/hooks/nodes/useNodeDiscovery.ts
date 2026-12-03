@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNetwork, type NetworkEndpoints } from "../../context/NetworkContext";
 import { cacheNodes, clearNodeCache, discoverNodes, getCachedNodes, probeNodes, type DiscoveredNode } from "../../services/nodeDiscovery";
-import { hasElements, hasValue } from "../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 
 export type DiscoveryPhase = "idle" | "discovering" | "probing";
 

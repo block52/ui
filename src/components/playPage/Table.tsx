@@ -46,8 +46,9 @@
 import { useProfileAvatar } from "../../context/profile/ProfileAvatarContext";
 import { buildHandShareUrl } from "../../utils/handReplay";
 import { useEffect, useState, useMemo, useCallback, memo, useRef } from "react";
-import { isTournamentFormat } from "../../utils/gameFormatUtils";
-import { formatPotDisplay, formatChipCount } from "../../utils/potDisplayUtils";
+import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { formatPotDisplay, formatChipCount } from "@block52/poker-ui-core/utils/potDisplayUtils";
+import { useClosingBetPresentation } from "../../hooks/player/useClosingBetPresentation";
 // Position arrays now come from useTableLayout hook
 // // Position arrays now come from useTableLayout hook
 // import { playerPosition, dealerPosition, vacantPlayerPosition } from "../../utils/PositionArray";
@@ -74,15 +75,22 @@ import { HexagonPattern } from "../common/Modal";
 // Use environment variable for club logo with fallback to default
 const clubLogo = import.meta.env.VITE_CLUB_LOGO || defaultLogo;
 
+import { useNavigate } from "react-router-dom";
+import { useTournament } from "../../hooks/tournament/useTournament";
+import { tournamentIdOf } from "@block52/poker-ui-core/utils/tournamentBlinds";
+import { followTarget, type MyTournamentTable } from "@block52/poker-ui-core/utils/tournamentFollow";
+import { parseTournamentGameId, tableUrl } from "@block52/poker-ui-core/utils/tableUrl";
+import { REBALANCE_MOVE_NOTICE_MS, rebalanceNotice } from "@block52/poker-ui-core/utils/rebalanceNotice";
+import { tournamentRunners, tournamentSize } from "@block52/poker-ui-core/utils/tournamentResult";
 import React from "react";
-import { formatUSDCToSimpleDollars } from "../../utils/numberUtils";
+import { formatUSDCToSimpleDollars } from "@block52/poker-ui-core/utils/numberUtils";
 import { toast } from "react-toastify";
 
 import { isValidPlayerAddress } from "../../utils/addressUtils";
 import { CardBackStyle } from "../../utils/cardImages";
 import { TableRadio } from "./TableRadio";
 import { defaultTableStyleFor, getSavedTableStyle, getSiteLook, saveTableStyle } from "../../utils/siteLook";
-import { TABLE_STYLE_LABELS, TableStyle, dealsFaceDown, isThreeTableStyle, nextTableStyle, skinAttrFor, stageShapeFor, tableStyleFromUrl, usesFlagshipLayout } from "../../utils/tableStyle";
+import { TABLE_STYLE_LABELS, TableStyle, dealsFaceDown, isThreeTableStyle, nextTableStyle, skinAttrFor, stageShapeFor, tableStyleFromUrl, usesFlagshipLayout, cardBackStyleForTheme } from "../../utils/tableStyle";
 import { TableStyleProvider } from "../../context/TableStyleContext";
 import "./skins/chipchair.css";
 import "./skins/flagship.css";
@@ -90,9 +98,10 @@ import "./skins/three-table.css";
 import "./skins/badbeat.css";
 import "./skins/maison.css";
 import { cssVars } from "../../utils/cssVars";
-import { ANIMATION_CSS_VARS } from "../../bus/timing";
+import { ANIMATION_CSS_VARS } from "@block52/poker-ui-core/bus/timing";
 
 import "./Table.css"; // Import the Table CSS file
+import "../../theme/blockchain-poker.css";
 
 const DESKTOP_PANEL_COLLAPSED_KEY = "b52.tablePanelCollapsed";
 
@@ -127,8 +136,8 @@ import { useGameResults } from "../../hooks/game/useGameResults"; // Game result
 import { usePlayerLegalActions } from "../../hooks/playerActions/usePlayerLegalActions";
 import { SitOutIntentProvider } from "../../context/SitOutIntentContext";
 import { useGameOptions } from "../../hooks/game/useGameOptions";
-import { isAwaitingTournamentStart } from "../../utils/scheduledSng";
-import { describeReplayStep, latestCompletedHand } from "../../utils/replayTimeline";
+import { hasTournamentFinished, isAwaitingTournamentStart } from "../../utils/scheduledSng";
+import { describeReplayStep, latestCompletedHand } from "@block52/poker-ui-core/utils/replayTimeline";
 import { useReplayTimeline } from "../../hooks/game/useReplayTimeline";
 import { ReplayTransport } from "./ReplayTransport";
 import { getCosmosBalance, getCosmosAddressSync, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
@@ -158,7 +167,7 @@ import { blindsLabel } from "../../utils/blindsLabel";
 import { useGameStateSounds } from "../../hooks/notifications/useGameStateSounds";
 import NoWalletOverlay from "./NoWalletOverlay";
 import SngPayoutPanel from "./SngPayoutPanel";
-import BlindsPanel from "./BlindsPanel";
+import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
 
 // Table Error Page
 import TableErrorPage from "./TableErrorPage";
@@ -189,7 +198,7 @@ import { useDealerPosition } from "../../hooks/game/useDealerPosition";
 import { useTurnNotification } from "../../hooks/notifications/useTurnNotification";
 import ConnectionBanner from "./ConnectionBanner";
 
-import { hasElements, hasValue, isNullish } from "../../utils/guards";
+import { hasElements, hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import { resolveDebugOverlayAction } from "../../utils/debugOverlayKeys";
 
 //* Here's the typical sequence of a poker hand:
@@ -804,7 +813,27 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Card back style configuration - driven by VITE_CARD_BACK_URL env var
     // Options: "default", "block52", "custom", "legacy", or a full URL to a custom SVG
     const radioSlot = <TableRadio stations={radioStationsFor(null)} />;
-    const cardBackStyle: CardBackStyle = import.meta.env.VITE_CARD_BACK_URL || "default";
+    const envCardBack: CardBackStyle = import.meta.env.VITE_CARD_BACK_URL || "default";
+    // Follow my table (ui#980): when the tournament moves this wallet to another
+    // table (balance / table break), go to the new one.
+    const navigate = useNavigate();
+    const { myTable: myTournamentTable, tournament: tournamentRecord } = useTournament(tournamentIdOf(gameState));
+    // A finished tournament: the record says so on a directed table, results[] on a single-table one.
+    const tournamentOver = tournamentRecord?.status === "finished" || hasTournamentFinished(gameState);
+    const seatedAt = useRef<MyTournamentTable | undefined>(undefined);
+    const [pendingMove, setPendingMove] = useState<{ gameId: string; tableNumber: number } | undefined>(undefined);
+    useEffect(() => {
+        const target = followTarget(id, seatedAt.current, myTournamentTable);
+        seatedAt.current = myTournamentTable;
+        if (!target) return;
+        const tableNumber = parseTournamentGameId(target)?.tableNumber;
+        if (tableNumber) setPendingMove({ gameId: target, tableNumber });
+        const timer = window.setTimeout(() => navigate(tableUrl(target)), REBALANCE_MOVE_NOTICE_MS);
+        return () => window.clearTimeout(timer);
+    }, [id, myTournamentTable, navigate]);
+    useEffect(() => {
+        if (pendingMove && id === pendingMove.gameId) setPendingMove(undefined);
+    }, [id, pendingMove]);
 
     // Game Start Countdown
     const { gameStartTime, showCountdown, handleCountdownComplete, handleSkipCountdown } = useGameStartCountdown();
@@ -816,6 +845,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     const [isBalanceLoading, setIsBalanceLoading] = useState<boolean>(true);
     const [, setBalanceError] = useState<Error | null>(null);
     const publicKey = getCosmosAddressSync();
+    const tableRebalanceNotice = rebalanceNotice(tournamentRecord, id, publicKey ?? undefined, pendingMove);
 
     // Update to use the imported hook
     const tableDataValues = useTableData();
@@ -1137,6 +1167,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Optimize window width detection - only check on resize
     const [isMobile, setIsMobile] = useState(window.innerWidth <= 414);
     const [isMobileLandscape, setIsMobileLandscape] = useState(getViewportMode() === "mobile-landscape");
+    // Blockchain Poker uses its own card back; the other looks keep VITE_CARD_BACK_URL.
+    const cardBackStyle: CardBackStyle = cardBackStyleForTheme(tableStyle, envCardBack);
 
     // Update viewport mode on window resize
     useEffect(() => {
@@ -1243,10 +1275,13 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Memoize formatted balance - Cosmos returns microunits (6 decimals)
     const balanceFormatted = useMemo(() => (accountBalance ? formatUSDCToSimpleDollars(accountBalance) : "0.00"), [accountBalance]);
 
+    const closingBets = useClosingBetPresentation();
     const potDisplayValues = useMemo(() => {
         const pots = Array.isArray(gameState?.pots) ? (gameState?.pots as string[]) : [];
-        return formatPotDisplay(pots, gameState?.totalPot, gameFormat, gameState?.round, gameState?.potDetails);
-    }, [gameState?.pots, gameState?.totalPot, gameFormat, gameState?.round, gameState?.potDetails]);
+        const shownPots = closingBets.phase === "off" ? pots : closingBets.pots;
+        const shownTotal = closingBets.phase === "off" ? gameState?.totalPot : closingBets.totalPot;
+        return formatPotDisplay(shownPots, shownTotal, gameFormat, gameState?.round, gameState?.potDetails);
+    }, [gameState?.pots, gameState?.totalPot, gameFormat, gameState?.round, gameState?.potDetails, closingBets]);
 
     const copyToClipboard = useCallback((text: string) => {
         navigator.clipboard.writeText(text);
@@ -1255,8 +1290,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Handler for copying table link
     const handleCopyTableLink = useCallback(async () => {
         try {
-            const tableUrl = `${window.location.origin}/table/${id}`;
-            await navigator.clipboard.writeText(tableUrl);
+            const link = `${window.location.origin}${tableUrl(id ?? "")}`;
+            await navigator.clipboard.writeText(link);
             toast.success("Table link copied to clipboard!", {
                 position: "top-right",
                 autoClose: 2000,
@@ -1399,13 +1434,21 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // instead, so seats/felt only lay out once, at the correct size.
     if (isTableStateLoading || !gameState) {
         return (
-            <div className="table-container">
+            <div className="table-container" data-table-theme={tableStyle}>
                 <div className="flex-grow relative overflow-visible flex items-center justify-center">
                     {/* Background layers — same as the live table for a seamless transition */}
-                    <HexagonPattern patternId="hexagons-table-loading" />
-                    <div className="background-shimmer shimmer-animation" />
-                    <div className="background-animated-static" />
-                    <div className="background-base-static" />
+                    {tableStyle === "blockchainpoker" ? (
+                        <div className="blockchain-poker-background" aria-hidden="true" />
+                    ) : tableStyle === "nouns" ? (
+                        <div className="nouns-background" />
+                    ) : (
+                        <>
+                            <HexagonPattern patternId="hexagons-table-loading" />
+                            <div className="background-shimmer shimmer-animation" />
+                            <div className="background-animated-static" />
+                            <div className="background-base-static" />
+                        </>
+                    )}
                     {/* Centered spinner */}
                     <div className="relative z-20 h-10 w-10 rounded-full border-4 border-white/20 border-t-white animate-spin" />
                 </div>
@@ -1416,7 +1459,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     return (
         <SitOutIntentProvider tableId={id} network={currentNetwork} pendingSitOut={pendingSitOut} legalActions={playerLegalActions}>
         <TableStyleProvider value={tableStyle}>
-        <div className="table-container" data-connection={connection.status} data-skin={skinAttrFor(tableStyle)} data-look={tableStyle} data-three={isThreeTableStyle(tableStyle) ? "true" : undefined} data-deal={dealsFaceDown(tableStyle, flipBoardCards) ? "roll" : undefined} data-orient={isMobilePortrait ? "portrait" : "landscape"}>
+        <div className="table-container" data-connection={connection.status} data-table-theme={tableStyle} data-skin={skinAttrFor(tableStyle)} data-look={tableStyle} data-three={isThreeTableStyle(tableStyle) ? "true" : undefined} data-deal={dealsFaceDown(tableStyle, flipBoardCards) ? "roll" : undefined} data-orient={isMobilePortrait ? "portrait" : "landscape"}>
             {/* Connection freshness (ui#613): shown whenever the live socket is not live */}
             {!isReplayMode && id && (
                 <ConnectionBanner
@@ -1456,6 +1499,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 never sit above modals/overlays (it used to be 999999 and beat everything). */}
             {!isCompactMobile && !usesFlagshipLayout(tableStyle) && (
                 <button
+                    className="table-style-toggle"
                     onClick={cycleTableStyle}
                     style={{
                         position: "fixed",
@@ -1464,9 +1508,13 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         zIndex: 30,
                         padding: "6px 12px",
                         borderRadius: tableStyle === "nouns" ? 0 : 6,
-                        border: tableStyle === "nouns" ? "2px solid #d63c5e" : "2px solid #555",
-                        backgroundColor: tableStyle === "nouns" ? "rgba(26,26,46,0.8)" : "rgba(0,0,0,0.6)",
-                        color: tableStyle === "nouns" ? "#e1d7d5" : "#ccc",
+                        ...(tableStyle === "blockchainpoker"
+                            ? {}
+                            : {
+                                  border: tableStyle === "nouns" ? "2px solid #d63c5e" : "2px solid #555",
+                                  backgroundColor: tableStyle === "nouns" ? "rgba(26,26,46,0.8)" : "rgba(0,0,0,0.6)",
+                                  color: tableStyle === "nouns" ? "#e1d7d5" : "#ccc"
+                              }),
                         fontSize: 12,
                         fontFamily: tableStyle === "nouns" ? "'Silkscreen', monospace" : "monospace",
                         fontWeight: "bold",
@@ -1538,6 +1586,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     gameFormat={gameFormat || null}
                     gameOptions={gameOptions}
                     tableActivePlayers={tableActivePlayers}
+                    runners={tournamentRunners(tournamentRecord)}
                     publicKey={publicKey}
                     formattedAddress={formattedAddress}
                     isBalanceLoading={isBalanceLoading}
@@ -1577,6 +1626,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     gameVariant={gameVariant}
                     gameOptions={gameOptions}
                     tableActivePlayers={tableActivePlayers}
+                    runners={tournamentRunners(tournamentRecord)}
                     publicKey={publicKey}
                     formattedAddress={formattedAddress}
                     isBalanceLoading={isBalanceLoading}
@@ -1599,12 +1649,15 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             {/* Blinds structure panel (ui#794) — self-gates to SNG/tournament;
                 non-modal floating tab + panel in the top-left of the table.
                 Hidden in replay mode (read-only view of a past hand). */}
-            {!isReplayMode && <BlindsPanel />}
+
+            {/* Provably fair tab + verify window (ui#972) — beside the Blinds tab.
+                Hidden in replay mode, like the Blinds panel. */}
+            {!isReplayMode && <ProvablyFairPanel />}
 
             {/*//! BODY — single flex-grow container, measured by geometry engine */}
             <div ref={tableContainerRef} className="flex-grow relative overflow-visible">
                 {/* Background layers */}
-                {tableStyle !== "nouns" && tableStyle !== "chipchair" && !usesFlagshipLayout(tableStyle) && <HexagonPattern patternId="hexagons-table" />}
+                {tableStyle !== "nouns" && tableStyle !== "blockchainpoker" && tableStyle !== "chipchair" && !usesFlagshipLayout(tableStyle) && <HexagonPattern patternId="hexagons-table" />}
                 {/* A 3D table (Bad Beat, Maison 52): the concept's table, under everything that sits on it (ui#36, #38) */}
                 {isThreeTableStyle(tableStyle) && tableLayout.positions.seatAngles ? (
                     <React.Suspense fallback={<div className="flagship-background" />}>
@@ -1623,6 +1676,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     <div className="flagship-background" />
                 ) : tableStyle === "chipchair" ? (
                     <div className="chipchair-background" />
+                ) : tableStyle === "blockchainpoker" ? (
+                    <div className="blockchain-poker-background" aria-hidden="true" />
                 ) : tableStyle === "nouns" ? (
                     <div className="nouns-background" />
                 ) : (
@@ -1656,21 +1711,25 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         {tableStyle !== "classic" && (
                             <div
                                 data-part="rail"
-                                className="absolute z-10 rounded-[290px]"
+                                className="table-rail absolute z-10 rounded-[290px]"
                                 style={{
                                     width: `${stageDims.tableWidth + 60}px`,
                                     height: `${stageDims.tableHeight + 60}px`,
                                     left: "-30px",
                                     top: "-30px",
-                                    border: tableStyle === "nouns" ? "10px solid rgba(26, 26, 46, 0.8)" : "10px solid rgba(100, 75, 40, 0.6)",
-                                    boxShadow:
-                                        tableStyle === "nouns"
-                                            ? "0 12px 48px rgba(0,0,0,0.8), 0 4px 16px rgba(0,0,0,0.5), inset 0 3px 12px rgba(0,0,0,0.5), inset 0 -2px 6px rgba(255,255,255,0.05)"
-                                            : "0 12px 48px rgba(0,0,0,0.8), 0 4px 16px rgba(0,0,0,0.5), inset 0 3px 12px rgba(0,0,0,0.5), inset 0 -2px 6px rgba(255,255,255,0.05)",
-                                    background:
-                                        tableStyle === "nouns"
-                                            ? "linear-gradient(180deg, rgba(26,26,46,0.4) 0%, rgba(26,26,46,0.7) 100%)"
-                                            : "linear-gradient(180deg, rgba(80,55,25,0.25) 0%, rgba(40,25,10,0.45) 100%)"
+                                    ...(tableStyle === "blockchainpoker"
+                                        ? {}
+                                        : {
+                                              border: tableStyle === "nouns" ? "10px solid rgba(26, 26, 46, 0.8)" : "10px solid rgba(100, 75, 40, 0.6)",
+                                              boxShadow:
+                                                  tableStyle === "nouns"
+                                                      ? "0 12px 48px rgba(0,0,0,0.8), 0 4px 16px rgba(0,0,0,0.5), inset 0 3px 12px rgba(0,0,0,0.5), inset 0 -2px 6px rgba(255,255,255,0.05)"
+                                                      : "0 12px 48px rgba(0,0,0,0.8), 0 4px 16px rgba(0,0,0,0.5), inset 0 3px 12px rgba(0,0,0,0.5), inset 0 -2px 6px rgba(255,255,255,0.05)",
+                                              background:
+                                                  tableStyle === "nouns"
+                                                      ? "linear-gradient(180deg, rgba(26,26,46,0.4) 0%, rgba(26,26,46,0.7) 100%)"
+                                                      : "linear-gradient(180deg, rgba(80,55,25,0.25) 0%, rgba(40,25,10,0.45) 100%)"
+                                          })
                                 }}
                             />
                         )}
@@ -1681,12 +1740,16 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                             style={{
                                 width: `${stageDims.tableWidth}px`,
                                 height: `${stageDims.tableHeight}px`,
-                                borderColor:
-                                    tableStyle === "nouns"
-                                        ? "rgba(214, 60, 94, 0.4)"
-                                        : tableStyle === "classic"
-                                          ? "rgba(255, 255, 255, 0.3)"
-                                          : "rgba(255, 255, 255, 0.08)"
+                                ...(tableStyle === "blockchainpoker"
+                                    ? {}
+                                    : {
+                                          borderColor:
+                                              tableStyle === "nouns"
+                                                  ? "rgba(214, 60, 94, 0.4)"
+                                                  : tableStyle === "classic"
+                                                    ? "rgba(255, 255, 255, 0.3)"
+                                                    : "rgba(255, 255, 255, 0.08)"
+                                      })
                             }}
                         >
                             <TableBoard
@@ -1739,6 +1802,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                             isSitAndGoWaitingForPlayers={isSitAndGoWaitingForPlayers}
                             winnerInfo={winnerInfo}
                             cardBackStyle={cardBackStyle}
+                            tournamentOver={tournamentOver}
                             updateBalanceOnPlayerJoin={updateBalanceOnPlayerJoin}
                         />
 
@@ -1859,6 +1923,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 isUserAlreadyPlaying={isUserAlreadyPlaying}
                 tableId={id}
                 onAutoJoinSuccess={() => window.location.reload()}
+                tournamentResults={tournamentRecord?.results}
+                tournamentSize={tournamentSize(tournamentRecord)}
                 isSitAndGoWaitingForPlayers={isSitAndGoWaitingForPlayers}
                 handleLeaveTableClick={handleLeaveTableClick}
                 recentTxHash={recentTxHash}
@@ -1869,6 +1935,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 handleClaimWinnings={handleClaimWinnings}
                 currentPlayerStack={currentPlayerData?.stack || "0"}
                 isInActiveHand={isGameInProgress && currentUserSeat > 0}
+                rebalanceNotice={tableRebalanceNotice}
             />
             )}
 

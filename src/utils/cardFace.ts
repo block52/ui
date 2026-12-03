@@ -1,4 +1,4 @@
-import { isString } from "./guards";
+import { isString } from "@block52/ui-sdk/helpers";
 
 /** What a card face shows when it is drawn as markup (the flagship skin) instead of an image. */
 export interface CardFace {

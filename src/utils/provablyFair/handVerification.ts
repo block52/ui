@@ -21,7 +21,7 @@
  * recomputed once the hand has ended.
  */
 import { bytesToHex } from "@noble/hashes/utils";
-import { hasContent, hasElements, hasValue } from "../guards";
+import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { deckHash, isRealCard, seedHash, shuffleFromSeed } from "./deckShuffle";
 import { buildVrfInput, bytesToHeight, consensusAddressHex, verifyVrf } from "./ecvrf";
 import { BlockRecord, DeckSeedRecord, HandEndRecord, HandStartRecord, hasBytes, hexBytes } from "./handEvidence";

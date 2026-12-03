@@ -1,24 +1,25 @@
-import { isString } from "./guards";
+import { isString } from "@block52/ui-sdk/helpers";
 import type { StageShape } from "../config/stageGeometry";
 
 /**
- * The table's look. "modern", "classic" and "nouns" restyle the felt and rail;
+ * The table's look. "modern", "classic", "nouns" and "blockchainpoker" restyle the felt and rail;
  * "chipchair" (the Chip and a Chair theme), "flagship" (the Block52
  * flagship look), "badbeat" (Bad Beat) and "maison" (Maison 52), the last two
  * 3D tables built on the flagship's layout, are full skins: seats, buttons, panels and the felt, each
  * from one scoped stylesheet in components/playPage/skins/. Every style shows
  * the same components, so the controls and behaviour never differ between them.
  */
-export type TableStyle = "modern" | "classic" | "nouns" | "chipchair" | "flagship" | "badbeat" | "maison";
+export type TableStyle = "modern" | "classic" | "nouns" | "blockchainpoker" | "chipchair" | "flagship" | "badbeat" | "maison";
 
 /** Every style, in the order the style button cycles through them. */
-export const TABLE_STYLES: readonly TableStyle[] = ["modern", "classic", "nouns", "chipchair", "flagship", "badbeat", "maison"];
+export const TABLE_STYLES: readonly TableStyle[] = ["modern", "classic", "nouns", "blockchainpoker", "chipchair", "flagship", "badbeat", "maison"];
 
 /** What the style button and the mobile menu call each style. */
 export const TABLE_STYLE_LABELS: Record<TableStyle, string> = {
     modern: "Traditional",
     classic: "Classic",
     nouns: "Nouns",
+    blockchainpoker: "Blockchain Poker",
     chipchair: "Chip and a Chair",
     flagship: "Block52 Flagship",
     badbeat: "Bad Beat",
@@ -46,16 +47,6 @@ export const tableStyleFromUrl = (search: string, fallback: TableStyle): TableSt
     const asked = new URLSearchParams(search).get("style")?.trim().toLowerCase();
     return isTableStyle(asked) ? asked : fallback;
 };
-
-/** Club themes (block52-club setting profile.theme) that come with their own table skin. */
-const THEME_SKINS: Record<string, TableStyle> = {
-    chipandachair: "chipchair",
-    badbeat: "badbeat",
-    maison: "maison"
-};
-
-/** The table skin a club theme brings, or null when the theme only styles the lobby. */
-export const skinForTheme = (theme: string): TableStyle | null => THEME_SKINS[theme] ?? null;
 
 /**
  * True for the styles laid out like the Block52 Flagship: the clean top bar,
@@ -87,3 +78,29 @@ export const stageShapeFor = (style: TableStyle): StageShape => (isThreeTableSty
 
 /** The flat chip set a style draws (BadBeatChip), for the styles that draw their own. */
 export const flatChipLookFor = (style: TableStyle): "badbeat" | "maison" | "chipchair" => (style === "maison" || style === "chipchair" ? style : "badbeat");
+
+/** Names the appearance toggle used before the skins came in; the same list and checks. */
+export const TABLE_STYLE_OPTIONS = TABLE_STYLES;
+export type TableStyleOption = TableStyle;
+export const isTableStyleOption = isTableStyle;
+/** Initial appearance from VITE_TABLE_STYLE; unknown or unset values fall back to modern. */
+export const resolveDefaultTableStyle = tableStyleFromEnv;
+
+/** Official felt watermark for the Blockchain Poker appearance. */
+export const BLOCKCHAIN_POKER_FELT_LOGO = "/appearances/blockchain-poker/official-felt-logo-2000.png";
+
+/** Charcoal card back with the full-colour official chevron. */
+export const BLOCKCHAIN_POKER_CARD_BACK = "/appearances/blockchain-poker/card-back-charcoal.svg";
+
+/** Felt watermark for the active appearance. Other appearances keep the club logo. */
+export function feltLogoForTheme(theme: TableStyle, clubLogo: string): string {
+    return theme === "blockchainpoker" ? BLOCKCHAIN_POKER_FELT_LOGO : clubLogo;
+}
+
+/**
+ * Card-back style token for the active appearance. Blockchain Poker uses its
+ * own back; every other appearance keeps the existing env / default behaviour.
+ */
+export function cardBackStyleForTheme(theme: TableStyle, envCardBack: string): string {
+    return theme === "blockchainpoker" ? "blockchainpoker" : envCardBack;
+}

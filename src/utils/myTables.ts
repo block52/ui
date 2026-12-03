@@ -1,8 +1,8 @@
 import type { GameWithFormat } from "./convertUtils";
 import { feltLabels } from "./lobbyLayout";
 import { gameTypeOf, shortGameType } from "./lobbyTabs";
-import { truncateHash } from "./formatUtils";
-import { hasContent, hasValue } from "./guards";
+import { truncateHash } from "@block52/poker-ui-core/utils/formatUtils";
+import { hasContent, hasValue } from "@block52/ui-sdk/helpers";
 
 /** A table the player has open, as the floating Tables button lists it. */
 export interface MyTableItem {

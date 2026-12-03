@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FaShieldAlt } from "react-icons/fa";
-import { hasValue } from "../../../utils/guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import { popoverPosition, previousHand } from "../../../utils/provablyFair/presentation";
 import { HandVerificationModal } from "./HandVerificationModal";
 import styles from "./ProvablyFair.module.css";

@@ -9,6 +9,7 @@ export const en = {
     "nav.distribution": "Hand Distribution",
     "nav.nodes": "Nodes",
     "nav.techNotes": "Tech Notes",
+    "nav.tournaments": "Tournaments",
     "nav.admin": "Admin",
     "nav.play": "Play",
     "nav.wallet": "Wallet",

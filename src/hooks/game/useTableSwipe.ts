@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { isSwipeDevice, neighbourTableId, swipeDirection, SWIPE_IGNORE_SELECTOR } from "../../utils/tableSwipe";
-import { isNullish } from "../../utils/guards";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 interface TouchStart {
     x: number;

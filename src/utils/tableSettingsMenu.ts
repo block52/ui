@@ -1,4 +1,4 @@
-import { hasContent } from "./guards";
+import { hasContent } from "@block52/ui-sdk/helpers";
 
 /**
  * The Block52 Flagship's table settings menu (Dzeezbtc/ui#31): one small cog

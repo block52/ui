@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { useLanguage } from "../../i18n/useLanguage";
 import { usePlayerAwards } from "../../hooks/player/usePlayerAwards";
 import { AwardCard } from "../../components/players/AwardCard";
-import { isEmpty } from "../../utils/guards";
+import { isEmpty } from "@block52/ui-sdk/helpers";
 import { MIN_AWARD_DECISIONS, MIN_AWARD_HANDS, MIN_AWARD_MONEY_ACTIONS } from "../../utils/playerAwards";
 import styles from "./PlayersHome.module.css";
 

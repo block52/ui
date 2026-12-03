@@ -1,5 +1,5 @@
 import { TexasHoldemRound } from "@block52/poker-vm-sdk";
-import { isNullish } from "./guards";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 /** The four betting streets, as Bad Beat's street tracker labels them. */
 export const STREET_LABELS = ["Pre", "Flop", "Turn", "River"] as const;

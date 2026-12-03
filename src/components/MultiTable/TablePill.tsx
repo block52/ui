@@ -1,6 +1,6 @@
 import React from "react";
 import { getCardImageUrl } from "../../utils/cardImages";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import type { TableStatus } from "../../context/tableSessions/sessionsModel";
 
 /**

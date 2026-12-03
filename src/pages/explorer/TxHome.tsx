@@ -4,12 +4,12 @@ import { useLanguage } from "../../i18n/useLanguage";
 import { useTxDetail } from "../../hooks/explorer/useTxDetail";
 import { blockLabel, messageFields, txSentence } from "../../utils/explorerDetail";
 import { sumUsdcTransferEvents } from "../../utils/transactionUtils";
-import { formatTimestampRelative } from "../../utils/formatUtils";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { formatTimestampRelative } from "@block52/poker-ui-core/utils/formatUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 
 import { copyToClipboard } from "../../utils/clipboard";
-import { formatMicroAsUsdc } from "../../constants/currency";
-import { hasContent, hasElements, hasValue } from "../../utils/guards";
+import { formatMicroAsUsdc } from "@block52/poker-ui-core/constants/currency";
+import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import styles from "./ExplorerDetail.module.css";
 
 /**

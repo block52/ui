@@ -1,5 +1,5 @@
-import { microToUsdc } from "../constants/currency";
-import type { PlayerSortField } from "../types/players";
+import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
+import type { PlayerSortField } from "@block52/poker-ui-core/types/players";
 import type { TranslationKey } from "../i18n";
 
 /** The Players page's sort chips, in order, with their label keys. */

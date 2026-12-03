@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useReleaseNotes } from "../../hooks/explorer/useReleaseNotes";
 import { searchNotes } from "../../utils/releaseNotes";
-import { hasContent, hasElements, isEmpty } from "../../utils/guards";
+import { hasContent, hasElements, isEmpty } from "@block52/ui-sdk/helpers";
 import { NavGlyph } from "../../components/nav/NavGlyph";
 import TechNoteCard from "./TechNoteCard";
 import styles from "./TechNotesHome.module.css";

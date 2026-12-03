@@ -11,13 +11,13 @@
  * GameStateProvider and read through useLogicalTrack().
  */
 import { NonPlayerActionType, TexasHoldemStateDTO } from "@block52/poker-vm-sdk";
-import type { TrackMeta } from "../../bus/types";
+import type { TrackMeta } from "@block52/poker-ui-core/bus/types";
 
 import type { NetworkEndpoints } from "../../context/NetworkContext";
-import type { PlayerActionResult } from "../../types";
+import type { PlayerActionResult } from "@block52/poker-ui-core/types";
 import { getSigningClient } from "../../utils/cosmos/client";
 import { bankSpentData, withBankSpentData } from "../../utils/bankClockReport";
-import { hasElements } from "../../utils/guards";
+import { hasElements } from "@block52/ui-sdk/helpers";
 
 /**
  * Provenance of a logical-track snapshot (ui#609): the relay's `optimistic`

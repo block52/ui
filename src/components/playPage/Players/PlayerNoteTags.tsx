@@ -1,5 +1,5 @@
 import * as React from "react";
-import { isEmpty } from "../../../utils/guards";
+import { isEmpty } from "@block52/ui-sdk/helpers";
 import { describePlayerNote, summarizeSeatTags, type PlayerNote } from "../../../utils/playerNotes";
 import styles from "./PlayerNotes.module.css";
 

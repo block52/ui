@@ -3,7 +3,7 @@
  * checked, searched, and labelled the way people read them.
  */
 
-import { hasContent, hasElements, isEmpty, isRecord, isString } from "./guards";
+import { hasContent, hasElements, isEmpty, isRecord, isString } from "@block52/ui-sdk/helpers";
 
 export interface ReleaseNote {
     id: string;

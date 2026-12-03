@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
-import { hasElements, hasValue, isEmpty, isNullish } from "../../utils/guards";
+import { hasElements, hasValue, isEmpty, isNullish } from "@block52/ui-sdk/helpers";
 import { areaPath, changePct, changeText, changeTone, donutArcs, hourLabel, labelEvery, peakCell, smoothPath, ticksFor, tipShift } from "../../utils/chartMath";
 
 /**

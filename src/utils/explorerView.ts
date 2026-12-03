@@ -1,4 +1,4 @@
-import { safeLength } from "./guards";
+import { safeLength } from "@block52/ui-sdk/helpers";
 
 /** One block as the explorer home shows it. */
 export interface RecentBlock {

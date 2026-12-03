@@ -4,9 +4,9 @@ import { useStacksInBigBlinds } from "../../context/GameSettingsContext";
 import { usePlayerSeatInfo } from "../../hooks/player/usePlayerSeatInfo";
 import { usePlayerData } from "../../hooks/player/usePlayerData";
 import { useCardsForHandStrength } from "../../hooks/player/useCardsForHandStrength";
-import { isTournamentFormat } from "../../utils/gameFormatUtils";
-import { bigBlindInStackUnits, formatSeatStack } from "../../utils/numberUtils";
-import { hasElements } from "../../utils/guards";
+import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { bigBlindInStackUnits, formatSeatStack } from "@block52/poker-ui-core/utils/numberUtils";
+import { hasElements } from "@block52/ui-sdk/helpers";
 import { FlagshipCard } from "./Card/FlagshipCard";
 
 /**

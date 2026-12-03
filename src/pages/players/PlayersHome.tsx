@@ -5,11 +5,11 @@ import { usePlayersDirectory } from "../../hooks/player/usePlayersDirectory";
 import { Pagination } from "../../components/common";
 import { VipBadge } from "../../components/players/VipBadge";
 import { NavGlyph } from "../../components/nav/NavGlyph";
-import { isEmpty } from "../../utils/guards";
-import { truncateMiddle } from "../../utils/stringUtils";
-import { microToUsdc } from "../../constants/currency";
+import { isEmpty } from "@block52/ui-sdk/helpers";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
+import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
 import { PLAYER_SORTS, orbHue, orbLetters, plainUsd, shortCount, signedUsd } from "../../utils/playersView";
-import type { PlayerSortField } from "../../types/players";
+import type { PlayerSortField } from "@block52/poker-ui-core/types/players";
 import styles from "./PlayersHome.module.css";
 
 const PAGE_SIZE = 24;
@@ -85,7 +85,7 @@ const PlayersHome: React.FC = () => {
             ) : error ? (
                 <div className={styles.empty}>
                     {error}{" "}
-                    <button type="button" className={styles.linkBtn} onClick={refetch}>
+                    <button type="button" className={styles.linkBtn} onClick={() => refetch()}>
                         {t("players.retry")}
                     </button>
                 </div>

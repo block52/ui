@@ -4,10 +4,10 @@
  * hashes worked out from a block's raw transactions.
  */
 
-import { formatMicroAsUsdc } from "../constants/currency";
-import { hasContent, isNumber, isRecord, isString } from "./guards";
+import { formatMicroAsUsdc } from "@block52/poker-ui-core/constants/currency";
+import { hasContent, isNumber, isRecord, isString } from "@block52/ui-sdk/helpers";
 import { formatTransactionLabel } from "./transactionUtils";
-import { truncateMiddle } from "./stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 
 /** A message's bare name from its type URL: "/pokerchain.poker.v1.MsgJoinGame" → "MsgJoinGame". */
 export const msgName = (typeUrl: string): string => typeUrl.split(".").pop() ?? typeUrl;

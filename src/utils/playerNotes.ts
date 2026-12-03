@@ -7,7 +7,7 @@
  * one record per viewer wallet, keyed by the noted player's address. They follow
  * the player across tables because the key is the address, not the seat.
  */
-import { hasContent, hasElements, isNumber, isRecord, isString } from "./guards";
+import { hasContent, hasElements, isNumber, isRecord, isString } from "@block52/ui-sdk/helpers";
 
 export type PlayerNoteTagId =
     | "fish"

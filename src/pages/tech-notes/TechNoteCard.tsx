@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useLanguage } from "../../i18n/useLanguage";
 import { componentVersions, hasDetail, noteCounts, noteDate, type ReleaseNote } from "../../utils/releaseNotes";
-import { hasElements, hasContent } from "../../utils/guards";
+import { hasElements, hasContent } from "@block52/ui-sdk/helpers";
 import type { TranslationKey } from "../../i18n";
 import styles from "./TechNotesHome.module.css";
 

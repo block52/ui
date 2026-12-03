@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { NonPlayerActionType, type LegalActionDTO } from "@block52/poker-vm-sdk";
 import type { NetworkEndpoints } from "../../context/NetworkContext";
-import { parseMicroToBigInt } from "../../constants/currency";
+import { parseMicroToBigInt } from "@block52/poker-ui-core/constants/currency";
 import { autoRebuyAmount, type AutoRebuyMode } from "../../utils/autoRebuy";
-import { hasValue } from "../../utils/guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import { useTableTopUp } from "./useTableTopUp";
 
 export interface UseAutoRebuyArgs {

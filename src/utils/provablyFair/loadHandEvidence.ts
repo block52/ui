@@ -9,7 +9,7 @@
  * the deck is fetched or derived here; verifyHand decides what to compute.
  */
 import type { TexasHoldemStateDTO } from "@block52/poker-vm-sdk";
-import { hasElements, hasValue } from "../guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { snapshotHeights } from "../handReplay";
 import { isRealCard } from "./deckShuffle";
 import {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNetwork } from "../../context/NetworkContext";
 import { getCosmosClient } from "../../utils/cosmos/client";
-import { isRecord } from "../../utils/guards";
+import { isRecord } from "@block52/ui-sdk/helpers";
 import type { CosmosTransaction } from "../../pages/explorer/types";
 
 export interface UseTxDetailReturn {

@@ -5,7 +5,7 @@ import { useLanguage } from "../../i18n/useLanguage";
 import { WithdrawalModal, USDCDepositModal } from "../modals";
 import TransactionPanel from "../TransactionPanel";
 import { balanceParts, SEND_PARAM } from "../../utils/walletView";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import styles from "./WalletSheet.module.css";
 
 interface WalletSheetProps {

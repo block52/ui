@@ -1,4 +1,4 @@
-import { hasElements, isRecord } from "./guards";
+import { hasElements, isRecord } from "@block52/ui-sdk/helpers";
 
 /**
  * A wallet's USDC balance over time, rebuilt from its own transactions on chain: start from today's balance and step

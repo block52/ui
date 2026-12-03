@@ -11,7 +11,7 @@ import { useAutoNewHand } from "./useAutoNewHand";
 import { startNewHand } from "./startNewHand";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import type { SubmitActionRequest, SubmitError } from "../../submit/types";
-import { AUTO_DEAL_DEFER_POLL_MS, MAX_AUTO_DEAL_DEFER_MS } from "../../bus/timing";
+import { AUTO_DEAL_DEFER_POLL_MS, MAX_AUTO_DEAL_DEFER_MS } from "@block52/poker-ui-core/bus/timing";
 
 jest.mock("./startNewHand");
 // The table's logical track (ui#834); `mockLatest` is what it currently holds.

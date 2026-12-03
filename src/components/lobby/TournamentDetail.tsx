@@ -1,8 +1,8 @@
 import React from "react";
 import type { GameWithFormat } from "../../utils/convertUtils";
-import { computeSngEntryBreakdown } from "../../utils/buyInUtils";
+import { computeSngEntryBreakdown } from "@block52/poker-ui-core/utils/buyInUtils";
 import { formatStartsAt } from "../../utils/scheduledSng";
-import { formatChipCount } from "../../utils/potDisplayUtils";
+import { formatChipCount } from "@block52/poker-ui-core/utils/potDisplayUtils";
 import {
     countdownLabel,
     ladderBlinds,
@@ -19,7 +19,7 @@ import {
     type LobbyTournamentLive
 } from "../../utils/tournamentDetail";
 import { useLanguage } from "../../i18n/useLanguage";
-import { hasElements, hasValue } from "../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import styles from "./Lobby.module.css";
 
 interface TournamentDetailProps {

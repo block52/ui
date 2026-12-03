@@ -1,4 +1,4 @@
-import type { PlayerHand } from "../types/players";
+import type { PlayerHand } from "@block52/poker-ui-core/types/players";
 import { playStats, recentTableIds, socialLinks, lobbyPromos } from "./lobbySide";
 
 const hand = (game: string, status: string, won: number): PlayerHand => ({

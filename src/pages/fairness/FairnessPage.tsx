@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useFairnessData } from "../../hooks/explorer/useFairnessData";
 import { cardsCounted, checkVerdict, heatColour, heatGrid, maxOffPercent, overallVerdict, RANKS } from "../../utils/fairnessView";
-import { hasElements, hasValue } from "../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import type { TranslationKey } from "../../i18n";
 import styles from "./FairnessPage.module.css";
 

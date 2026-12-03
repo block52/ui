@@ -1,7 +1,7 @@
 import { ActionDTO, PlayerDTO, TexasHoldemRound } from "@block52/poker-vm-sdk";
-import { seatBetThisRound } from "./chipUtils";
-import { hasElements } from "./guards";
-import { hasFoldedOrMucked } from "./playerStatus";
+import { seatBetThisRound } from "@block52/poker-ui-core/utils/chipUtils";
+import { hasElements } from "@block52/ui-sdk/helpers";
+import { hasFoldedOrMucked } from "@block52/poker-ui-core/utils/playerStatus";
 import { cardFace } from "./cardFace";
 
 /** What the 3D Bad Beat table draws at one table position. */

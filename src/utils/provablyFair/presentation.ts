@@ -3,7 +3,7 @@
  * these to icons and classes.
  */
 import { formatPlayerId } from "../accountUtils";
-import { hasContent, isNullish } from "../guards";
+import { hasContent, isNullish } from "@block52/ui-sdk/helpers";
 import type { CheckStatus, DealtHand, OverallStatus } from "./handVerification";
 
 export type Tone = "good" | "warn" | "bad" | "neutral";

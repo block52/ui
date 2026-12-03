@@ -1,6 +1,6 @@
-import { hasElements } from "./guards";
+import { hasElements } from "@block52/ui-sdk/helpers";
 import type { GameWithFormat } from "./convertUtils";
-import { formatTableGameDisplay, toGameVariant } from "./gameFormatUtils";
+import { formatTableGameDisplay, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { sectionKeyOf, seatedTotal } from "./lobbyLayout";
 
 /** The lobby's three areas. */

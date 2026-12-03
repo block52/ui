@@ -7,11 +7,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { FaCheck, FaChevronLeft, FaChevronRight, FaCopy, FaDownload, FaExclamationTriangle, FaMinus, FaShieldAlt, FaSyncAlt, FaTimes } from "react-icons/fa";
-import { useHandVerification } from "../../../hooks/game/useHandVerification";
+import { useHandProof } from "../../../hooks/game/useHandProof";
 import { copyToClipboard } from "../../../utils/clipboard";
 import { getCardBackUrl, getCardImageUrl } from "../../../utils/cardImages";
 import { downloadTextFile } from "../../../utils/downloadFile";
-import { hasElements, hasValue } from "../../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { buildHandShareUrl } from "../../../utils/handReplay";
 import { buildVerificationRecord, verificationRecordFileName, type CheckStatus } from "../../../utils/provablyFair/handVerification";
 import { CHECK_STATUS_LABEL, CHECK_STATUS_TONE, OVERALL_TONE, dealtHandLabel, type Tone } from "../../../utils/provablyFair/presentation";
@@ -53,7 +53,7 @@ const Card: React.FC<{ card: string; recomputed?: boolean; hidden?: boolean }> =
 export const HandVerificationModal: React.FC<HandVerificationModalProps> = ({ isOpen, onClose, tableId, handNumber, tableName, gameLabel, latestHand }) => {
     const [hand, setHand] = useState(handNumber);
     const [showRecomputed, setShowRecomputed] = useState(false);
-    const { evidence, result, node, isLoading, error, reload } = useHandVerification({ tableId, handNumber: hand, enabled: isOpen });
+    const { evidence, result, node, isLoading, error, reload } = useHandProof({ tableId, handNumber: hand, enabled: isOpen });
 
     useEffect(() => {
         if (isOpen) setHand(handNumber);

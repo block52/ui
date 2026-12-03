@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSngSchedule } from "../../hooks/useSngSchedule";
-import { formatCountdown, formatLocalLabel, getUpcomingSngs } from "../../utils/sngSchedule";
-import { hasElements } from "../../utils/guards";
+import { formatCountdown, formatLocalLabel, getUpcomingSngs } from "@block52/ui-sdk/helpers";
+import { hasElements } from "@block52/ui-sdk/helpers";
 import { useLanguage } from "../../i18n/useLanguage";
 import styles from "./Lobby.module.css";
 

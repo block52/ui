@@ -1,5 +1,5 @@
-import type { PlayerHand } from "../types/players";
-import { hasContent, isEmpty } from "./guards";
+import type { PlayerHand } from "@block52/poker-ui-core/types/players";
+import { hasContent, isEmpty } from "@block52/ui-sdk/helpers";
 import { handsCounts } from "./handsView";
 
 /** The tables you played most recently (newest first, each once), for "Jump back in". */

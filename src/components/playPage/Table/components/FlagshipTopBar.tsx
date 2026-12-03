@@ -4,8 +4,8 @@ import { GameFormat, GameOptionsDTO, GameVariant } from "@block52/poker-vm-sdk";
 import { useTableHeaderSlot } from "../../../../context/TableHeaderSlotContext";
 import { useLanguage } from "../../../../i18n/useLanguage";
 import { displayGameFormat } from "../../../../utils/createGameType";
-import { formatGameFormatDisplay, formatTableGameDisplay } from "../../../../utils/gameFormatUtils";
-import { hasValue } from "../../../../utils/guards";
+import { formatGameFormatDisplay, formatTableGameDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import { flagshipGameTitle } from "../../../../utils/tableSettingsMenu";
 
 interface FlagshipTopBarProps {

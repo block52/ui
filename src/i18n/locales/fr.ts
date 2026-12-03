@@ -6,6 +6,7 @@ const strings: Translations = {
     "nav.distribution": "Distribution des mains",
     "nav.nodes": "Nœuds",
     "nav.techNotes": "Notes techniques",
+    "nav.tournaments": "Tournois",
     "nav.admin": "Administration",
     "nav.play": "Jouer",
     "nav.wallet": "Portefeuille",

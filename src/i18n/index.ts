@@ -1,6 +1,7 @@
 import { en, type TranslationKey, type Translations } from "./en";
 import { DEFAULT_LANGUAGE, isLanguageCode, matchBrowserLanguage, type LanguageCode } from "./languages";
-import { isNullish } from "../utils/guards";
+import { isNullish } from "@block52/ui-sdk/helpers";
+import { setTranslator } from "@block52/poker-ui-core/i18n";
 
 export { LANGUAGES, type LanguageCode } from "./languages";
 export type { TranslationKey } from "./en";
@@ -90,3 +91,6 @@ export function t(key: TranslationKey, values?: Record<string, string | number>)
     if (isNullish(values)) return text;
     return text.replace(/\{(\w+)\}/g, (placeholder, name: string) => (name in values ? String(values[name]) : placeholder));
 }
+
+// The core helpers (seat, pot and status text) speak the player's language too.
+setTranslator((key, values) => t(key, values));

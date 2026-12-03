@@ -11,7 +11,7 @@ import { NetworkInfoPanel } from "../../components/nodes/NetworkInfoPanel";
 import { RunNodePanel } from "../../components/nodes/RunNodePanel";
 import { BecomeValidatorPanel } from "../../components/nodes/BecomeValidatorPanel";
 import { heightLabel, hostOf, isValidatorName, publicNodes, ringLayout, syncState, tipHeight } from "../../utils/nodesView";
-import { hasElements, hasValue } from "../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import type { TranslationKey } from "../../i18n";
 import styles from "./NodesHome.module.css";
 

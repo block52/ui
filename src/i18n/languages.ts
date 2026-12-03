@@ -1,4 +1,4 @@
-import { hasValue } from "../utils/guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 
 /** The languages a player can choose, each named in its own script. */
 export const LANGUAGES = [

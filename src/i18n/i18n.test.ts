@@ -97,7 +97,7 @@ describe("pot names", () => {
     afterAll(() => setLanguage("en"));
 
     it("translates each kind of pot and keeps the side pot's number", async () => {
-        const { potLabelText } = await import("../utils/potTextUtils");
+        const { potLabelText } = await import("@block52/poker-ui-core/utils/potTextUtils");
         expect(potLabelText("Side Pot 2")).toBe("Side Pot 2");
         await setLanguage("de");
         expect(potLabelText("Total Pot")).toBe("Gesamtpot");

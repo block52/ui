@@ -1,5 +1,5 @@
 import React from "react";
-import { HOLE_CARD_ROW_HEIGHT, holeCardLayout, WinnerCardHighlight } from "../../../utils/holeCardLayout";
+import { HOLE_CARD_ROW_HEIGHT, holeCardLayout, WinnerCardHighlight } from "@block52/poker-ui-core/utils/holeCardLayout";
 import { useTableStyle } from "../../../context/TableStyleContext";
 import { usesFlagshipLayout } from "../../../utils/tableStyle";
 import { FlagshipCard } from "../Card/FlagshipCard";

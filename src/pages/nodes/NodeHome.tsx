@@ -8,7 +8,7 @@ import { useChainOverview } from "../../hooks/nodes/useChainOverview";
 import { agoText, findNode } from "../../utils/nodeDetail";
 import { heightLabel, hostOf, isValidatorName, publicNodes, syncState, tipHeight } from "../../utils/nodesView";
 import { copyToClipboard } from "../../utils/clipboard";
-import { hasValue, isRecord } from "../../utils/guards";
+import { hasValue, isRecord } from "@block52/ui-sdk/helpers";
 import type { TranslationKey } from "../../i18n";
 import styles from "./NodeHome.module.css";
 

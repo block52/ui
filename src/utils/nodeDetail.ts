@@ -4,7 +4,7 @@
  */
 
 import type { NetworkEndpoints } from "../context/NetworkContext";
-import { hasContent, hasValue, isNullish, isRecord, isString } from "./guards";
+import { hasContent, hasValue, isNullish, isRecord, isString } from "@block52/ui-sdk/helpers";
 import type { TranslationKey } from "../i18n";
 
 /** The node a /node/:name URL names: a preset, then a discovered node, then one passed in the link (case-insensitive). */

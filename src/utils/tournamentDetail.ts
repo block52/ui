@@ -10,12 +10,12 @@
  */
 
 import { expandBlindLevel, resolveBlindPreset, type BlindStructureDTO, type PayoutPlaceDTO, type TexasHoldemStateDTO } from "@block52/poker-vm-sdk";
-import { computeSngEntryBreakdown } from "./buyInUtils";
+import { computeSngEntryBreakdown } from "@block52/poker-ui-core/utils/buyInUtils";
 import { lobbyPhase } from "./lobbyLayout";
-import { formatChipCount } from "./potDisplayUtils";
-import { formatMicroAsUsdc } from "../constants/currency";
+import { formatChipCount } from "@block52/poker-ui-core/utils/potDisplayUtils";
+import { formatMicroAsUsdc } from "@block52/poker-ui-core/constants/currency";
 import { cashBlind } from "./blindsLabel";
-import { hasElements, hasValue, isNullish } from "./guards";
+import { hasElements, hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import type { GameWithFormat } from "./convertUtils";
 import type { TranslationKey } from "../i18n";
 import { hasTournamentStarted, lateRegistrationEndsAt, lateRegistrationPhase, type LateRegistrationPhase } from "./scheduledSng";

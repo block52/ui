@@ -1,6 +1,6 @@
 import React from "react";
 import type { GameWithFormat } from "../../utils/convertUtils";
-import { isTournamentFormat, formatTableGameDisplay, toGameVariant, formatGameFormatDisplay } from "../../utils/gameFormatUtils";
+import { isTournamentFormat, formatTableGameDisplay, toGameVariant, formatGameFormatDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { displayGameFormat } from "../../utils/createGameType";
 import { feltLabels, isInPlay, lobbyScheduleLabel } from "../../utils/lobbyLayout";
 import { useLanguage } from "../../i18n/useLanguage";

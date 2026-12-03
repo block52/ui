@@ -37,7 +37,7 @@ import {
     type GameTypeChip,
     type LobbyTab
 } from "../../utils/lobbyTabs";
-import { hasContent, hasElements, hasValue, isEmpty, safeLength } from "../../utils/guards";
+import { hasContent, hasElements, hasValue, isEmpty, safeLength } from "@block52/ui-sdk/helpers";
 import { useLanguage } from "../../i18n/useLanguage";
 import type { TranslationKey } from "../../i18n";
 import DeleteTableModal from "../modals/DeleteTableModal";

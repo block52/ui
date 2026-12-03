@@ -1,5 +1,5 @@
-import { hasContent } from "./guards";
-import { truncateMiddle } from "./stringUtils";
+import { hasContent } from "@block52/ui-sdk/helpers";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 
 /**
  * The name on a seat's plate where a skin shows one (Maison 52): the chain only

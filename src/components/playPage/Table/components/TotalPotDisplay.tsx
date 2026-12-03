@@ -1,5 +1,5 @@
 import React from "react";
-import { formatPotLabel, potLabelParts } from "../../../../utils/potTextUtils";
+import { formatPotLabel, potLabelParts } from "@block52/poker-ui-core/utils/potTextUtils";
 import { useTableStyle } from "../../../../context/TableStyleContext";
 import { usesFlagshipLayout } from "../../../../utils/tableStyle";
 import { PotPill } from "./PotPill";

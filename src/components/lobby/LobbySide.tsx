@@ -4,7 +4,7 @@ import { useLanguage } from "../../i18n/useLanguage";
 import { useCosmosWallet } from "../../hooks/wallet/useCosmosWallet";
 import { useNetwork } from "../../context/NetworkContext";
 import { useMyHandHistory } from "../../hooks/player/useMyHandHistory";
-import { hasContent, hasElements, hasValue } from "../../utils/guards";
+import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { feltLabels, seatedTotal } from "../../utils/lobbyLayout";
 import { gameTypeOf } from "../../utils/lobbyTabs";
 import { lobbyPromos, playStats, recentTableIds, type PromoKind } from "../../utils/lobbySide";

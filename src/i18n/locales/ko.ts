@@ -6,6 +6,7 @@ const strings: Translations = {
     "nav.distribution": "핸드 분포",
     "nav.nodes": "노드",
     "nav.techNotes": "기술 노트",
+    "nav.tournaments": "토너먼트",
     "nav.admin": "관리자",
     "nav.play": "플레이",
     "nav.wallet": "지갑",

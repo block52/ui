@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FaMusic, FaStop } from "react-icons/fa";
 import { useLanguage } from "../../i18n/useLanguage";
-import { hasValue, isNumber, isString } from "../../utils/guards";
+import { hasValue, isNumber, isString } from "@block52/ui-sdk/helpers";
 import { popoverPosition } from "../../utils/provablyFair/presentation";
 import styles from "./ProvablyFair/ProvablyFair.module.css";
 import { useTableStyle } from "../../context/TableStyleContext";

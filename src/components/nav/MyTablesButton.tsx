@@ -4,7 +4,7 @@ import { loadPersisted } from "../../context/tableSessions/TableSessionsContext"
 import type { OpenTable } from "../../context/tableSessions/sessionsModel";
 import { useFindGames } from "../../hooks/game/useFindGames";
 import { useLanguage } from "../../i18n/useLanguage";
-import { hasValue, isEmpty } from "../../utils/guards";
+import { hasValue, isEmpty } from "@block52/ui-sdk/helpers";
 import { myTableItems } from "../../utils/myTables";
 import styles from "./MyTablesButton.module.css";
 

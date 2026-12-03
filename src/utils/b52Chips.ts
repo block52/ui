@@ -1,4 +1,4 @@
-import { hasElements } from "./guards";
+import { hasElements } from "@block52/ui-sdk/helpers";
 
 /**
  * The Block52 chip set (the flagship skin's chips): the standard casino

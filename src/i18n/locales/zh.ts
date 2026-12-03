@@ -6,6 +6,7 @@ const strings: Translations = {
     "nav.distribution": "手牌分布",
     "nav.nodes": "节点",
     "nav.techNotes": "技术说明",
+    "nav.tournaments": "锦标赛",
     "nav.admin": "管理",
     "nav.play": "游戏",
     "nav.wallet": "钱包",

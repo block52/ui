@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from "react";
 import { useFindGames } from "../../hooks/game/useFindGames";
-import { formatGameFormatDisplay } from "../../utils/gameFormatUtils";
-import { hasElements } from "../../utils/guards";
+import { formatGameFormatDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { hasElements } from "@block52/ui-sdk/helpers";
 
 /**
  * In-place table picker for the multi-tabling workspace (block52/ui#55, PR 2).

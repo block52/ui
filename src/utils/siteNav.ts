@@ -1,4 +1,4 @@
-import { hasContent } from "./guards";
+import { hasContent } from "@block52/ui-sdk/helpers";
 import type { TranslationKey } from "../i18n";
 
 /** Which icon a navigation item draws (the SVG paths live in the nav component). */

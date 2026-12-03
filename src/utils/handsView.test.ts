@@ -1,4 +1,4 @@
-import type { PlayerHand } from "../types/players";
+import type { PlayerHand } from "@block52/poker-ui-core/types/players";
 import { biggestWin, filterHands, handsCounts, replayUrlFor, winShare } from "./handsView";
 
 const hand = (n: number, status: string, won: number): PlayerHand => ({

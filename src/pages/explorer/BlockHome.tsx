@@ -2,12 +2,12 @@ import React, { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useBlockDetail } from "../../hooks/explorer/useBlockDetail";
-import { formatProposerAddress, formatTimestampRelative } from "../../utils/formatUtils";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { formatProposerAddress, formatTimestampRelative } from "@block52/poker-ui-core/utils/formatUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 
 import { copyToClipboard } from "../../utils/clipboard";
 import { blockLabel } from "../../utils/explorerDetail";
-import { hasContent, hasElements, isEmpty } from "../../utils/guards";
+import { hasContent, hasElements, isEmpty } from "@block52/ui-sdk/helpers";
 import styles from "./ExplorerDetail.module.css";
 
 /**

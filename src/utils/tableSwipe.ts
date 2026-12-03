@@ -5,7 +5,7 @@
  * a sideways swipe, and which table sits on that side of the active one in the
  * pill order (wrapping round). The hook (hooks/game/useTableSwipe) wires them to touch events.
  */
-import { isNullish } from "./guards";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 /** Shortest sideways travel, in CSS pixels, that counts as a swipe. */
 export const SWIPE_MIN_DISTANCE_PX = 60;

@@ -10,13 +10,13 @@
  */
 import { GameFormat } from "@block52/poker-vm-sdk";
 import type { GameWithFormat } from "./convertUtils";
-import { isTournamentFormat, formatTableGameDisplay, toGameVariant } from "./gameFormatUtils";
+import { isTournamentFormat, formatTableGameDisplay, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { formatLateRegistration, formatStartsAt, isScheduledSng, scheduledSngPhase, type ScheduledSngPhase } from "./scheduledSng";
-import { hasValue } from "./guards";
-import { formatMicroAsUsdc, microToUsdc } from "../constants/currency";
-import { computeSngEntryBreakdown } from "./buyInUtils";
+import { hasValue } from "@block52/ui-sdk/helpers";
+import { formatMicroAsUsdc, microToUsdc } from "@block52/poker-ui-core/constants/currency";
+import { computeSngEntryBreakdown } from "@block52/poker-ui-core/utils/buyInUtils";
 import { cashBlind } from "./blindsLabel";
-import { hasContent, hasElements, isBoolean, isNumber, isRecord, isString } from "./guards";
+import { hasContent, hasElements, isBoolean, isNumber, isRecord, isString } from "@block52/ui-sdk/helpers";
 
 /** A lobby section: one per cash game (by name), plus Sit & Go and Tournaments. */
 export interface LobbySection {

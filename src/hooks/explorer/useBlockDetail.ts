@@ -3,7 +3,7 @@ import { useNetwork } from "../../context/NetworkContext";
 import { getCosmosClient } from "../../utils/cosmos/client";
 import { base64ToHex, txHashFromBase64 } from "../../utils/explorerDetail";
 import { extractMessageTypeFromHex } from "../../utils/transactionUtils";
-import { isRecord, isString } from "../../utils/guards";
+import { isRecord, isString } from "@block52/ui-sdk/helpers";
 
 export interface BlockTx {
     hash: string;

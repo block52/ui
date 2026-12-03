@@ -4,7 +4,7 @@ import { type BetSide, dealerSideFor } from "../../../../config/stageGeometry";
 import Chip from "../../common/Chip";
 import DealerButtonDisplay from "./DealerButtonDisplay";
 import ChipFlight from "./ChipFlight";
-import { hasValue } from "../../../../utils/guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import { useGameEvents } from "../../../../hooks/game/useGameEvents";
 import { antesFor, chipChange, slideStart, ANTE_PAUSE_MS } from "../../../../utils/chipMotion";
 import { prefersReducedMotion } from "../../../../utils/motion";
@@ -40,11 +40,17 @@ interface PlayerChipDisplayProps {
  * position haven't changed.
  */
 const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIndex, left, bottom, top, side, isDealer = false, isTournament }) => {
-    const { chipAmount } = usePlayerChipData(seatIndex);
+    const { chipAmount, collecting } = usePlayerChipData(seatIndex);
     const hasBet = !!chipAmount && chipAmount !== "0";
     const playerActed = useGameEvents("playerActed");
 
     const previousAmount = React.useRef(chipAmount);
+    // The closing bets were just collected into the pot (useClosingBetPresentation): they already
+    // moved there, so clearing them is not swept a second time.
+    const collected = React.useRef(false);
+    React.useEffect(() => {
+        if (collecting) collected.current = true;
+    }, [collecting]);
     const [slideCount, setSlideCount] = React.useState(0);
     const [flights, setFlights] = React.useState<Flight[]>([]);
     const addFlight = React.useCallback((amount: string, delayMs: number) => setFlights(list => [...list, { id: nextFlightId++, amount, delayMs }]), []);
@@ -54,10 +60,12 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     React.useEffect(() => {
         const before = previousAmount.current;
         previousAmount.current = chipAmount;
+        const wasCollected = collected.current;
+        collected.current = false;
         if (prefersReducedMotion()) return;
         const change = chipChange(before, chipAmount);
         if (change === "slideIn") setSlideCount(n => n + 1);
-        if (change === "sweep") addFlight(before, 0);
+        if (change === "sweep" && !wasCollected) addFlight(before, 0);
     }, [chipAmount, addFlight]);
 
     // Antes never sit as a bet: show each one at the bet spot, then into the pot.
@@ -66,6 +74,7 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
         for (const amount of antesFor(seatIndex, playerActed.map(e => e.action))) addFlight(amount, ANTE_PAUSE_MS);
     }, [playerActed, seatIndex, addFlight]);
     const centered = hasValue(top);
+    const collectDir = side === "top" ? "down" : side === "bottom" ? "up" : side === "left" ? "right" : "left";
     const style = React.useMemo(
         () => ({
             left,
@@ -84,12 +93,14 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     if (!hasBet && !isDealer) return flying.length ? <>{flying}</> : null;
     return (
         <>
-            <div className="chip-position" style={style}>
+            <div className="chip-position" data-collecting={collecting ? "true" : "false"} style={style}>
                 {/* With no bet, an empty box keeps the bet's footprint so the button sits where it would beside chips. */}
                 {hasBet ? (
-                    <span key={slideCount} className={slideCount > 0 ? "chip-slide-in" : undefined} style={slideStyle}>
-                        <Chip amount={chipAmount} isTournament={isTournament} />
-                    </span>
+                    <div className={collecting ? "chip-collecting" : undefined} data-collect-dir={collectDir}>
+                        <span key={slideCount} className={slideCount > 0 ? "chip-slide-in" : undefined} style={slideStyle}>
+                            <Chip amount={chipAmount} isTournament={isTournament} />
+                        </span>
+                    </div>
                 ) : (
                     <span className="bet-group-empty" />
                 )}

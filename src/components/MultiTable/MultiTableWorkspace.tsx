@@ -12,7 +12,7 @@ import { TableSessionsProvider, useTableSessions } from "../../context/tableSess
 import { dockedTables, floatingTables, type OpenTable } from "../../context/tableSessions/sessionsModel";
 import { TableHeaderSlotProvider } from "../../context/TableHeaderSlotContext";
 import { TableIdProvider } from "../../context/TableIdContext";
-import { isEmpty, isNullish } from "../../utils/guards";
+import { isEmpty, isNullish } from "@block52/ui-sdk/helpers";
 import { useTableSwipe } from "../../hooks/game/useTableSwipe";
 
 /**

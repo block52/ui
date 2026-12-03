@@ -4,7 +4,7 @@ import "./MultiTable.css";
 import { TablePill } from "./TablePill";
 import { TableBubble } from "./TableBubble";
 import { MAX_OPEN_TABLES, OpenTable, TableStatus } from "../../context/tableSessions/sessionsModel";
-import { isEmpty } from "../../utils/guards";
+import { isEmpty } from "@block52/ui-sdk/helpers";
 
 /**
  * The multi-tabling pill bar (block52/ui#55). A horizontal strip of table pills with

@@ -6,6 +6,7 @@ const strings: Translations = {
     "nav.distribution": "Phân bố bài",
     "nav.nodes": "Nút mạng",
     "nav.techNotes": "Ghi chú kỹ thuật",
+    "nav.tournaments": "Giải đấu",
     "nav.admin": "Quản trị",
     "nav.play": "Chơi",
     "nav.wallet": "Ví",

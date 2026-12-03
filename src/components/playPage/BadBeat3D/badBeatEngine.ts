@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { chipStack, type BadBeatScene, type Vec3 } from "../../../utils/badBeatScene";
 import type { BadBeatTableState } from "../../../utils/badBeatTableState";
 import { cardFace } from "../../../utils/cardFace";
-import { isNullish } from "../../../utils/guards";
+import { isNullish } from "@block52/ui-sdk/helpers";
 import { canvasTexture, type TableFrame, type ThreeTableLook } from "./look";
 
 /**

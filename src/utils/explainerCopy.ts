@@ -1,5 +1,5 @@
 import { EXPLAINER_TEXT, type ExplainerText } from "../pages/explainers/explainerText";
-import { hasValue } from "./guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 
 /**
  * The explainer pages' words in a player's language. Languages not written yet

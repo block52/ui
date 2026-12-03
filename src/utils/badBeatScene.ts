@@ -11,7 +11,7 @@
  * the frame is the table div (its width × height); things may project outside it.
  */
 
-import { isEmpty } from "./guards";
+import { isEmpty } from "@block52/ui-sdk/helpers";
 
 export type Vec3 = [number, number, number];
 

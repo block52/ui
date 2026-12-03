@@ -1,5 +1,5 @@
 import { PlayerStatus } from "@block52/poker-vm-sdk";
-import type { PlayerHand } from "../types/players";
+import type { PlayerHand } from "@block52/poker-ui-core/types/players";
 import type { TranslationKey } from "../i18n";
 
 /** The Hands page's filter chips. */

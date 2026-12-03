@@ -24,29 +24,31 @@ import { useTableId } from "../../../context/TableIdContext";
 import { useVacantSeatData } from "../../../hooks/game/useVacantSeatData";
 import { useGameStateContext } from "../../../context/GameStateContext";
 import { useLogicalTrack } from "../../../context/gameState/LogicalTrackContext";
-import type { VacantPlayerProps } from "../../../types/index";
+import type { VacantPlayerProps } from "@block52/poker-ui-core/types/index";
+import PokerProfile from "../../../assets/PokerProfile.svg";
 import { useDealerPosition } from "../../../hooks/game/useDealerPosition";
 import { joinTable } from "../../../hooks/playerActions/joinTable";
 import { useGameOptions } from "../../../hooks/game/useGameOptions";
-import { formatDollars, formatUSDCToSimpleDollars, parseDollars } from "../../../utils/numberUtils";
+import { formatDollars, formatUSDCToSimpleDollars, parseDollars } from "@block52/poker-ui-core/utils/numberUtils";
 import { useCosmosWallet } from "../../../hooks";
-import { microToUsdc } from "../../../constants/currency";
-import { hasElements, isNullish } from "../../../utils/guards";
-import { seatsAreDrawn } from "../../../utils/seatDraw";
-import { joinSeatButtonLabel, seatDrawNote, vacantSeatMarker } from "../../../utils/vacantSeatText";
+import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
+import { hasElements, isNullish } from "@block52/ui-sdk/helpers";
+import { seatsAreDrawn } from "@block52/poker-ui-core/utils/seatDraw";
+import { joinSeatButtonLabel, seatDrawNote, vacantSeatMarker } from "@block52/poker-ui-core/utils/vacantSeatText";
 import { viteEnv } from "../../../utils/viteEnv";
 import { useNetwork } from "../../../context/NetworkContext";
 import styles from "./VacantPlayer.module.css";
 import { USDCDepositModal } from "../../modals";
 import { useLanguage } from "../../../i18n/useLanguage";
+import { isRegistrationClosed } from "../../../utils/scheduledSng";
 
 const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo(
-    ({ left, top, index, onJoin, uiPosition }) => {
+    ({ left, top, index, onJoin, uiPosition, tournamentOver = false }) => {
         const { t, language } = useLanguage();
         const { isUserAlreadyPlaying, canJoinSeat: checkCanJoinSeat } = useVacantSeatData();
         const tableId = useTableId();
         const { gameOptions } = useGameOptions();
-        const { gameFormat } = useGameStateContext();
+        const { gameFormat, gameState } = useGameStateContext();
         const logicalTrack = useLogicalTrack();
         // A Sit & Go seat is drawn at random on join, not the one clicked (ui#969).
         const seatDrawn = useMemo(() => seatsAreDrawn(gameFormat), [gameFormat]);
@@ -230,6 +232,9 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
             [left, top]
         );
 
+        // Registration is over: nobody can take this seat, so there is nothing to show on it.
+        const registrationClosed = useMemo(() => isRegistrationClosed(gameState, gameFormat, Date.now()), [gameState, gameFormat]);
+
         // The seat's marker: + (cash) or EMPTY (drawn seats), and whether it can be taken.
         const marker = useMemo(
             () => vacantSeatMarker(index, isUserAlreadyPlaying, canJoinThisSeat, seatDrawn),
@@ -254,16 +259,20 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                             </div>
                         </div>
                     )}
-                    <button
-                        type="button"
-                        className={`${marker.kind === "empty" ? styles.emptySeat : styles.openSeat} ${marker.joinable ? styles.joinable : ""}`}
-                        aria-label={marker.label}
-                        title={marker.label}
-                        disabled={!marker.joinable}
-                        onClick={handleSeatClick}
-                    >
-                        {marker.kind === "empty" ? t("felt.empty") : marker.joinable && <span className={styles.plus} aria-hidden="true" />}
-                    </button>
+                    {/* Once registration is over (a running tournament) or the tournament is over, nobody
+                        can take the seat, so it shows nothing. */}
+                    {!tournamentOver && !registrationClosed && (
+                        <button
+                            type="button"
+                            className={`${marker.kind === "empty" ? styles.emptySeat : styles.openSeat} ${marker.joinable ? styles.joinable : ""}`}
+                            aria-label={marker.label}
+                            title={marker.label}
+                            disabled={!marker.joinable}
+                            onClick={handleSeatClick}
+                        >
+                            {marker.kind === "empty" ? t("felt.empty") : marker.joinable && <span className={styles.plus} aria-hidden="true" />}
+                        </button>
+                    )}
 
                     {/* Dealer Button - TODO: Implement framer motion animation in future iteration */}
                     {/* Dealer Button — rendered at table level using geometry positions */}
@@ -455,7 +464,12 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
     },
     (prevProps, nextProps) => {
         // Custom comparison function for memo
-        return prevProps.left === nextProps.left && prevProps.top === nextProps.top && prevProps.index === nextProps.index;
+        return (
+            prevProps.left === nextProps.left &&
+            prevProps.top === nextProps.top &&
+            prevProps.index === nextProps.index &&
+            prevProps.tournamentOver === nextProps.tournamentOver
+        );
     }
 );
 

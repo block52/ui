@@ -1,4 +1,4 @@
-import { hasElements } from "./guards";
+import { hasElements } from "@block52/ui-sdk/helpers";
 
 export type RadioStation = { name: string; url: string };
 

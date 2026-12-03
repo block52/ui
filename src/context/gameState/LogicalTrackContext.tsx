@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { LogicalTrack } from "../../hooks/playerActions/transportAction";
-import { isNullish } from "../../utils/guards";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 /**
  * The table's LOGICAL track (ui#834): the freshest ingested snapshot, which

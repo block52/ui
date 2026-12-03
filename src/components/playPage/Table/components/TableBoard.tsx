@@ -11,7 +11,7 @@
 import React, { useMemo } from "react";
 import { TableStyle, dealsFaceDown, usesFlagshipLayout } from "../../../../utils/tableStyle";
 import { getCardImageUrl, getCardBackUrl, CardBackStyle } from "../../../../utils/cardImages";
-import { PotDisplayValues } from "../../../../utils/potDisplayUtils";
+import { PotDisplayValues } from "@block52/poker-ui-core/utils/potDisplayUtils";
 import { useCardAnimations } from "../../../../hooks/animations/useCardAnimations";
 import { useGameSettings } from "../../../../context/GameSettingsContext";
 import OppositePlayerCards from "../../Card/OppositePlayerCards";
@@ -21,6 +21,8 @@ import { NounsGlasses } from "./NounsGlasses";
 import { FlagshipCard } from "../../Card/FlagshipCard";
 import flagshipMark from "../../../../assets/flagship/mark.svg";
 import flagshipWordmark from "../../../../assets/flagship/wordmark.png";
+
+import { feltLogoForTheme } from "../../../../utils/tableStyle";
 
 
 export interface TableBoardProps {
@@ -79,8 +81,8 @@ export const TableBoard: React.FC<TableBoardProps> = ({
         return Array.from({ length: 5 }).map((_, idx) => {
             const card = communityCards[idx];
             // A card shows only once its slot has been revealed by the staggered
-            // deal (see useCardAnimations); until then the slot is an empty
-            // placeholder, so the flop's cards drop in one after the other.
+            // deal (see useCardAnimations); until then the slot is empty (and
+            // invisible), so the flop's cards drop in one after the other.
             const isDealt = idx < contiguousCount && card && card !== "??" && card !== "XX";
             const isVisible = isDealt && revealedSlots[idx] === true;
             const isWinCard = isVisible && hasWinningCards && (winnerCards!.has(card));
@@ -110,14 +112,9 @@ export const TableBoard: React.FC<TableBoardProps> = ({
                     </div>
                 );
             } else {
-                return (
-                    <div
-                        key={idx}
-                        data-part="board-slot"
-                        className="w-[85px] h-[127px] aspect-square border-[0.5px] border-dashed border-white rounded-[5px] "
-                        style={{ borderColor: "rgba(255,255,255,0.35)" }}
-                    />
-                );
+                // An empty slot draws nothing on the plain looks (the skins draw their own slot), but keeps
+                // its width so the row does not shift as each card is dealt into place.
+                return <div key={idx} data-part="board-slot" className="w-[85px] h-[127px] aspect-square" aria-hidden="true" data-testid="board-slot-empty" />;
             }
         });
     }, [communityCards, cardBackStyle, winnerCards, revealedSlots, tableTheme]);
@@ -146,7 +143,7 @@ export const TableBoard: React.FC<TableBoardProps> = ({
                 </div>
             ) : (
                 <div className={`table-logo ${tableTheme === "nouns" ? "table-logo-nouns" : ""}`}>
-                    {tableTheme === "nouns" ? <NounsGlasses width={300} className="nouns-glasses-logo" /> : <img src={clubLogo} alt="Club Logo" />}
+                    {tableTheme === "nouns" ? <NounsGlasses width={300} className="nouns-glasses-logo" /> : <img src={feltLogoForTheme(tableTheme, clubLogo)} alt="Club Logo" />}
                 </div>
             )}
 

@@ -12,7 +12,7 @@
  * With the setting off, busted players stay on the table, dimmed.
  */
 import { PlayerStatus, TexasHoldemRound } from "@block52/poker-vm-sdk";
-import { isTournamentFormat } from "./gameFormatUtils";
+import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
 
 /** Players at the table who haven't busted. */
 export const playersLeft = (statuses: readonly (PlayerStatus | undefined)[]): number => statuses.filter(status => status !== PlayerStatus.BUSTED).length;

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { usePlayerNote } from "../../../hooks/player/usePlayerNotes";
-import { truncateMiddle } from "../../../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import {
     MAX_PLAYER_NOTE_LENGTH,
     PLAYER_NOTE_TAGS,

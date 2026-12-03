@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "../../i18n/useLanguage";
 import { viteEnv } from "../../utils/viteEnv";
 import { socialLinks, type SocialKind } from "../../utils/lobbySide";
-import { hasValue } from "../../utils/guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import styles from "./Lobby.module.css";
 
 const SOCIAL_NAMES: Record<SocialKind, string> = { x: "X", telegram: "Telegram", discord: "Discord", youtube: "YouTube", instagram: "Instagram" };

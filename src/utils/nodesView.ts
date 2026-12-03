@@ -4,7 +4,7 @@
  */
 
 import type { NetworkEndpoints } from "../context/NetworkContext";
-import { hasContent, hasElements, hasValue, isEmpty, isNullish } from "./guards";
+import { hasContent, hasElements, hasValue, isEmpty, isNullish } from "@block52/ui-sdk/helpers";
 
 /** Presets that are not real public nodes (local chain, local stub). */
 const LOCAL_PRESETS: ReadonlySet<string> = new Set(["Localhost", "Stub"]);

@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { createWalletFromMnemonic, generateWallet } from "@block52/poker-vm-sdk";
 import { getCosmosAddress, getCosmosMnemonic, isValidSeedPhrase, setCosmosAddress, setCosmosMnemonic } from "../../utils/cosmos";
 import { WELCOME_PENDING_KEY, WELCOME_SEEN_KEY } from "../../utils/welcomeSetup";
-import { hasContent } from "../../utils/guards";
+import { hasContent } from "@block52/ui-sdk/helpers";
 
 export interface NewWallet {
     mnemonic: string;

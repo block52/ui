@@ -1,6 +1,6 @@
 /**
  * Reading a hand's fairness evidence out of chain responses (ui#972). Pure
- * parsers only: the hook (useHandVerification) does the fetching.
+ * parsers only: the hook (useHandProof) does the fetching.
  *
  * Where each piece lives on chain today:
  *   - Hand N ≥ 2 starts with a `new-hand` MsgPerformAction. Its `hand_started`
@@ -14,7 +14,7 @@
  *   - `hand_completed` carries the final board and every hole card shown.
  */
 import { hexToBytes } from "@noble/hashes/utils";
-import { hasContent, hasElements, hasValue, isRecord, isString } from "../guards";
+import { hasContent, hasElements, hasValue, isRecord, isString } from "@block52/ui-sdk/helpers";
 
 /** A REST `/cosmos/tx/v1beta1/txs` (or `/txs/{hash}`) reply, as far as we read it. */
 export interface TxSearchReply {

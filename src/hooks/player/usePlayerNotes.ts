@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { getCosmosAddress } from "../../utils/cosmos/storage";
-import { hasContent, hasValue, isNullish } from "../../utils/guards";
+import { hasContent, hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import {
     GUEST_NOTES_OWNER,
     PLAYER_NOTES_STORAGE_PREFIX,

@@ -1,4 +1,4 @@
-import { CHIP_DENOMINATION_CONFIG } from "../config/chipSets";
+import { CHIP_DENOMINATION_CONFIG } from "@block52/poker-ui-core/config/chipSets";
 import { B52_CHIP_COLORS, b52ChipColor, b52ChipLabel } from "./b52Chips";
 
 describe("Block52 chips", () => {

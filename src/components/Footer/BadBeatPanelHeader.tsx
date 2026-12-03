@@ -1,7 +1,7 @@
 import React from "react";
 import { potOddsPercent } from "../../utils/potOdds";
 import { turnStatus } from "../../utils/turnStatus";
-import { hasValue } from "../../utils/guards";
+import { hasValue } from "@block52/ui-sdk/helpers";
 
 interface BadBeatPanelHeaderProps {
     /** The amount to call (display units), 0 when you can check. */

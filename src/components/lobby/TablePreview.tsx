@@ -1,13 +1,13 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { GameWithFormat } from "../../utils/convertUtils";
-import { isCashFormat, isTournamentFormat, formatTableGameDisplay, toGameVariant, formatGameFormatDisplay } from "../../utils/gameFormatUtils";
+import { isCashFormat, isTournamentFormat, formatTableGameDisplay, toGameVariant, formatGameFormatDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { displayGameFormat } from "../../utils/createGameType";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import { copyToClipboard } from "../../utils/clipboard";
 import { lobbyBuyInLabel, lobbyPhase, lobbyScheduleLabel, lobbyStakesLabel, openSeats, tableSizeLabel } from "../../utils/lobbyLayout";
 import { useLanguage } from "../../i18n/useLanguage";
-import { hasContent, hasElements, hasValue } from "../../utils/guards";
+import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import MiniTable from "./MiniTable";
 import TournamentDetail from "./TournamentDetail";
 import { useLobbyTournamentLive } from "../../hooks/lobby/useLobbyTournamentLive";

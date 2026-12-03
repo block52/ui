@@ -16,8 +16,13 @@ import Dashboard from "./pages/Dashboard";
 // that can keep several tables live at once, each in its own GameStateProvider.
 // It statically imports Table, so Table ships in this lazy chunk.
 const MultiTableRoute = lazy(() => import("./components/MultiTable/MultiTableWorkspace"));
+const Table = lazy(() => import("./components/playPage/Table"));
 const CosmosWalletPage = lazy(() => import("./components/CosmosWalletPage"));
 const WalletHome = lazy(() => import("./pages/wallet/WalletHome"));
+const TournamentLobbyPage = lazy(() => import("./pages/TournamentLobbyPage"));
+const TournamentPage = lazy(() => import("./pages/TournamentPage"));
+const TableRoute = lazy(() => import("./pages/TableRoute"));
+const TournamentTableRoute = lazy(() => import("./pages/TournamentTableRoute"));
 const BlocksPage = lazy(() => import("./pages/explorer/BlocksPage"));
 const ExplorerHome = lazy(() => import("./pages/explorer/ExplorerHome"));
 const BlockDetailPage = lazy(() => import("./pages/explorer/BlockDetailPage"));
@@ -151,7 +156,24 @@ function AppContent() {
             <Suspense fallback={<RouteFallback />}>
             <Routes>
                 <Route path="/test-sdk" element={<TestSdk />} />
-                <Route path="/table/:id" element={<MultiTableRoute />} />
+                <Route
+                    path="/table/:id"
+                    element={
+                        <TableRoute>
+                            <MultiTableRoute />
+                        </TableRoute>
+                    }
+                />
+                {/* A multi-table tournament: its own page, and its tables under it (/table/<id>-t<n> redirects here) */}
+                <Route path="/tournament/:tournamentId" element={<TournamentPage />} />
+                <Route
+                    path="/tournament/:tournamentId/table/:n"
+                    element={
+                        <TournamentTableRoute>
+                            <Table />
+                        </TournamentTableRoute>
+                    }
+                />
                 <Route path="/table/admin" element={<TableAdminPage />} /> {/* Legacy - keep for backwards compat */}
                 <Route path="/wallet" element={siteLook === "flagship" ? <WalletHome /> : <CosmosWalletPage />} />
                 {/* User-facing routes */}
@@ -183,6 +205,7 @@ function AppContent() {
                 <Route path="/players" element={siteLook === "flagship" ? <PlayersHome /> : <PlayersPage />} />
                 <Route path="/players/:address" element={<PlayerProfilePage />} />
                 <Route path="/awards" element={siteLook === "flagship" ? <AwardsHome /> : <PlayerAwardsPage />} />
+                <Route path="/tournaments" element={<TournamentLobbyPage />} />
                 <Route path="/nodes" element={siteLook === "flagship" ? <NodesHome /> : <NodesPage />} />
                 <Route path="/node/:name" element={siteLook === "flagship" ? <NodeHome /> : <NodeStatusPage />} />
                 <Route path="/tech-notes" element={siteLook === "flagship" ? <TechNotesHome /> : <TechNotesPage />} />

@@ -10,7 +10,7 @@
  */
 import { NonPlayerActionType, type ActionDTO } from "@block52/poker-vm-sdk";
 import type { BetSide } from "../config/stageGeometry";
-import { isBlank, isString } from "./guards";
+import { isBlank, isString } from "@block52/ui-sdk/helpers";
 
 /** How far, in px, chips start towards the player before sliding to the bet spot. */
 export const SLIDE_DISTANCE_PX = 28;

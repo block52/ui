@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useRef } from "react";
-import { isNumber, isString } from "../../utils/guards";
+import { isNumber, isString } from "@block52/ui-sdk/helpers";
 import {
     sessionsReducer,
     emptySessions,

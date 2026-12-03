@@ -3,7 +3,7 @@ import { useTableId } from "../../../context/TableIdContext";
 import { usePlayerTimer } from "../../../hooks/player/usePlayerTimer";
 import { useFrozenWhile } from "../../../hooks/player/useFrozenWhile";
 import { useActionSubmit } from "../../../context/ActionSubmitContext";
-import { isTurnEndingSubmit } from "../../../utils/pockerActionUtils";
+import { isTurnEndingSubmit } from "@block52/poker-ui-core/utils/pockerActionUtils";
 
 type ProgressBarProps = {
     index: number;

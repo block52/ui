@@ -2,7 +2,7 @@ import React from "react";
 import type { ScreenBox, StakeLevel, StakeRow } from "../../utils/lobbyLayout";
 import { LEVEL_DEFAULT_STAKES, busiestRow, feltLabels, levelSummary, lobbyBuyInLabel, tileSizesLabel, tileTable } from "../../utils/lobbyLayout";
 import { cashBlind } from "../../utils/blindsLabel";
-import { hasElements, hasValue } from "../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { useLanguage } from "../../i18n/useLanguage";
 import type { TranslationKey } from "../../i18n";
 import MiniTable from "./MiniTable";
