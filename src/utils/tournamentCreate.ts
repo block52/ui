@@ -69,9 +69,7 @@ export interface TournamentFormResult {
     params?: CreateTournamentParams;
     /**
      * The validated late-registration choice (blind levels; 0 = off), present
-     * only when there are no errors. Kept off {@link params} until the SDK's
-     * CreateTournamentParams and the chain accept it (poker-vm#2800,
-     * pokerchain#478); the form shows it today, the submit wires it then.
+     * only when there are no errors. It is also in {@link params} when above 0.
      */
     lateRegistrationLevels?: number;
 }
@@ -215,7 +213,9 @@ export function validateTournamentForm(input: TournamentFormInput): TournamentFo
             maxEntrants: max,
             startTime: startSeconds,
             blindStructure,
-            actionTimeoutSeconds: timeout
+            actionTimeoutSeconds: timeout,
+            // 0 = off: the SDK refuses 0 and the chain reads an absent field as off.
+            ...(lateReg > 0 && { lateRegistrationLevels: lateReg })
         }
     };
 }
