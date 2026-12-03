@@ -454,9 +454,15 @@ a.pill:hover { color: #fff; }
     .panelRow { grid-auto-columns: 72%; }
 }
 @media (max-width: 860px) {
-    .tile .cardTop { gap: 6px; padding: 8px 8px 0; }
-    .tile .cardTop .pill, .tile .cardTop .seatsPill { white-space: nowrap; font-size: 11px; padding: 3px 7px; min-width: 0; }
-    .tile .cardTop .pill { overflow: hidden; text-overflow: ellipsis; }
+    /* Phone tiles are ~165px: "● 11 playing" and "13 tables" fit side by side only this tight. */
+    .tile .cardTop { gap: 4px; padding: 8px 7px 0; }
+    .tile .cardTop .pill, .tile .cardTop .seatsPill { white-space: nowrap; font-size: 10.5px; padding: 3px 5px; min-width: 0; }
+    .tile .cardTop .pill { gap: 4px; overflow: hidden; text-overflow: ellipsis; }
+    .tile .cardTop .seatsPill { letter-spacing: -0.02em; }
+}
+@media (max-width: 370px) {
+    /* The narrowest phones: the green pill says "live" without its dot. */
+    .tile .cardTop .pillGood .dot { display: none; }
     .tile .cardTop .seatsPill { flex: none; }
     .panel .sizeChips { order: 0; width: auto; }
 }
