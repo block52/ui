@@ -39,7 +39,8 @@ describe("validateTournamentForm", () => {
             maxEntrants: 27,
             startTime: Math.floor(new Date(values().startTime).getTime() / 1000),
             blindStructure: STRUCTURE,
-            actionTimeoutSeconds: 25
+            actionTimeoutSeconds: 25,
+            lateRegistrationLevels: 15
         });
     });
 
@@ -99,13 +100,16 @@ describe("validateTournamentForm", () => {
         expect(validate({ actionTimeoutSeconds: "" }).errors.actionTimeoutSeconds).toBeDefined();
     });
 
-    it("validates late registration levels and returns them off params (ui#1000; wired to the chain in poker-vm#2800)", () => {
-        // Default is 15 levels, carried on the result but not yet on the SDK params.
+    it("validates late registration levels and sends them to the chain in params (ui#1000)", () => {
+        // The default is 15 levels, and it must reach the SDK params: left off, every
+        // tournament is created with registration closed at the start.
         const def = validate();
         expect(def.lateRegistrationLevels).toBe(15);
-        expect("lateRegistrationLevels" in (def.params ?? {})).toBe(false);
-        // 0 is a valid "off" choice.
+        expect(def.params?.lateRegistrationLevels).toBe(15);
+        // 0 is a valid "off" choice, and the SDK refuses 0, so params leaves it out.
         expect(validate({ lateRegistrationLevels: "0" }).lateRegistrationLevels).toBe(0);
+        expect("lateRegistrationLevels" in (validate({ lateRegistrationLevels: "0" }).params ?? {})).toBe(false);
+        expect(validate({ lateRegistrationLevels: "4" }).params?.lateRegistrationLevels).toBe(4);
         // Non-whole and malformed values error on the field.
         expect(validate({ lateRegistrationLevels: "2.5" }).errors.lateRegistrationLevels).toMatch(/whole number/);
         expect(validate({ lateRegistrationLevels: "" }).errors.lateRegistrationLevels).toBeDefined();
