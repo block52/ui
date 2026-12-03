@@ -64,7 +64,7 @@ const en: ExplainerText = {
         title: "How Block52 works",
         sub: "Real poker on an open network. Four steps from here to your first hand.",
         steps: [
-            { title: "Sign in", body: "Use the wallet built into Block52, or your Circle account if you belong to one. Open tables need no forms and no ID." },
+            { title: "Sign in", body: "Use the wallet built into Block52. Tables need no forms and no ID." },
             { title: "Add funds", body: "Deposit USDC from your own Web3 wallet. It lands in your Block52 balance, ready for a buy-in. One chip dollar is one real dollar." },
             { title: "Take a seat", body: "Choose Hold'em or Omaha, then a cash game, a Sit & Go or a tournament. Every stake level always has a table ready for you." },
             { title: "Check any hand", body: "Every shuffle, card and pot is written to the Block52 chain. Replay any hand in the Explorer, or see the whole deck on Fairness." }
@@ -89,7 +89,7 @@ const en: ExplainerText = {
                 q: "What is Block52?",
                 a: "A poker room that runs on its own open blockchain. Dealing, betting and payouts are all recorded on chain, so no one, us included, can quietly change a hand."
             },
-            { q: "Do I need to show ID?", a: "Not for open tables. A Circle may ask its own members for details, and if it does, it says so in its house rules before you join." },
+            { q: "Do I need to show ID?", a: "No. Tables need no forms and no ID." },
             { q: "How do I add money?", a: "Open My wallet, connect a Web3 wallet and deposit USDC. Chips are USDC, so $1 in chips is $1." },
             { q: "How do I cash out?", a: "Open My wallet and choose Withdraw. Your USDC goes back to the Ethereum wallet you connect." },
             {
@@ -102,7 +102,6 @@ const en: ExplainerText = {
             },
             { q: "Which games can I play?", a: "Texas Hold'em and Omaha, as cash games, Sit & Gos and tournaments, at 9-max, 6-max and heads-up tables." },
             { q: "Is there a fee?", a: "Yes, a small network fee is taken from each pot. It pays for the network that deals and records every game." },
-            { q: "What is a Circle?", a: "A private club inside Block52, with its own tables, members and house rules. You join one with an invite or from the Circle's own page." },
             { q: "Can I play on my phone?", a: "Yes. Block52 runs in your phone's browser, so there's nothing to install." }
         ],
         sideTitle: "New to Block52?",
@@ -140,7 +139,7 @@ const es: ExplainerText = {
         title: "Cómo funciona Block52",
         sub: "Póquer de verdad en una red abierta. Cuatro pasos te separan de tu primera mano.",
         steps: [
-            { title: "Inicia sesión", body: "Usa la billetera integrada de Block52, o tu cuenta de Círculo si perteneces a uno. Las mesas abiertas no piden formularios ni documentos." },
+            { title: "Inicia sesión", body: "Usa la billetera integrada de Block52. Las mesas no piden formularios ni documentos." },
             { title: "Añade fondos", body: "Deposita USDC desde tu propia billetera Web3. Llega a tu saldo de Block52, listo para entrar a una mesa. Un dólar en fichas es un dólar real." },
             { title: "Siéntate", body: "Elige Hold'em u Omaha, y luego una mesa cash, un Sit & Go o un torneo. Cada nivel de ciegas siempre tiene una mesa lista para ti." },
             { title: "Revisa cualquier mano", body: "Cada barajado, carta y bote queda escrito en la cadena de Block52. Repite cualquier mano en el Explorador o mira la baraja completa en Equidad." }
@@ -165,7 +164,7 @@ const es: ExplainerText = {
                 q: "¿Qué es Block52?",
                 a: "Una sala de póquer que funciona en su propia blockchain abierta. El reparto, las apuestas y los pagos quedan registrados en la cadena, así que nadie, ni siquiera nosotros, puede cambiar una mano a escondidas."
             },
-            { q: "¿Tengo que mostrar un documento?", a: "No en las mesas abiertas. Un Círculo puede pedir datos a sus miembros y, si lo hace, lo indica en sus reglas antes de que te unas." },
+            { q: "¿Tengo que mostrar un documento?", a: "No. Las mesas no piden formularios ni documentos." },
             { q: "¿Cómo añado dinero?", a: "Abre Mi billetera, conecta una billetera Web3 y deposita USDC. Las fichas son USDC: $1 en fichas es $1." },
             { q: "¿Cómo retiro?", a: "Abre Mi billetera y elige Retirar. Tus USDC vuelven a la billetera de Ethereum que conectes." },
             {
@@ -178,7 +177,6 @@ const es: ExplainerText = {
             },
             { q: "¿A qué juegos puedo jugar?", a: "Texas Hold'em y Omaha, en mesas cash, Sit & Go y torneos, con mesas de 9, de 6 y mano a mano." },
             { q: "¿Hay alguna tarifa?", a: "Sí, de cada bote se toma una pequeña tarifa de red. Paga la red que reparte y registra cada partida." },
-            { q: "¿Qué es un Círculo?", a: "Un club privado dentro de Block52, con sus propias mesas, miembros y reglas. Te unes con una invitación o desde la página del Círculo." },
             { q: "¿Puedo jugar en el móvil?", a: "Sí. Block52 funciona en el navegador de tu teléfono, no hay nada que instalar." }
         ],
         sideTitle: "¿Nuevo en Block52?",
