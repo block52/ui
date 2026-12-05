@@ -1,8 +1,8 @@
 import React from "react";
+import { useTableId } from "../context/TableIdContext";
 import { useNetwork } from "../context/NetworkContext";
 import { PokerActionPanel } from "./Footer/PokerActionPanel";
 import "./Footer.css";
-import { useTableId } from "../hooks/game/useTableId";
 
 interface FooterProps {
     onTransactionSubmitted?: (txHash: string | null) => void;

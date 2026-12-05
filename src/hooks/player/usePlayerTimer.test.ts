@@ -14,6 +14,7 @@ import { renderHook, act } from "@testing-library/react";
 import { NonPlayerActionType, PlayerStatus, TexasHoldemRound } from "@block52/poker-vm-sdk";
 import { usePlayerTimer } from "./usePlayerTimer";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
+import { TURN_CLOCK_START_ALLOWANCE_MS } from "../../utils/turnClock";
 import { hasValue } from "@block52/ui-sdk/helpers";
 
 const mockUseGameData = jest.fn();
@@ -37,6 +38,9 @@ jest.mock("../playerActions/foldHand", () => ({ foldHand: (...a: unknown[]) => m
 jest.mock("../playerActions/checkHand", () => ({ checkHand: (...a: unknown[]) => mockCheck(...a) }));
 
 const TABLE = "0xtable";
+
+/** A stamp `ms` into the turn: the clock starts 5s after the stamp (ui#944). */
+const intoTurn = (ms: number) => Date.now() - ms - TURN_CLOCK_START_ALLOWANCE_MS;
 const ME = "b521me";
 
 /** A snapshot where `nextToAct` is seat 1, which is us. */
@@ -155,7 +159,7 @@ describe("usePlayerTimer", () => {
         const withTimeBank = (actionAgoMs: number, timeBankAgoMs: number | null) => {
             const now = Date.now();
             const snapshot = state();
-            const previousActions: { action?: string; playerId?: string; timestamp: number }[] = [{ action: "call", playerId: "b521them", timestamp: now - actionAgoMs }];
+            const previousActions: { action?: string; playerId?: string; timestamp: number }[] = [{ action: "call", playerId: "b521them", timestamp: intoTurn(actionAgoMs) }];
             if (hasValue(timeBankAgoMs)) {
                 previousActions.push({ action: NonPlayerActionType.TIME_BANK, playerId: ME, timestamp: now - timeBankAgoMs });
             }
@@ -187,9 +191,16 @@ describe("usePlayerTimer", () => {
         });
     });
 
+    // The table's clock on every street, as the engine on main runs it.
     describe("street clock", () => {
-        it("counts down from the table's 25s on every street, pre-flop included", () => {
-            for (const round of [TexasHoldemRound.PREFLOP, TexasHoldemRound.FLOP, TexasHoldemRound.TURN, TexasHoldemRound.RIVER]) {
+        it("counts down from the table's 25s pre-flop", () => {
+            setState({ ...state(1, 25), round: TexasHoldemRound.PREFLOP });
+            const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
+            expect(result.current.timeoutValue).toBe(25);
+        });
+
+        it("counts down from the table's 25s on the flop, turn and river", () => {
+            for (const round of [TexasHoldemRound.FLOP, TexasHoldemRound.TURN, TexasHoldemRound.RIVER]) {
                 setState({ ...state(1, 25), round });
                 const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
                 expect(result.current.timeoutValue).toBe(25);
@@ -204,7 +215,7 @@ describe("usePlayerTimer", () => {
                 round: TexasHoldemRound.PREFLOP,
                 players: base.players.map(p => (p.seat === 1 ? { ...p, timeBankLastGrantMs: 45_000 } : p)),
                 previousActions: [
-                    { action: "call", playerId: "b521them", timestamp: now - 10_000 },
+                    { action: "call", playerId: "b521them", timestamp: intoTurn(10_000) },
                     { action: NonPlayerActionType.TIME_BANK, playerId: ME, timestamp: now - 1_000 }
                 ],
                 gameOptions: { ...base.gameOptions, timeBankMs: 45_000 }
@@ -227,14 +238,14 @@ describe("usePlayerTimer", () => {
                 round: TexasHoldemRound.PREFLOP,
                 players: base.players.map(p => (p.seat === 1 ? { ...p, timeBankLastGrantMs: 45_000 } : p)),
                 previousActions: [
-                    { action: "call", playerId: "b521them", timestamp: now - turnAgoMs },
+                    { action: "call", playerId: "b521them", timestamp: intoTurn(turnAgoMs) },
                     { action: NonPlayerActionType.TIME_BANK, playerId: ME, timestamp: now - Math.min(turnAgoMs, 1_000) }
                 ],
                 gameOptions: { ...base.gameOptions, timeBankMs: 45_000 }
             };
         };
 
-        it("keeps showing the 25s turn clock after the bank is tapped with time left", () => {
+        it("keeps showing the turn clock after the bank is tapped with time left", () => {
             setState(banked(4_000)); // tapped with 21s of the 25s left
             const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
             expect(result.current.isTimeBankArmed).toBe(true);
@@ -260,6 +271,37 @@ describe("usePlayerTimer", () => {
             expect(result.current.isTimeBankArmed).toBe(false);
             expect(result.current.isInTimeBank).toBe(false);
             expect(result.current.phaseTimeoutValue).toBe(25);
+        });
+    });
+
+    // ui#944: a projection stamps a pending move with the last block's time.
+    describe("a turn first seen on a relay projection", () => {
+        const projected = (stampAgoMs: number) => ({ ...state(1, 25), round: TexasHoldemRound.FLOP, previousActions: [{ action: "check", playerId: "b521them", timestamp: Date.now() - stampAgoMs }] });
+        const setProjected = (snapshot: unknown, isOptimistic: boolean) => {
+            setState(snapshot);
+            mockUseGameData.mockReturnValue({ gameState: snapshot, isOptimistic });
+        };
+
+        it("shows the full clock, not the time since the stale stamp", () => {
+            setProjected(projected(12_000), true);
+            const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
+            expect(result.current.phaseTimeRemaining).toBe(25);
+            expect(result.current.timeRemaining).toBe(25);
+        });
+
+        it("keeps that start when the committed frame of the same turn arrives", () => {
+            const snapshot = projected(12_000);
+            setProjected(snapshot, true);
+            const { result, rerender } = renderHook(() => usePlayerTimer(TABLE, 1));
+            setProjected({ ...snapshot, previousActions: [{ ...snapshot.previousActions[0], timestamp: Date.now() - 1_000 }] }, false);
+            rerender();
+            expect(result.current.phaseTimeRemaining).toBe(25);
+        });
+
+        it("counts a committed turn from the chain's clock start, as before", () => {
+            setProjected(projected(9_000), false); // 9s into the clock
+            const { result } = renderHook(() => usePlayerTimer(TABLE, 1));
+            expect(result.current.phaseTimeRemaining).toBe(16);
         });
     });
 

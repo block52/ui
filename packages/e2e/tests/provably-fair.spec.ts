@@ -31,8 +31,8 @@ test("verify a hand: pending while it runs, verified from its seed once it ends"
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.goto(`/table/${CASH_GAME_ID}?autonewhand=false`);
-  await expect(page.getByText("Click to Join").first()).toBeVisible({ timeout: 15_000 });
-  await page.getByText("Seat 5", { exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Sit in seat \d+$/ }).first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Sit in seat 5" }).click();
   await page.getByRole("button", { name: /Confirm & Join Seat 5/i }).click();
 
   await test.step("hand #1 (dealt at sit-down, no seed)", async () => {

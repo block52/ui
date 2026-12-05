@@ -26,6 +26,9 @@ const STUB_NETWORK = {
 const KEY_MNEMONIC = "user_cosmos_mnemonic";
 const KEY_ADDRESS = "user_cosmos_address";
 const KEY_NETWORK = "selectedNetwork";
+// The specs drive the Traditional look (the old header, table and create modal);
+// Flagship is the site default (VITE_SITE_LOOK), so pick Traditional here.
+const KEY_SITE_LOOK = "site_look";
 
 /**
  * Extends Playwright's `test` so every test starts with a funded, network-selected
@@ -39,10 +42,11 @@ export const test = base.extend<{ seededPage: void }>({
       // empty table (the stub is a single shared process across the run).
       await fetch("http://localhost:8546/__control/reset", { method: "POST" }).catch(() => {});
       await page.addInitScript(
-        ([mnemonic, address, network, kM, kA, kN]) => {
+        ([mnemonic, address, network, kM, kA, kN, kL]) => {
           localStorage.setItem(kM, mnemonic);
           localStorage.setItem(kA, address);
           localStorage.setItem(kN, network);
+          if (localStorage.getItem(kL) === null) localStorage.setItem(kL, "traditional");
         },
         [
           TEST_MNEMONIC,
@@ -51,6 +55,7 @@ export const test = base.extend<{ seededPage: void }>({
           KEY_MNEMONIC,
           KEY_ADDRESS,
           KEY_NETWORK,
+          KEY_SITE_LOOK,
         ] as const
       );
       await use();

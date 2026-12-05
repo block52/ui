@@ -19,13 +19,12 @@ import { UseTableLayoutReturn } from "../../../../hooks/game/useTableLayout";
 import Player from "../../Players/Player";
 import OppositePlayer from "../../Players/OppositePlayer";
 import VacantPlayer from "../../Players/VacantPlayer";
-import TurnAnimation from "../../Animations/TurnAnimation";
-import WinAnimation from "../../Animations/WinAnimation";
 import { CardBackStyle } from "../../../../utils/cardImages";
 import { useGameSettings } from "../../../../context/GameSettingsContext";
+import { useGameStateContext } from "../../../../context/GameStateContext";
+import { hasTournamentStarted } from "../../../../utils/scheduledSng";
+import { playersLeft, seatDisplay } from "../../../../utils/seatDisplay";
 
-// Memoize TurnAnimation
-const MemoizedTurnAnimation = React.memo(TurnAnimation);
 
 export interface PlayerSeatingProps {
     // Table configuration
@@ -85,7 +84,10 @@ export const PlayerSeating: React.FC<PlayerSeatingProps> = ({
         return bySeat;
     }, [tableDataPlayers]);
 
-    const { winCelebration } = useGameSettings();
+    const { hideBustedPlayers } = useGameSettings();
+    const { gameState, gameFormat } = useGameStateContext();
+    const tournamentStarted = React.useMemo(() => hasTournamentStarted(gameState), [gameState]);
+    const stillIn = React.useMemo(() => playersLeft(tableActivePlayers.map(p => p.status)), [tableActivePlayers]);
 
     const winnerSeats = React.useMemo(() => {
         const seats = new Set<number>();
@@ -154,6 +156,20 @@ export const PlayerSeating: React.FC<PlayerSeatingProps> = ({
                 onJoin: updateBalanceOnPlayerJoin
             };
 
+            // Sit & Go / tournament with "Hide busted players" on: a busted player's
+            // seat (once their last hand is over), and any empty seat once play has
+            // started, shows nothing at all.
+            const display = seatDisplay({
+                hasPlayer: !!playerAtThisSeat,
+                playerStatus: playerAtThisSeat?.status,
+                gameFormat,
+                tournamentStarted,
+                hideBusted: hideBustedPlayers,
+                round: gameState?.round,
+                playersLeft: stillIn
+            });
+            if (display === "blank") return null;
+
             // CASE 1: No player at this seat - render vacant position
             if (!playerAtThisSeat) {
                 return (
@@ -176,7 +192,7 @@ export const PlayerSeating: React.FC<PlayerSeatingProps> = ({
                 <OppositePlayer {...playerProps} uiPosition={positionIndex} cardBackStyle={cardBackStyle} />
             );
         },
-        [activePlayerBySeat, userWalletAddress, currentIndex, dataPlayerBySeat, tableSize, startIndex, updateBalanceOnPlayerJoin, tableLayout, cardBackStyle, seatColorByNumber, tournamentOver]
+        [activePlayerBySeat, userWalletAddress, currentIndex, dataPlayerBySeat, tableSize, startIndex, updateBalanceOnPlayerJoin, tableLayout, cardBackStyle, seatColorByNumber, gameFormat, tournamentStarted, hideBustedPlayers, gameState?.round, stillIn, tournamentOver]
     );
 
     // Render all player positions
@@ -214,18 +230,6 @@ export const PlayerSeating: React.FC<PlayerSeatingProps> = ({
 
                 return (
                     <div key={positionIndex} className="z-[10]">
-                        {/* Turn indicator — offset down to center on badge */}
-                        {!hasWinner && !isSitAndGoWaitingForPlayers && (
-                            <MemoizedTurnAnimation
-                                index={seatNum - 1}
-                                position={tableLayout.positions.turnAnimations[positionIndex]}
-                                tableActivePlayers={tableActivePlayers}
-                            />
-                        )}
-
-                        {/* Winner ripple — same position as player */}
-                        {isWinnerSeat && winCelebration && <WinAnimation index={seatNum - 1} position={position} />}
-
                         {componentToRender}
                     </div>
                 );

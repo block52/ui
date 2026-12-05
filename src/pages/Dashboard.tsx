@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import { localDateTimeToUnixSeconds, LATE_REGISTRATION_LEVEL_OPTIONS, lateRegistrationOptionLabel } from "../utils/scheduledSng";
-import { useNavigate } from "react-router-dom"; // Import useNavigate for navigation
+import { useNavigate, useSearchParams } from "react-router-dom"; // Import useNavigate for navigation
+import { DEPOSIT_PARAM } from "../utils/siteNav";
+import { SEND_PARAM } from "../utils/walletView";
 
 import "./Dashboard.css"; // Import the CSS file with animations
 import styles from "./Dashboard.module.css";
@@ -15,7 +17,9 @@ import { BLIND_LEVELS, DEFAULT_BLIND_LEVEL_INDEX, DEFAULT_SNG_BLIND_LEVEL_MINUTE
 import { usdcToMicroBigInt, formatMicroAsUsdc, microToUsdc } from "@block52/poker-ui-core/constants/currency";
 
 import { WithdrawalModal, USDCDepositModal, UpcomingSngModal } from "../components/modals";
+import Lobby from "../components/lobby/Lobby";
 import TableList from "../components/TableList";
+import { getSiteLook } from "../utils/siteLook";
 import WalletPanel from "../components/WalletPanel";
 import TransactionPanel from "../components/TransactionPanel";
 import { AnimatedBackground } from "../components/common";
@@ -58,6 +62,8 @@ const B52_ADDRESS_REGEX = /^b521[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38,}$/;
 const SNG_SEAT_OPTIONS = [2, 3, 4, 5, 6, 7, 8, 9];
 
 const Dashboard: React.FC = () => {
+    // The whole site's look: Flagship (new lobby) or Traditional (the old table list).
+    const isFlagshipLook = getSiteLook() === "flagship";
     const navigate = useNavigate();
     // Removed: Game selection state variables - now handled in Create Game modal
     // Removed: Ethereum wallet state - now using Cosmos wallet only
@@ -458,6 +464,21 @@ const Dashboard: React.FC = () => {
     const handleDepositClick = useCallback(() => {
         setShowUSDCDepositModal(true);
     }, []);
+
+    // The site top bar's Deposit button (any page) comes here with ?deposit=1: open the deposit window, then drop the flag.
+    const [searchParams, setSearchParams] = useSearchParams();
+    // The Wallet page's Send button comes here with ?send=1 (the Send window lives in the lobby).
+    useEffect(() => {
+        const deposit = searchParams.has(DEPOSIT_PARAM);
+        const send = searchParams.has(SEND_PARAM);
+        if (!deposit && !send) return;
+        if (deposit) setShowUSDCDepositModal(true);
+        if (send) setShowCosmosTransferModal(true);
+        const next = new URLSearchParams(searchParams);
+        next.delete(DEPOSIT_PARAM);
+        next.delete(SEND_PARAM);
+        setSearchParams(next, { replace: true });
+    }, [searchParams, setSearchParams]);
 
     // Memoized Withdrawal callback
     const handleWithdrawClick = useCallback(() => {
@@ -1236,54 +1257,59 @@ const Dashboard: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Two-column layout: Wallet (fixed width) on left, Tables (flex) on right */}
-                    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 z-10 mt-8 sm:mt-12 lg:mt-16">
-                        <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
-                            {/* Left column: Wallet and Transactions (fixed width) */}
-                            <div className="w-full lg:w-[400px] flex-shrink-0 space-y-4">
-                                <WalletPanel
-                                    onDeposit={handleDepositClick}
-                                    onWithdraw={handleWithdrawClick}
-                                    onTransfer={() => setShowCosmosTransferModal(true)}
-                                    onCreateWallet={handleCreateNewWallet}
-                                    onImportWallet={() => setShowCosmosImportModal(true)}
-                                    onRefresh={cosmosWallet.refreshBalance}
-                                    usdcBalance={getTransferTokenBalance()}
-                                    cosmosWalletAddress={cosmosWallet.address}
-                                />
-                                <TransactionPanel cosmosWalletAddress={cosmosWallet.address} usdcBalance={getTransferTokenBalance()} />
-                            </div>
+                    {isFlagshipLook ? (
+                        <>
+                        {/* Lobby (redesign): balance, quick seat and next Sit & Go on top; every table as a
+                            picture of the felt, grouped by game; the wallet panel and transactions at the bottom. */}
+                        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 z-10 mt-4 sm:mt-6 mb-16">
+                            <Lobby
+                                address={cosmosWallet.address}
+                                onCreateTable={stakes => {
+                                    setCreateGameError("");
+                                    if (stakes) {
+                                        // A ready table in the lobby: start the form as a cash game on that level's stakes.
+                                        const level = BLIND_LEVELS.findIndex(l => l.smallBlind === stakes.smallBlind && l.bigBlind === stakes.bigBlind);
+                                        setModalGameType("cash");
+                                        if (level >= 0) setSelectedBlindLevel(level);
+                                    }
+                                    setShowCreateGameModal(true);
+                                }}
+                            />
+                        </div>
 
-                            {/* Right column: Table List (takes remaining space) */}
-                            <div className="flex-1 min-w-0">
-                                <TableList
-                                    onCreateTable={() => {
-                                        setCreateGameError("");
-                                        setShowCreateGameModal(true);
-                                    }}
-                                />
-                                {/* Powered by Block52 — shown below table on small/mid screens */}
-                                <div className="flex lg:hidden items-center justify-center opacity-30 py-4">
-                                    <div className="flex flex-col items-center gap-1">
-                                        <span className="text-xs text-white font-medium tracking-wide">POWERED BY</span>
-                                        <img src="/block52.png" alt="Block52 Logo" className="h-5 w-auto object-contain" />
-                                    </div>
+                        </>
+                    ) : (
+                        <>
+                        {/* Traditional look: the old two-column lobby, wallet on the left and the table list on the right. */}
+                        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 z-10 mt-8 sm:mt-12 lg:mt-16">
+                            <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
+                                <div className="w-full lg:w-[400px] flex-shrink-0 space-y-4">
+                                    <WalletPanel
+                                        onDeposit={handleDepositClick}
+                                        onWithdraw={handleWithdrawClick}
+                                        onTransfer={() => setShowCosmosTransferModal(true)}
+                                        onCreateWallet={handleCreateNewWallet}
+                                        onImportWallet={() => setShowCosmosImportModal(true)}
+                                        onRefresh={cosmosWallet.refreshBalance}
+                                        usdcBalance={getTransferTokenBalance()}
+                                        cosmosWalletAddress={cosmosWallet.address}
+                                    />
+                                    <TransactionPanel cosmosWalletAddress={cosmosWallet.address} usdcBalance={getTransferTokenBalance()} />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                    <TableList
+                                        onCreateTable={() => {
+                                            setCreateGameError("");
+                                            setShowCreateGameModal(true);
+                                        }}
+                                    />
                                 </div>
                             </div>
                         </div>
-                    </div>
+                        </>
+                    )}
 
                     {/* Reset blockchain button was here, now commented out by user */}
-
-                    {/* Powered by Block52 — fixed on large screens only */}
-                    <div className="hidden lg:flex fixed bottom-4 left-4 items-center z-10 opacity-30">
-                        <div className="flex flex-col items-start bg-transparent px-3 py-2 rounded-lg backdrop-blur-sm border-0">
-                            <div className="text-left mb-1">
-                                <span className="text-xs text-white font-medium tracking-wide">POWERED BY</span>
-                            </div>
-                            <img src="/block52.png" alt="Block52 Logo" className="h-6 w-auto object-contain interaction-none" />
-                        </div>
-                    </div>
 
                     {showWithdrawalModal && (
                         <WithdrawalModal

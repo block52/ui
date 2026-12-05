@@ -51,10 +51,42 @@ export const TIMEOUT_BLOCK_TIME_MARGIN_MS = 5_000;
 export const CLOCK_CALLER_STAGGER_MS = 5_000;
 
 /**
+ * When a turn's clock starts, after its anchor. The engine on main starts it at
+ * the anchor itself, so this is 0; the one-block allowance (ui#944) comes with
+ * the engine's TurnClockStartAllowanceMs in block52/ui#952.
+ */
+export const TURN_CLOCK_START_ALLOWANCE_MS = 0;
+
+/** When the turn's own clock starts counting (epoch ms), from its anchor. */
+export const turnClockStartMs = (anchorMs: number): number => anchorMs + TURN_CLOCK_START_ALLOWANCE_MS;
+
+/**
+ * When the countdown starts for a turn first seen on this frame (ui#944).
+ *
+ * A committed frame counts from the chain's clock start. A relay projection of
+ * mempool actions (`isOptimistic`) stamps a pending move with the LAST block's
+ * time, which can be a full block older than the stamp the chain will give it,
+ * so counting from it would cut into the player's clock and fold them early.
+ * A turn first seen on a projection counts from the moment it is seen: the
+ * player gets the full clock, and the chain's real deadline is no earlier.
+ */
+export const turnCountdownStartMs = (anchorMs: number, isOptimistic: boolean, nowMs: number): number =>
+    isOptimistic ? nowMs : turnClockStartMs(anchorMs);
+
+/**
+ * Seconds a player gets to act in `round` on a table whose clock is
+ * `timeoutSeconds`: the table's `gameOptions.timeout` on every street, as the
+ * engine on main runs it (a shorter pre-flop clock comes with block52/ui#952).
+ * The time bank adds on top.
+ */
+export const turnTimeoutSeconds = (timeoutSeconds: number, _round?: TexasHoldemRound | null): number => timeoutSeconds;
+
+/**
  * Absolute deadline (epoch ms) of the current turn, mirroring the engine's
  * `TurnDeadlineMs` exactly: the latest turn-advancing recorded action (every
  * action but `time-bank`, which extends the turn without advancing it) plus
- * `gameOptions.timeout` seconds, plus one `timeBankMs` per `time-bank` recorded
+ * the street's clock ({@link turnTimeoutSeconds}: the table's
+ * `gameOptions.timeout` seconds), plus one `timeBankMs` per `time-bank` recorded
  * for this turn (at or after the anchor).
  *
  * `null` when no turn is on the clock: no action clock configured, hand ended,
@@ -81,7 +113,7 @@ export const turnDeadlineMs = (gameState: TexasHoldemStateDTO | null | undefined
         return null;
     }
 
-    return anchor + timeoutSeconds * 1000 + timeBankGrantedMs(gameState);
+    return turnClockStartMs(anchor) + turnTimeoutSeconds(timeoutSeconds, gameState.round) * 1000 + timeBankGrantedMs(gameState);
 };
 
 /**
@@ -115,9 +147,10 @@ type PlayerTimeBank = { timeBankRemainingMs?: number; timeBankLastGrantMs?: numb
 const playerTimeBank = (player: PlayerDTO | null | undefined): PlayerTimeBank => (player ?? {}) as PlayerTimeBank;
 
 /**
- * What one use of the time bank grants this player next (ui#19/#20): 45s the
- * first time, 30s the second, then whatever has refilled. The engine sends it
- * on every table with a time bank; null when the player has none.
+ * What one use of the time bank grants this player next (ui#19/#20/#944):
+ * whatever is left in their bank. It starts at 45s, only the seconds spent come
+ * off it (with a one-time 30s safety net), and it refills 5s per orbit. The
+ * engine sends it on every table with a time bank; null when the player has none.
  */
 export const nextTimeBankMs = (player: PlayerDTO | null | undefined): number | null => {
     return playerTimeBank(player).timeBankRemainingMs ?? null;
@@ -126,8 +159,8 @@ export const nextTimeBankMs = (player: PlayerDTO | null | undefined): number | n
 /**
  * Extra time the time bank has granted the current turn (ui#19/#20): for each
  * `time-bank` recorded at or after the clock's anchor, what that player's use
- * granted (`timeBankLastGrantMs`), mirroring the engine's TurnDeadlineMs. 0
- * when nobody used it this turn.
+ * granted (`timeBankLastGrantMs`), mirroring the engine's TurnDeadlineMs on main.
+ * 0 when nobody used it this turn.
  */
 export const timeBankGrantedMs = (gameState: TexasHoldemStateDTO | null | undefined): number => {
     const previousActions = gameState?.previousActions ?? [];
@@ -262,7 +295,7 @@ export interface TurnClockPhase {
 export const turnClockPhase = (args: { nowMs: number; anchorMs: number; baseMs: number; bankGrantedMs: number }): TurnClockPhase => {
     const baseLeft = args.anchorMs + args.baseMs - args.nowMs;
     if (baseLeft > 0 || args.bankGrantedMs <= 0) {
-        return { phase: "base", remainingMs: Math.max(0, baseLeft), totalMs: args.baseMs };
+        return { phase: "base", remainingMs: Math.min(args.baseMs, Math.max(0, baseLeft)), totalMs: args.baseMs };
     }
     return { phase: "bank", remainingMs: Math.max(0, baseLeft + args.bankGrantedMs), totalMs: args.bankGrantedMs };
 };
