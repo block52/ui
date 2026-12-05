@@ -4,6 +4,12 @@ import { decomposeAmount } from "@block52/poker-ui-core/utils/chipBreakdown";
 import { getChipImageUrl } from "../../../utils/cardImages";
 import { getChipSet } from "@block52/poker-ui-core/constants/chips";
 import { useChipStyle } from "../../../context/GameSettingsContext";
+import { useTableStyle } from "../../../context/TableStyleContext";
+import { isThreeTableStyle, usesFlagshipLayout } from "../../../utils/tableStyle";
+import { B52Chip } from "./B52Chip";
+import { BadBeatChip } from "./BadBeatChip";
+import { flatChipStack } from "../../../utils/badBeatChipColor";
+import { flatChipLookFor } from "../../../utils/tableStyle";
 
 /** Vertical offset per chip for same-denomination vertical stacking (px). */
 const STACK_OFFSET_Y = 4;
@@ -11,6 +17,10 @@ const STACK_OFFSET_Y = 4;
 /** Size of each chip image (px). */
 const CHIP_SIZE = 28;
 const CHIP_SIZE_MOBILE = 32;
+/** How much bigger the Block52 flagship chips are drawn (px). */
+const FLAGSHIP_CHIP_EXTRA = 6;
+/** Chip and a Chair's sticker chips are drawn a size up again, so the value on each face reads (ui#40). */
+const CHIPCHAIR_CHIP_EXTRA = 6;
 
 type ChipProps = {
     amount: string | bigint;
@@ -98,13 +108,21 @@ const Chip: React.FC<ChipProps> = React.memo(({ amount, isTournament, caption })
     // Cash games show $/¢ chips; SNG/tournaments show point chips, in the style
     // chosen in Settings (marble by default, or flat notched) (ui#842).
     const chipStyle = useChipStyle();
+    // The Block52 flagship draws its own neon chips (same denominations, same breakdown).
+    const tableStyle = useTableStyle();
+    const flagship = usesFlagshipLayout(tableStyle);
+    // a style that draws its own chips in one neat stack: Bad Beat's Broadcast set, Maison 52's, Chip and a Chair's (ui#36, #38, #40)
+    const badBeat = isThreeTableStyle(tableStyle) || tableStyle === "chipchair";
     const allStacks = decomposeAmount(dollarAmount, getChipSet(chipStyle, !!isTournament));
 
     const isMobile = window.innerWidth <= 768 || window.innerHeight <= 500;
-    const chipSize = isMobile ? CHIP_SIZE_MOBILE : CHIP_SIZE;
+    // The flagship's neon chips are drawn a size up, so their faces read on a big screen.
+    const chipSize = (isMobile ? CHIP_SIZE_MOBILE : CHIP_SIZE) + (flagship ? FLAGSHIP_CHIP_EXTRA : 0) + (tableStyle === "chipchair" ? CHIPCHAIR_CHIP_EXTRA : 0);
 
     const maxVisibleCount = Math.max(1, ...allStacks.map(s => s.visibleCount));
-    const bounds = getClusterBounds(allStacks.length, chipSize, maxVisibleCount);
+    // Bad Beat: one neat stack, as on its 3D table (ui#36)
+    const bbStack = badBeat ? flatChipStack(allStacks, chipSize, STACK_OFFSET_Y, 3) : null;
+    const bounds = bbStack ? { width: bbStack.width, height: bbStack.height } : getClusterBounds(allStacks.length, chipSize, maxVisibleCount);
 
     // How much of the cluster overlaps into the pill
     const chipInset = chipSize * 0.55;
@@ -131,9 +149,20 @@ const Chip: React.FC<ChipProps> = React.memo(({ amount, isTournament, caption })
                     transform: "translateY(-50%)",
                 }}
             >
-                {allStacks.map((stack, si) => {
+                {bbStack?.chips.map((c, i) => (
+                    <BadBeatChip key={`bb-${i}`} value={c.value} look={flatChipLookFor(tableStyle)} size={chipSize} style={{ left: `${c.left}px`, bottom: `${c.bottom}px`, zIndex: i }} />
+                ))}
+                {!bbStack && allStacks.map((stack, si) => {
                     const pos = getClusterPosition(si, allStacks.length, chipSize);
-                    return Array.from({ length: stack.visibleCount }).map((_, ci) => (
+                    return Array.from({ length: stack.visibleCount }).map((_, ci) => flagship ? (
+                        <B52Chip
+                            key={`s${si}-c${ci}`}
+                            value={stack.value}
+                            isTournament={!!isTournament}
+                            size={chipSize}
+                            style={{ left: `${pos.x}px`, bottom: `${pos.y + ci * STACK_OFFSET_Y}px`, zIndex: si * 10 + ci }}
+                        />
+                    ) : (
                         <img
                             key={`s${si}-c${ci}`}
                             src={getChipImageUrl(stack.file)}

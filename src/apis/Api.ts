@@ -1,5 +1,5 @@
 import HTTPClient from "./HTTPClient";
-import { hasContent, hasValue } from "@block52/ui-sdk/helpers";
+import { hasContent, hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import type {
     PlayerSearchParams,
     PlayersListResponse,
@@ -51,6 +51,11 @@ export class CosmosApi extends HTTPClient {
         this.get(`/cosmos/staking/v1beta1/validators?status=${status}&pagination.limit=100`, { signal });
     public getAccounts = (limit?: number) => this.get(`/cosmos/auth/v1beta1/accounts${limit ? `?pagination.limit=${limit}` : ""}`);
     public getBalanceByAddress = (address: string) => this.get(`/cosmos/bank/v1beta1/balances/${address}`);
+    /** Decoded txs matching an event query, oldest first (e.g. `hand_started.game_id='0x…'`). */
+    /** The newest transactions matching an event query (wallet history). */
+    public searchTxsNewest = (eventQuery: string, limit: number) => this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=${limit}`);
+    public searchTxs = (eventQuery: string, limit: number) =>
+        this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=1&limit=${limit}`);
     /** A committed tx by hash (404 until it is in a block); `tx_response.code` is its execution result. */
     public getTx = (hash: string) => this.get(`/cosmos/tx/v1beta1/txs/${hash}`);
     /** The table record (GameStateResponseDTO JSON in `game`): carries format, variant and name. */
@@ -135,6 +140,11 @@ function buildPlayerQuery(params: PlayerSearchParams): string {
     if (hasValue(params.offset)) q.set("offset", String(params.offset));
     const s = q.toString();
     return s ? `?${s}` : "";
+}
+
+/** The weekly release notes (Tech notes page): one JSON file, read from its full URL. */
+export class ReleaseNotesApi extends HTTPClient {
+    public getNotes = (url: string) => this.get<unknown>(url);
 }
 
 // Serialize a sessions page and its game filter, omitting empty filter fields.

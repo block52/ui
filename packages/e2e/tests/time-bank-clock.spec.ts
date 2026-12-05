@@ -44,8 +44,8 @@ test("the alarm clock arms the bank, the turn clock runs out first, then the ban
 
     await test.step("sit down; pre-flop comes to us", async () => {
         await page.goto(`/table/${CASH_GAME_ID}?autonewhand=false&autofold=false`);
-        await expect(page.getByText("Click to Join").first()).toBeVisible({ timeout: 15_000 });
-        await page.getByText(`Seat ${SEAT}`, { exact: true }).click();
+        await expect(page.getByRole("button", { name: /^Sit in seat \d+$/ }).first()).toBeVisible({ timeout: 15_000 });
+        await page.getByRole("button", { name: `Sit in seat ${SEAT}` }).click();
         await page.getByRole("button", { name: new RegExp(`Confirm & Join Seat ${SEAT}`, "i") }).click();
         await expect(page.locator(".btn-call")).toBeVisible({ timeout: 15_000 });
     });
@@ -62,7 +62,7 @@ test("the alarm clock arms the bank, the turn clock runs out first, then the ban
         // The stub posts blinds without recording them, so the turn clock's
         // anchor is a big blind recorded `turnAgoMs` ago.
         const bot = s.gameState.players.find(p => p.seat !== SEAT)!;
-        const last: Action = { playerId: bot.address, seat: bot.seat, action: "post-big-blind", amount: "20000000", round: "preflop", index: 1, timestamp: now - turnAgoMs };
+        const last: Action = { playerId: bot.address, seat: bot.seat, action: "post-big-blind", amount: "20000000", round: "preflop", index: 1, timestamp: now - turnAgoMs }; // the clock starts at the stamp, as the engine on main runs it
         // `turnNo` adds earlier actions so each step is a NEW turn: the timer
         // keeps one turn's anchor steady across re-stamped frames (#561).
         const earlier = Array.from({ length: bank.turnNo ?? 0 }, (_, i): Action => ({ ...last, action: "post-small-blind", amount: "10000000", index: 0, timestamp: last.timestamp - 1_000 - i }));
@@ -112,7 +112,7 @@ test("the alarm clock arms the bank, the turn clock runs out first, then the ban
         }
     });
 
-    await test.step("armed: tapped with 21s left; the 25s pre-flop clock keeps counting, it does not jump to 70", async () => {
+    await test.step("armed: tapped with 21s left; the 25s turn clock keeps counting, it does not jump to 70", async () => {
         await inject(turn(4_000, { remainingMs: 30_000, lastGrantMs: 45_000, tappedAgoMs: 500, offered: false, turnNo: 1 }));
         await expect(clock).toHaveAttribute("data-state", "armed");
         await expect(countdown).toHaveText(/^(2[01]|19)$/);
@@ -120,13 +120,13 @@ test("the alarm clock arms the bank, the turn clock runs out first, then the ban
     });
 
     await test.step("running: the turn clock is spent; a fresh 45s countdown runs on the bank", async () => {
-        await inject(turn(35_000, { remainingMs: 30_000, lastGrantMs: 45_000, tappedAgoMs: 14_000, offered: false, turnNo: 2 }));
+        await inject(turn(35_000, { remainingMs: 30_000, lastGrantMs: 45_000, tappedAgoMs: 24_000, offered: false, turnNo: 2 }));
         await expect(clock).toHaveAttribute("data-state", "running");
         await expect(countdown).toHaveText(/^3[3-5]$/);
         await shot("3-running");
     });
 
-    await test.step("flop: the table's full 25s clock, the same as pre-flop", async () => {
+    await test.step("flop: the table's full 25s clock", async () => {
         await inject(turn(1_000, { remainingMs: 45_000, offered: true, turnNo: 4, round: "flop" }));
         await expect(clock).toHaveAttribute("data-state", "ready");
         await expect(countdown).toHaveText(/^2[34]$/);

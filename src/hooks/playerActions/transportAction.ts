@@ -6,20 +6,18 @@
  * index is assigned by the chain at execution from committed state
  * (pokerchain#273), so the client never supplies one.
  *
- * These helpers are plain async functions (no React context). The latest
- * game-state snapshot is published by GameStateContext via setLatestGameState()
- * for callers that need to resolve state off the React tree (join seat
- * resolution, SNG finishing order).
+ * These helpers are plain async functions (no React context). Each table's
+ * latest game-state snapshot (its logical track, below) is published by its
+ * GameStateProvider and read through useLogicalTrack().
  */
-import { TexasHoldemStateDTO } from "@block52/poker-vm-sdk";
+import { NonPlayerActionType, TexasHoldemStateDTO } from "@block52/poker-vm-sdk";
 import type { TrackMeta } from "@block52/poker-ui-core/bus/types";
 
 import type { NetworkEndpoints } from "../../context/NetworkContext";
 import type { PlayerActionResult } from "@block52/poker-ui-core/types";
 import { getSigningClient } from "../../utils/cosmos/client";
+import { bankSpentData, withBankSpentData } from "../../utils/bankClockReport";
 import { hasElements } from "@block52/ui-sdk/helpers";
-
-let latestGameState: TexasHoldemStateDTO | undefined;
 
 /**
  * Provenance of a logical-track snapshot (ui#609): the relay's `optimistic`
@@ -30,25 +28,44 @@ let latestGameState: TexasHoldemStateDTO | undefined;
  */
 export type LatestGameStateMeta = TrackMeta;
 
-/** Logical-track observers, notified on every snapshot published below. */
-type LatestGameStateListener = (gameState: TexasHoldemStateDTO | undefined, meta: LatestGameStateMeta) => void;
-const latestGameStateListeners = new Set<LatestGameStateListener>();
-
-/** Published by the bus at ingest on every state update (and by the provider on reset). */
-export function setLatestGameState(gameState: TexasHoldemStateDTO | undefined, meta: LatestGameStateMeta): void {
-    latestGameState = gameState;
-    latestGameStateListeners.forEach(listener => listener(gameState, meta));
-}
+/** Logical-track observers, notified on every snapshot published. */
+export type LatestGameStateListener = (gameState: TexasHoldemStateDTO | undefined, meta: LatestGameStateMeta) => void;
 
 /**
- * Subscribe to the logical track (the immediate-at-ingest snapshot the bus
- * publishes). Returns an unsubscribe function. Used by the outbound action
- * submission controller to read fresh confirmation signals without polling.
+ * The LOGICAL track for one table: the freshest ingested snapshot, published by
+ * that table's GameMessageBus at ingest, and read by every submission decision
+ * (the action-submit controller, auto-new-hand, call-the-clock, join seat
+ * resolution, SNG claim).
+ *
+ * One per GameStateProvider (ui#834). It used to be a single module-level
+ * variable, which was fine with one table but, with several tables mounted
+ * (multi-tabling, ui#55), let whichever table ingested last overwrite the state
+ * every other table's submissions and auto-actions read.
  */
-export function subscribeLatestGameState(listener: LatestGameStateListener): () => void {
-    latestGameStateListeners.add(listener);
-    return () => {
-        latestGameStateListeners.delete(listener);
+export interface LogicalTrack {
+    /** Latest snapshot, or undefined before the first state / after a reset. */
+    get(): TexasHoldemStateDTO | undefined;
+    /** Published by the bus at ingest on every state update (and by the provider on reset). */
+    set(gameState: TexasHoldemStateDTO | undefined, meta: LatestGameStateMeta): void;
+    /** Subscribe to every published snapshot. Returns an unsubscribe function. */
+    subscribe(listener: LatestGameStateListener): () => void;
+}
+
+export function createLogicalTrack(): LogicalTrack {
+    let latest: TexasHoldemStateDTO | undefined;
+    const listeners = new Set<LatestGameStateListener>();
+    return {
+        get: () => latest,
+        set: (gameState, meta) => {
+            latest = gameState;
+            listeners.forEach(listener => listener(gameState, meta));
+        },
+        subscribe: listener => {
+            listeners.add(listener);
+            return () => {
+                listeners.delete(listener);
+            };
+        }
     };
 }
 
@@ -77,11 +94,6 @@ export function nextActionIndex(gameState: TexasHoldemStateDTO | undefined): num
     // prior empty-table default while staying correct for a seeded table whose
     // count is already non-zero.
     return (gameState?.actionCount ?? 0) + 1;
-}
-
-/** Latest snapshot, for callers that resolve their own index (join). */
-export function getLatestGameState(): TexasHoldemStateDTO | undefined {
-    return latestGameState;
 }
 
 /**
@@ -126,7 +138,9 @@ export async function executeTransportAction(
     data?: string
 ): Promise<PlayerActionResult> {
     try {
-        return await broadcastAction(tableId, action, amount, network, data);
+        // A time bank tap is not the move that spends the bank.
+        const bankData = action === NonPlayerActionType.TIME_BANK ? undefined : bankSpentData(tableId, Date.now());
+        return await broadcastAction(tableId, action, amount, network, withBankSpentData(data, bankData));
     } catch (err) {
         // No account-sequence recovery here, deliberately. From SDK 1.4.1
         // performActionSync signs UNORDERED (poker-vm#2619): gameplay txs carry

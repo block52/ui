@@ -5,9 +5,11 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import "react-toastify/dist/ReactToastify.css";
 import App from "./App";
+import { initLanguage } from "./i18n";
 import { Profiler } from "react";
 import { NetworkProvider } from "./context/NetworkContext";
 import { getCosmosMnemonic, setCosmosMnemonic, setCosmosAddress } from "./utils/cosmos/storage";
+import { WELCOME_PENDING_KEY } from "./utils/welcomeSetup";
 
 
 const projectId = import.meta.env.VITE_PROJECT_ID;
@@ -31,10 +33,14 @@ if (!getCosmosMnemonic()) {
         const [account] = await wallet.getAccounts();
         setCosmosMnemonic(wallet.mnemonic);
         setCosmosAddress(account.address);
+        // A brand-new visitor: the lobby offers the first-visit setup (back up the words, add money).
+        localStorage.setItem(WELCOME_PENDING_KEY, "1");
     } catch (err) {
         console.error("Failed to auto-generate Cosmos wallet:", err);
     }
 }
+
+initLanguage();
 
 const root = createRoot(document.getElementById("app") as HTMLElement);
 
