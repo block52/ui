@@ -1,0 +1,805 @@
+/*
+ * Bad Beat — a full table skin (table style "badbeat", Dzeezbtc/ui#36), drawn
+ * from the Bad Beat concept (design/concepts/09-bad-beat).
+ *
+ * The table root carries data-skin="flagship" and data-look="badbeat": the
+ * flagship sheet supplies only the shared plumbing (the clean top bar, the
+ * tools under the balance, the settings cog, seat and bet positions, banners
+ * and clocks), and everything you see is redrawn here in the concept's look:
+ * a thick graphite rail tipped back on a steel-blue felt, broadcast plates
+ * (square avatar inside, stack in condensed italic), the face-down crimson
+ * "BB" cards over each plate, a white D disc, slanted pot and action tags,
+ * your cards big at the bottom with "You $412.50 · Pair of queens", and the
+ * action panel as one card: "Your turn · $10 to call", presets, slider and
+ * amount, pot odds, then Fold / Call / Raise. Same controls, same behaviour.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@700;800&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+/* ---------- palette ---------- */
+[data-look="badbeat"] {
+    --fs-bg: #0a0c0f;
+    --fs-bg-rgb: 10, 12, 15;
+    --fs-bg2: #111419;
+    --fs-bg3-rgb: 24, 28, 34;
+    --fs-glass-rgb: 17, 20, 25;
+    --fs-glass: rgba(17, 20, 25, 0.88);
+    --fs-line: rgba(220, 228, 240, 0.09);
+    --fs-line2: rgba(220, 228, 240, 0.18);
+    --fs-fg: #eef1f5;
+    --fs-muted: #8d96a3;
+    --fs-faint: #5a626e;
+    --fs-vi: #ff2d55;
+    --fs-vi-rgb: 255, 45, 85;
+    --fs-vi-soft: #ff5c7a;
+    --fs-vi-mid: #ff5c7a;
+    --fs-mag: #ff2d55;
+    --fs-mag-rgb: 255, 45, 85;
+    --fs-blue: #ff5c7a;
+    --fs-blue-rgb: 255, 92, 122;
+    --fs-cyan: #9fd8ff;
+    --fs-cyan2: #ff5c7a;
+    --fs-cyan-rgb: 159, 216, 255;
+    --fs-hot: #ff5c7a;
+    --fs-hot-rgb: 255, 92, 122;
+    --fs-gold: #f5c542;
+    --fs-good: #2ee59d;
+    --fs-grad: linear-gradient(120deg, #ff2d55, #ff4167);
+    --fs-disp: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+    --fs-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    --bb-cond: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+    /* card ranks: the full-width cut, so a Q never reads as a 0 */
+    --bb-rank: "Barlow", ui-sans-serif, system-ui, sans-serif;
+    --bb-red: #ff2d55;
+    --bb-bg3: #181c22;
+    --bb-steel: #262b33;
+}
+
+/* ---------- cards: white, condensed italic ranks; backs pink hatched "BB" ---------- */
+[data-look="badbeat"] .fs-card {
+    background: #fff;
+    color: #0a0c0f;
+    font-family: var(--bb-rank);
+    border-radius: 11% / 8%;
+    box-shadow:
+        inset 0 0 0 1px rgba(10, 12, 15, 0.12),
+        0 10px 18px -8px rgba(0, 0, 0, 0.8);
+}
+[data-look="badbeat"] .fs-card.fs-red {
+    color: #e0102f;
+}
+[data-look="badbeat"] .fs-card::after {
+    content: none;
+}
+/* clear at a glance: a big heavy rank, a big suit under it, a bigger one in the corner */
+[data-look="badbeat"] .fs-card .fs-r {
+    left: 9%;
+    top: 2%;
+    font-family: var(--bb-rank);
+    font-weight: 800;
+    font-size: 46cqw;
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+[data-look="badbeat"] .fs-card .fs-s {
+    left: 10%;
+    top: calc(6% + 44cqw);
+    font-size: 34cqw;
+    line-height: 1;
+}
+[data-look="badbeat"] .fs-card .fs-pip {
+    font-size: 54cqw;
+}
+[data-look="badbeat"] .fs-card.fs-back {
+    background:
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 2px 7px),
+        linear-gradient(160deg, #ff8aa1, #ff4f74);
+    box-shadow:
+        inset 0 0 0 2px #fff,
+        0 8px 14px -6px rgba(0, 0, 0, 0.7);
+}
+[data-look="badbeat"] .fs-card.fs-back::after {
+    content: "BB";
+    display: grid;
+    place-items: center;
+    background: none;
+    opacity: 1;
+    color: #3a0d18;
+    font-family: var(--bb-cond);
+    font-weight: 900;
+    font-style: italic;
+    font-size: 34cqw;
+    letter-spacing: -0.06em;
+}
+
+/* ---------- seats: the concept's broadcast plate ----------
+ * [square avatar | "Seat 6" over the stack], one row, 150px wide. The round
+ * avatar above the plate is gone; the avatar sits inside the plate's left. */
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) .badge-container {
+    position: relative;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center;
+    gap: 0 !important;
+    width: 150px !important;
+    min-width: 0 !important;
+    margin: 0 auto;
+    padding: 6px 12px 6px 52px !important;
+    border-radius: 12px !important;
+    background: rgba(17, 20, 25, 0.88) !important;
+    border: 1px solid var(--fs-line2) !important;
+    box-shadow: 0 14px 30px -14px #000 !important;
+    backdrop-filter: blur(10px);
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) .badge-number {
+    display: block !important;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0;
+    background: none !important;
+    box-shadow: none !important;
+    color: var(--fs-muted) !important;
+    font-family: var(--fs-sans) !important;
+    font-weight: 500 !important;
+    font-size: 12px !important;
+    line-height: 1.2;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="seat"] .badge-number::before {
+    content: "Seat\00a0";
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="hero-seat"] .badge-number {
+    font-size: 0 !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="hero-seat"] .badge-number::before {
+    content: "You";
+    font-size: 12px;
+    color: var(--bb-red);
+    font-weight: 700;
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) .badge-value {
+    font-family: var(--bb-cond) !important;
+    font-weight: 800 !important;
+    font-style: italic;
+    font-size: 21px !important;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="hero-seat"] .badge-value::before {
+    content: none;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="hero-seat"] .badge-container {
+    border-color: rgba(255, 45, 85, 0.8) !important;
+    box-shadow:
+        0 0 0 1px rgba(255, 45, 85, 0.5),
+        0 0 26px rgba(255, 45, 85, 0.35) !important;
+}
+/* the avatar: a 36px rounded square inside the plate's left */
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [data-part="seat-avatar"],
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [class*="avatarChip"] {
+    display: block !important;
+    position: absolute !important;
+    z-index: 6 !important;
+    top: 0 !important;
+    left: calc(50% - 75px + 8px) !important;
+    right: auto !important;
+    width: 36px !important;
+    height: 36px !important;
+    margin: 0 !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+}
+/* the plate sits where the avatar's circle was */
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) > div:last-child > div.absolute {
+    top: -8px !important;
+    z-index: 5;
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) > div:last-child > div.h-\[55px\] {
+    height: 44px !important;
+}
+/* their two face-down cards sit side by side over the plate, a little fanned */
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [data-part="hole-cards"] {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    flex-direction: row !important;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 3px !important;
+    height: 56px;
+    margin-bottom: 2px;
+    z-index: 0;
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [data-part="hole-cards"] .fs-card {
+    width: 38px !important;
+    height: auto !important;
+    margin: 0 !important;
+    opacity: 1 !important;
+    transform-origin: 50% 100%;
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [data-part="hole-cards"] .fs-card:first-child {
+    transform: rotate(-5deg) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [data-part="hole-cards"] .fs-card + .fs-card {
+    margin: 0 !important;
+    transform: rotate(5deg) !important;
+}
+/* your two at your seat: face up, the same size as everyone's */
+[data-skin="flagship"][data-look="badbeat"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card {
+    width: 40px !important;
+}
+/* shown at showdown: a size up, still over the plate */
+[data-skin="flagship"][data-look="badbeat"] [data-part="seat"] [data-part="hole-cards"][data-shown] .fs-card {
+    width: 46px !important;
+}
+[data-skin="flagship"][data-look="badbeat"] :is([data-part="seat"], [data-part="hero-seat"]) [data-part="hole-cards"] > div:not(.fs-card) {
+    display: none;
+}
+
+/* ---------- what a player just did: a slanted white tag ---------- */
+[data-skin="flagship"][data-look="badbeat"] .seat-banner-box:has(.action-display-content) {
+    border-radius: 0 !important;
+    transform: skewX(-12deg);
+    background: var(--fs-fg) !important;
+    border: 0 !important;
+    box-shadow: 0 6px 14px -6px #000 !important;
+}
+[data-skin="flagship"][data-look="badbeat"] .seat-banner-box :is(.action-display-text, .action-display-amount) {
+    color: #0a0c0f !important;
+    font-family: var(--bb-cond) !important;
+    font-weight: 800 !important;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+/* ---------- whose turn on the table: the clock ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="turn-clock-fill"] {
+    background: var(--bb-red) !important;
+}
+
+/* ---------- dealer: a white "D" disc on the plate's top corner ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="seat-dealer"] {
+    width: 30px !important;
+    height: 30px !important;
+    top: -12px !important;
+    left: calc(50% + 60px) !important;
+    background: #fff !important;
+    box-shadow:
+        0 0 0 2px #0a0c0f,
+        0 6px 10px -4px #000 !important;
+    font-family: var(--bb-cond) !important;
+    font-weight: 900 !important;
+    font-style: italic;
+    font-size: 18px !important;
+    color: #0a0c0f !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="seat"]:is([data-card-side="left"], [data-card-side="up"]) [data-part="seat-dealer"],
+[data-skin="flagship"][data-look="badbeat"] [data-part="hero-seat"] [data-part="seat-dealer"] {
+    top: -12px !important;
+    left: calc(50% + 60px) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="seat-dealer"] {
+    z-index: 8 !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="seat-dealer"]::after {
+    content: none;
+}
+
+/* ---------- pot and bets: slanted broadcast labels ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="pot"] {
+    border-radius: 0 !important;
+    border: 0 !important;
+    border-left: 3px solid var(--bb-red) !important;
+    background: rgba(10, 12, 15, 0.78) !important;
+    transform: skewX(-12deg);
+    font-family: var(--bb-cond) !important;
+    font-style: italic;
+    font-size: 18px !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="pot"] .fs-pot-name {
+    font-family: var(--bb-cond);
+    color: var(--fs-muted);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="pot"] .fs-pot-value {
+    font-family: var(--bb-cond);
+    font-weight: 800;
+    font-size: 1.2em;
+}
+[data-skin="flagship"][data-look="badbeat"] :is(.pot-pill-label, .chip-caption) {
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: none !important;
+    font-family: var(--bb-cond) !important;
+    font-weight: 800;
+    font-style: italic;
+    text-shadow: 0 2px 6px #000;
+}
+/* a bet: the chips and the amount in condensed italic, no pill behind them */
+[data-skin="flagship"][data-look="badbeat"] [class*="bg-[#00000054]"] {
+    background: none !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [class*="bg-[#00000054]"] > span[class*="text-[#dbd3d3]"] {
+    color: #fff !important;
+    font-family: var(--bb-cond);
+    font-weight: 800 !important;
+    font-style: italic;
+    font-size: 1.15em;
+    text-shadow: 0 2px 6px #000;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="board-slot"] {
+    border-radius: 9px !important;
+    background: rgba(255, 255, 255, 0.025);
+    box-shadow: inset 0 0 0 1px rgba(220, 228, 240, 0.1);
+}
+
+/* ---------- top bar ---------- */
+[data-look="badbeat"] .fs-topbar-game {
+    font-family: var(--bb-cond);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 1.15em;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* ---------- street tracker: under the game title ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="street-tracker"] {
+    top: calc(env(safe-area-inset-top) + 60px);
+    left: calc(env(safe-area-inset-left) + 14px);
+    transform: none;
+    display: flex;
+    gap: 3px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(17, 20, 25, 0.85);
+    border: 1px solid var(--fs-line);
+    pointer-events: none;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="street-tracker"] span {
+    padding: 3px 11px;
+    transform: skewX(-12deg);
+    background: var(--bb-bg3);
+    font-family: var(--bb-cond);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fs-faint);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="street-tracker"] span[data-state="done"] {
+    color: var(--fs-muted);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="street-tracker"] span[data-state="now"] {
+    background: var(--bb-red);
+    color: #fff;
+}
+[data-skin="flagship"][data-look="badbeat"][data-orient="portrait"] [data-part="street-tracker"] {
+    top: calc(env(safe-area-inset-top) + 54px);
+    left: calc(env(safe-area-inset-left) + 10px);
+}
+[data-skin="flagship"][data-look="badbeat"][data-orient="portrait"] [data-part="street-tracker"] span {
+    padding: 2px 8px;
+    font-size: 12px;
+}
+
+/* ---------- you, big at the bottom: your cards and "You $412.50 · Pair of queens" ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-dock"] {
+    position: fixed;
+    z-index: 40;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 18px);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    pointer-events: none;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-cards"] {
+    display: flex;
+    gap: 8px;
+}
+[data-skin="flagship"][data-look="badbeat"] .bb-hero-card {
+    width: 84px;
+    box-shadow: 0 18px 30px -10px rgba(0, 0, 0, 0.8);
+}
+[data-skin="flagship"][data-look="badbeat"] .bb-hero-card:first-child {
+    transform: rotate(-4deg);
+}
+[data-skin="flagship"][data-look="badbeat"] .bb-hero-card + .bb-hero-card {
+    transform: rotate(4deg);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 7px 16px;
+    border-radius: 10px;
+    background: rgba(17, 20, 25, 0.92);
+    border: 1px solid var(--fs-line2);
+    white-space: nowrap;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] span {
+    font-size: 13px;
+    color: var(--fs-muted);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] b {
+    font-family: var(--bb-cond);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 24px;
+    color: var(--fs-fg);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] .bb-hero-strength {
+    color: var(--fs-fg);
+    font-weight: 600;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-dock"][data-mine] [data-part="bb-hero-info"] {
+    border-color: var(--bb-red);
+    box-shadow: 0 0 24px rgba(255, 45, 85, 0.35);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-dock"][data-folded] [data-part="bb-hero-cards"] {
+    opacity: 0.3;
+    filter: grayscale(1);
+}
+/* the dock says the hand strength; the panel says it is your turn */
+[data-skin="flagship"][data-look="badbeat"] [data-part="hand-strength"],
+[data-skin="flagship"][data-look="badbeat"] [data-part="turn-status"][data-mine] {
+    display: none;
+}
+
+/* ---------- the action panel: one card, bottom right ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="footer"] {
+    left: auto !important;
+    right: calc(env(safe-area-inset-right) + 18px);
+    bottom: calc(env(safe-area-inset-bottom) + 18px) !important;
+    width: 430px !important;
+    height: auto !important;
+    background: none !important;
+    backdrop-filter: none !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="footer"] > div,
+[data-skin="flagship"][data-look="badbeat"] [data-part="footer"] > div > div:not([data-part]) {
+    position: relative !important;
+    height: auto !important;
+    max-width: none !important;
+    padding: 0 !important;
+    bottom: auto !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="action-panel"] {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 14px;
+    border-radius: 16px !important;
+    background: rgba(17, 20, 25, 0.9) !important;
+    border: 1px solid var(--fs-line2);
+    backdrop-filter: blur(16px);
+    box-shadow: 0 30px 60px -20px #000;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="action-panel"] > * {
+    margin: 0 !important;
+}
+/* the concept's order: header, presets, slider + amount, pot odds, then the buttons */
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-panel-head"] {
+    order: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    color: var(--fs-muted);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-panel-head"] b {
+    color: var(--bb-red);
+    font-weight: 600;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="action-panel"] > :has(> .btn-pot) {
+    order: 1;
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 5px !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] {
+    order: 2;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-panel-odds"] {
+    order: 3;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--fs-muted);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="bb-panel-odds"] b {
+    color: var(--fs-fg);
+    font-weight: 600;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="action-panel"] > :has(> :is(.btn-fold, .btn-check, .btn-call)) {
+    order: 4;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1.3fr;
+    gap: 8px !important;
+}
+/* presets: small steel keys */
+[data-skin="flagship"][data-look="badbeat"] :is(.btn-pot, .btn-all-in) {
+    height: 34px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    background: var(--bb-bg3) !important;
+    border: 1px solid var(--fs-line) !important;
+    color: var(--fs-muted) !important;
+    font-family: var(--fs-sans) !important;
+    font-size: 12px !important;
+    font-style: normal !important;
+    font-weight: 600 !important;
+    text-transform: none !important;
+    box-shadow: none !important;
+    transform: none !important;
+}
+[data-skin="flagship"][data-look="badbeat"] .btn-all-in {
+    color: var(--bb-red) !important;
+    border-color: rgba(255, 45, 85, 0.45) !important;
+}
+/* slider + amount */
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] {
+    padding: 0 !important;
+    gap: 10px;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] > * {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] .btn-slider {
+    width: 30px !important;
+    height: 30px !important;
+    padding: 0 !important;
+    border-radius: 8px !important;
+    background: var(--bb-bg3) !important;
+    border: 1px solid var(--fs-line) !important;
+    color: var(--fs-muted) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] input[type="range"] {
+    flex: 1;
+    accent-color: var(--bb-red);
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] input[type="range"]::-webkit-slider-thumb {
+    width: 18px !important;
+    height: 18px !important;
+    border-radius: 5px !important;
+    background: #fff !important;
+    border: 0 !important;
+    box-shadow: 0 0 0 3px var(--bb-red) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] input[type="range"]::-moz-range-thumb {
+    border-radius: 5px !important;
+    background: #fff !important;
+    box-shadow: 0 0 0 3px var(--bb-red) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] input:not([type="range"]) {
+    width: 110px !important;
+    height: 40px !important;
+    padding: 0 10px !important;
+    border-radius: 9px !important;
+    background: #0a0c0f !important;
+    border: 1px solid var(--fs-line2) !important;
+    font-family: var(--bb-cond) !important;
+    font-weight: 800;
+    font-style: italic;
+    font-size: 22px !important;
+    text-align: right;
+}
+/* Fold / Call / Raise */
+[data-skin="flagship"][data-look="badbeat"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise, .btn-deal, .btn-small-blind, .btn-big-blind) {
+    height: 52px !important;
+    min-height: 0 !important;
+    padding: 0 6px !important;
+    flex-direction: column;
+    gap: 2px !important;
+    border-radius: 12px !important;
+    font-family: var(--bb-cond) !important;
+    font-weight: 800 !important;
+    font-style: italic;
+    font-size: 22px !important;
+    line-height: 1 !important;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    transform: none !important;
+}
+[data-skin="flagship"][data-look="badbeat"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) :is(span, small) {
+    font-family: var(--fs-sans) !important;
+    font-style: normal;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    text-transform: none;
+    letter-spacing: 0;
+    opacity: 0.85;
+}
+[data-skin="flagship"][data-look="badbeat"] .btn-fold {
+    background: var(--bb-bg3) !important;
+    border: 1px solid var(--fs-line2) !important;
+    color: var(--fs-muted) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] :is(.btn-check, .btn-call, .btn-small-blind, .btn-big-blind) {
+    background: var(--bb-steel) !important;
+    border: 1px solid var(--fs-line2) !important;
+    color: var(--fs-fg) !important;
+}
+[data-skin="flagship"][data-look="badbeat"] :is(.btn-raise, .btn-deal) {
+    background: var(--bb-red) !important;
+    border: 0 !important;
+    color: #fff !important;
+    box-shadow: 0 12px 30px -10px rgba(255, 45, 85, 0.9) !important;
+}
+
+/* ---------- top-up sits over "Seat me" on the left, clear of the panel ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="side-actions"]:has([data-part="top-up"]) {
+    left: calc(env(safe-area-inset-left) + 18px) !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: calc(env(safe-area-inset-bottom) + 140px) !important;
+    transform: none !important;
+}
+
+/* ---------- the turn label (while you wait) ---------- */
+[data-skin="flagship"][data-look="badbeat"] [data-part="turn-status"] {
+    border-radius: 10px;
+}
+[data-skin="flagship"][data-look="badbeat"] [data-part="turn-status"] b {
+    font-family: var(--bb-cond);
+    font-style: italic;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+/* ---------- upright phone: the panel full width at the bottom, no dock ---------- */
+[data-skin="flagship"][data-look="badbeat"][data-orient="portrait"] [data-part="footer"] {
+    left: 0 !important;
+    right: 0;
+    bottom: 0 !important;
+    width: auto !important;
+    padding: 0 8px calc(env(safe-area-inset-bottom) + 8px) !important;
+}
+[data-skin="flagship"][data-look="badbeat"][data-orient="portrait"] [data-part="action-panel"] {
+    gap: 8px;
+    padding: 10px;
+}
+[data-skin="flagship"][data-look="badbeat"][data-orient="portrait"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) {
+    height: 46px !important;
+    font-size: 19px !important;
+}
+[data-skin="flagship"][data-look="badbeat"][data-orient="portrait"] [data-part="bb-hero-dock"] {
+    display: none;
+}
+
+/* ---------- phone held sideways: the panel in a column on the right ----------
+ * The stage leaves BADBEAT_SIDE_COLUMN (290px) on the right (stageGeometry). */
+@media (orientation: landscape) and (max-height: 500px) {
+    [data-skin="flagship"][data-look="badbeat"] [data-part="footer"] {
+        right: calc(env(safe-area-inset-right) + 8px);
+        bottom: 8px !important;
+        width: 276px !important;
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="action-panel"] {
+        gap: 6px;
+        padding: 9px;
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] > div:first-child:has(> span) {
+        display: none;
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="raise-slider"] input:not([type="range"]) {
+        width: 76px !important;
+        height: 30px !important;
+        font-size: 17px !important;
+    }
+    [data-skin="flagship"][data-look="badbeat"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) {
+        height: 40px !important;
+        font-size: 16px !important;
+    }
+    [data-skin="flagship"][data-look="badbeat"] :is(.btn-pot, .btn-all-in) {
+        height: 26px !important;
+        font-size: 10.5px !important;
+    }
+    /* as the concept sideways: no pot line (the pot is on the table), so the bet-size row fits */
+    [data-skin="flagship"][data-look="badbeat"] [data-part="bb-panel-odds"] {
+        display: none;
+    }
+    /* your big cards and "You" box top right, as in the concept */
+    [data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-dock"] {
+        left: auto;
+        right: calc(env(safe-area-inset-right) + 8px);
+        top: calc(env(safe-area-inset-top) + 86px);
+        bottom: auto;
+        transform: none;
+        align-items: center;
+        gap: 8px;
+    }
+    [data-skin="flagship"][data-look="badbeat"] .bb-hero-card {
+        width: 56px;
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] {
+        margin: 0;
+        padding: 6px 10px;
+        gap: 6px;
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] b {
+        font-size: 19px;
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="bb-hero-info"] span {
+        font-size: 11.5px;
+    }
+    /* the street tracker between your cards and the panel */
+    [data-skin="flagship"][data-look="badbeat"] [data-part="street-tracker"] {
+        top: calc(env(safe-area-inset-top) + 178px);
+        left: auto;
+        right: calc(env(safe-area-inset-right) + 8px);
+    }
+    [data-skin="flagship"][data-look="badbeat"] [data-part="street-tracker"] span {
+        padding: 2px 9px;
+        font-size: 13px;
+    }
+    /* "Waiting (Seat N's turn)" in the bottom-left corner, clear of the table */
+    [data-skin="flagship"][data-look="badbeat"] [data-part="turn-status"] {
+        left: calc(env(safe-area-inset-left) + 8px) !important;
+        right: auto;
+        top: auto;
+        bottom: calc(env(safe-area-inset-bottom) + 8px) !important;
+    }
+}
+
+/* ---------- portaled panels ---------- */
+.fs-radio-panel[data-look="badbeat"] {
+    background: rgba(17, 20, 25, 0.6) !important;
+}
+
+/* ---------- bets: plain white chip discs, as in the concept ---------- */
+[data-look="badbeat"] .b52-chip {
+    background: radial-gradient(circle at 45% 38%, #ffffff 0%, #eef0f3 55%, #c9ced6 100%) !important;
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.35),
+        0 3px 0 #9aa1ab,
+        0 6px 8px -3px rgba(0, 0, 0, 0.85) !important;
+}
+[data-look="badbeat"] .b52-chip::before,
+[data-look="badbeat"] .b52-chip::after,
+[data-look="badbeat"] .b52-chip > * {
+    display: none !important;
+}
+
+/* ---------- the flat Broadcast chip (BadBeatChip): the 3D table's chip, face on ---------- */
+.bb-chip {
+    position: absolute;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle, var(--c) 0 26%, #fff 26% 29%, transparent 29%),
+        radial-gradient(circle, #15181d 0 58%, transparent 58%),
+        repeating-conic-gradient(from -8deg, var(--c) 0 38deg, #15181d 38deg 60deg);
+    box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.6),
+        0 2px 0 #0b0d10,
+        0 4px 6px -2px rgba(0, 0, 0, 0.7);
+}
+.bb-chip::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 9%;
+    height: 32%;
+    background: var(--slash, #fff);
+    transform: translate(-50%, -50%) skewX(-18deg);
+}

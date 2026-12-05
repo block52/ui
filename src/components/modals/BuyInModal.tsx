@@ -12,6 +12,7 @@ import { usdcToMicroBigInt, microToUsdc, parseUsdcToMicro } from "@block52/poker
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { useNetwork } from "../../context/NetworkContext";
 import { useGameStateContext } from "../../context/GameStateContext";
+import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
 import { getBlindsForDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { GameFormat } from "@block52/poker-vm-sdk";
 import DepositCore from "./DepositCore";
@@ -30,6 +31,7 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
     const cosmosWallet = useCosmosWallet();
     const { currentNetwork } = useNetwork();
     const { gameState, gameFormat } = useGameStateContext();
+    const logicalTrack = useLogicalTrack();
 
     // Use props if provided, otherwise fall back to hook
     const hookBuyIns = useMinAndMaxBuyIns();
@@ -202,7 +204,8 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
             // random empty seat at a Sit & Go (ui#969), the lowest at a cash table.
             const joinOptions: JoinTableOptions = {
                 amount: buyInMicrounits.toString(),
-                format: gameFormat
+                format: gameFormat,
+                gameState: logicalTrack.get()
             };
 
             await joinTable(tableId || "default-game-id", joinOptions, currentNetwork);
@@ -226,7 +229,8 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
         minBuyInFormatted,
         maxBuyInFormatted,
         currentNetwork,
-        gameFormat
+        gameFormat,
+        logicalTrack
     ]);
 
     // Per Commandment 7: Show error if buy-in values are missing from chain

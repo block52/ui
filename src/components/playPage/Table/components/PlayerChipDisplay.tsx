@@ -3,7 +3,19 @@ import { usePlayerChipData } from "../../../../hooks/player/usePlayerChipData";
 import { type BetSide, dealerSideFor } from "../../../../config/stageGeometry";
 import Chip from "../../common/Chip";
 import DealerButtonDisplay from "./DealerButtonDisplay";
+import ChipFlight from "./ChipFlight";
 import { hasValue } from "@block52/ui-sdk/helpers";
+import { useGameEvents } from "../../../../hooks/game/useGameEvents";
+import { antesFor, chipChange, slideStart, ANTE_PAUSE_MS } from "../../../../utils/chipMotion";
+import { prefersReducedMotion } from "../../../../utils/motion";
+
+interface Flight {
+    id: number;
+    amount: string;
+    delayMs: number;
+}
+
+let nextFlightId = 1;
 
 interface PlayerChipDisplayProps {
     seatIndex: number;
@@ -20,7 +32,9 @@ interface PlayerChipDisplayProps {
 
 /**
  * Single-seat bet group: the chip pill and, for the button seat, the dealer
- * button beside it. Subscribes per-seat to usePlayerChipData so a WS update
+ * button beside it. Chips slide out from the player when the bet grows (Dan's
+ * UI #3), fly into the pot when the round's bets are cleared (#4), and an ante
+ * shows briefly and flies into the pot (#7). Reduced motion: no movement. Subscribes per-seat to usePlayerChipData so a WS update
  * affecting one seat re-renders only that seat's chip (#424). Memoized so
  * prop-stable parent re-renders skip when this seat's chip amount and
  * position haven't changed.
@@ -28,6 +42,37 @@ interface PlayerChipDisplayProps {
 const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIndex, left, bottom, top, side, isDealer = false, isTournament }) => {
     const { chipAmount, collecting } = usePlayerChipData(seatIndex);
     const hasBet = !!chipAmount && chipAmount !== "0";
+    const playerActed = useGameEvents("playerActed");
+
+    const previousAmount = React.useRef(chipAmount);
+    // The closing bets were just collected into the pot (useClosingBetPresentation): they already
+    // moved there, so clearing them is not swept a second time.
+    const collected = React.useRef(false);
+    React.useEffect(() => {
+        if (collecting) collected.current = true;
+    }, [collecting]);
+    const [slideCount, setSlideCount] = React.useState(0);
+    const [flights, setFlights] = React.useState<Flight[]>([]);
+    const addFlight = React.useCallback((amount: string, delayMs: number) => setFlights(list => [...list, { id: nextFlightId++, amount, delayMs }]), []);
+    const endFlight = React.useCallback((id: number) => setFlights(list => list.filter(f => f.id !== id)), []);
+
+    // The bet grew: slide in. It was cleared: fly what was there into the pot.
+    React.useEffect(() => {
+        const before = previousAmount.current;
+        previousAmount.current = chipAmount;
+        const wasCollected = collected.current;
+        collected.current = false;
+        if (prefersReducedMotion()) return;
+        const change = chipChange(before, chipAmount);
+        if (change === "slideIn") setSlideCount(n => n + 1);
+        if (change === "sweep" && !wasCollected) addFlight(before, 0);
+    }, [chipAmount, addFlight]);
+
+    // Antes never sit as a bet: show each one at the bet spot, then into the pot.
+    React.useEffect(() => {
+        if (prefersReducedMotion()) return;
+        for (const amount of antesFor(seatIndex, playerActed.map(e => e.action))) addFlight(amount, ANTE_PAUSE_MS);
+    }, [playerActed, seatIndex, addFlight]);
     const centered = hasValue(top);
     const collectDir = side === "top" ? "down" : side === "bottom" ? "up" : side === "left" ? "right" : "left";
     const style = React.useMemo(
@@ -39,17 +84,30 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
         }),
         [left, bottom, top, centered]
     );
-    if (!hasBet && !isDealer) return null;
+    const start = slideStart(side);
+    const slideStyle = React.useMemo(() => ({ "--chip-from-x": `${start.x}px`, "--chip-from-y": `${start.y}px` }) as React.CSSProperties, [start.x, start.y]);
+
+    const flying = flights.map(f => (
+        <ChipFlight key={f.id} amount={f.amount} isTournament={isTournament} style={style} delayMs={f.delayMs} onDone={() => endFlight(f.id)} />
+    ));
+    if (!hasBet && !isDealer) return flying.length ? <>{flying}</> : null;
     return (
-        <div className="chip-position" data-collecting={collecting ? "true" : "false"} style={style}>
-            {/* With no bet, an empty box keeps the bet's footprint so the button sits where it would beside chips. */}
-            {hasBet ? (
-                <div className={collecting ? "chip-collecting" : undefined} data-collect-dir={collectDir}>
-                    <Chip amount={chipAmount} isTournament={isTournament} />
-                </div>
-            ) : <span className="bet-group-empty" />}
-            {isDealer && <DealerButtonDisplay side={dealerSideFor(side)} />}
-        </div>
+        <>
+            <div className="chip-position" data-collecting={collecting ? "true" : "false"} style={style}>
+                {/* With no bet, an empty box keeps the bet's footprint so the button sits where it would beside chips. */}
+                {hasBet ? (
+                    <div className={collecting ? "chip-collecting" : undefined} data-collect-dir={collectDir}>
+                        <span key={slideCount} className={slideCount > 0 ? "chip-slide-in" : undefined} style={slideStyle}>
+                            <Chip amount={chipAmount} isTournament={isTournament} />
+                        </span>
+                    </div>
+                ) : (
+                    <span className="bet-group-empty" />
+                )}
+                {isDealer && <DealerButtonDisplay side={dealerSideFor(side)} />}
+            </div>
+            {flying}
+        </>
     );
 });
 

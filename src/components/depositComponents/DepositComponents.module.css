@@ -58,7 +58,9 @@
 }
 
 .progressFill {
-    background-color: var(--accent-success);
+    /* Same look as the Block52 chart kit's progress bar (components/charts). */
+    background: linear-gradient(90deg, #059669, #34d399);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.45);
 }
 
 .txLink {

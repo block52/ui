@@ -1,15 +1,10 @@
 import { useEffect, useState, useCallback } from "react";
-import { Bar } from "react-chartjs-2";
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend } from "chart.js";
 import { CardStats, StatsSummary, RandomnessReport, IndexerStatus } from "./types";
 import { AnimatedBackground } from "../../components/common/AnimatedBackground";
 import { ExplorerHeader } from "../../components/explorer/ExplorerHeader";
-import styles from "./DistributionPage.module.css";
 import { useIndexerApi } from "../../context/IndexerApiContext";
-import { isNullish } from "@block52/ui-sdk/helpers";
-
-// Register Chart.js components
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
+import { ProgressBar, TrendChart } from "../../components/charts/Charts";
+import { cardShare } from "../../utils/chartMath";
 
 export default function DistributionPage() {
     const [cardStats, setCardStats] = useState<CardStats[]>([]);
@@ -85,66 +80,9 @@ export default function DistributionPage() {
     // Derive totals from card stats
     const totalCardsDealt = sortedCardStats.reduce((sum, c) => sum + c.total_appearances, 0);
 
-    // Prepare data for Chart.js
-    const chartData = {
-        labels: sortedCardStats.map(c => c.card),
-        datasets: [
-            {
-                label: "Card Frequency",
-                data: sortedCardStats.map(c => c.total_appearances),
-                backgroundColor: "rgba(75, 192, 192, 0.6)",
-                borderColor: "rgba(75, 192, 192, 1)",
-                borderWidth: 1
-            }
-        ]
-    };
-
-    const chartOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: {
-                position: "top" as const
-            },
-            title: {
-                display: true,
-                text: "Card Distribution Across All Hands (Proves Randomness)",
-                color: "#ffffff"
-            },
-            tooltip: {
-                callbacks: {
-                    afterLabel: (context: { parsed: { y: number | null } }) => {
-                        if (totalCardsDealt === 0 || isNullish(context.parsed.y)) return "";
-                        const percentage = ((context.parsed.y / totalCardsDealt) * 100).toFixed(2);
-                        return `${percentage}% of total dealt cards`;
-                    }
-                }
-            }
-        },
-        scales: {
-            x: {
-                title: {
-                    display: true,
-                    text: "Card",
-                    color: "#ffffff"
-                },
-                ticks: {
-                    color: "#ffffff"
-                }
-            },
-            y: {
-                title: {
-                    display: true,
-                    text: "Frequency (Times Dealt)",
-                    color: "#ffffff"
-                },
-                beginAtZero: true,
-                ticks: {
-                    color: "#ffffff"
-                }
-            }
-        }
-    };
+    // One point per card, in deck order, for the shared Block52 chart.
+    const cardPoints = sortedCardStats.map(c => ({ key: c.card, value: c.total_appearances }));
+    const expectedPerCard = totalCardsDealt / 52;
 
     const getResultBadge = (result: string) => {
         switch (result) {
@@ -163,7 +101,7 @@ export default function DistributionPage() {
         <div className="min-h-screen p-8 relative">
             <AnimatedBackground />
             <div className="max-w-7xl mx-auto relative z-10">
-                <ExplorerHeader title="Block Explorer" />
+                <ExplorerHeader title="Card distribution" />
 
                 {loading ? (
                     <div className="text-center py-12">
@@ -189,21 +127,10 @@ export default function DistributionPage() {
                                         {indexerStatus.blocks_indexed.toLocaleString()} / {indexerStatus.total_blocks.toLocaleString()} blocks
                                     </span>
                                 </div>
-                                <div className="w-full bg-gray-700 rounded-full h-4 overflow-hidden">
-                                    <div
-                                        className="h-4 rounded-full transition-all duration-500"
-                                        style={{
-                                            width: `${Math.min(indexerStatus.percent_complete, 100)}%`,
-                                            backgroundColor: indexerStatus.percent_complete >= 100 ? "#10b981" : "#3b82f6"
-                                        }}
-                                    />
-                                </div>
-                                <div className="mt-2 text-xs text-gray-400">
-                                    <span>{indexerStatus.percent_complete.toFixed(1)}% complete</span>
-                                </div>
+                                <ProgressBar value={indexerStatus.percent_complete} tone={indexerStatus.percent_complete >= 100 ? "green" : "violet"} label="Complete" />
                                 <div className="flex gap-6 mt-3 text-xs text-gray-500">
                                     <span>Hands: {indexerStatus.total_hands.toLocaleString()}</span>
-                                    <span>Hands: {indexerStatus.total_games.toLocaleString()}</span>
+                                    <span>Tables: {indexerStatus.total_games.toLocaleString()}</span>
                                     <span>Last block: #{indexerStatus.last_block_indexed.toLocaleString()}</span>
                                 </div>
                             </div>
@@ -230,10 +157,20 @@ export default function DistributionPage() {
                         </div>
 
                         {/* Chart */}
-                        <div className="bg-gray-800 rounded-lg shadow p-6 border border-gray-700">
-                            <div className={styles.chartContainer}>
-                                <Bar data={chartData} options={chartOptions} />
-                            </div>
+                        <div className="b52c-card p-6">
+                            <h2 className="text-base font-semibold text-white">Card distribution across all hands</h2>
+                            <p className="mt-1 mb-4 text-xs text-gray-400">How often each card was dealt. A fair deck keeps every card close to {expectedPerCard.toFixed(1)}.</p>
+                            <TrendChart
+                                points={cardPoints}
+                                height={320}
+                                format={v => `${v.toLocaleString()} times`}
+                                axisFormat={v => v.toLocaleString()}
+                                extra={p => [
+                                    ["Share of cards dealt", cardShare(p.value, totalCardsDealt)],
+                                    ["Expected", expectedPerCard.toFixed(1)]
+                                ]}
+                                ariaLabel="How often each card was dealt"
+                            />
                         </div>
 
                         {/* Chi-Squared Randomness Result */}

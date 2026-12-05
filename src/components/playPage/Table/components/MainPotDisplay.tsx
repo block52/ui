@@ -1,5 +1,7 @@
 import React from "react";
-import { formatPotLabel, PotName } from "@block52/poker-ui-core/utils/potTextUtils";
+import { formatPotLabel, potLabelParts, PotName } from "@block52/poker-ui-core/utils/potTextUtils";
+import { useTableStyle } from "../../../../context/TableStyleContext";
+import { usesFlagshipLayout } from "../../../../utils/tableStyle";
 import { PotPill } from "./PotPill";
 
 interface MainPotDisplayProps {
@@ -15,10 +17,19 @@ interface MainPotDisplayProps {
 }
 
 export const MainPotDisplay: React.FC<MainPotDisplayProps> = ({ amount, rawAmount, isTournamentStyle, asChips, label = "Main Pot" }) => {
+    const flagship = usesFlagshipLayout(useTableStyle());
     if (asChips) {
         return (
             <div className="pot-chips-secondary">
                 <PotPill amount={rawAmount} label={label} isTournament={isTournamentStyle} />
+            </div>
+        );
+    }
+    if (flagship) {
+        const { name, value } = potLabelParts(label, amount, isTournamentStyle);
+        return (
+            <div className="pot-display-secondary" data-part="pot">
+                <span className="fs-pot-name">{name}</span> <b className="fs-pot-value">{value}</b>
             </div>
         );
     }

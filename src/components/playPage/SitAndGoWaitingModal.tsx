@@ -17,6 +17,7 @@ import { getGameTypeMnemonic } from "@block52/poker-ui-core/utils/gameFormatUtil
 import { formatSitAndGoStackString } from "@block52/poker-ui-core/utils/numberUtils";
 import { AUTO_START_RETRY_MS, formatCountdown, formatStartsAt, isScheduledSng, scheduledSngPhase, shouldAutoStart, tournamentStartRule, waitingProgressText, waitsForStartTime } from "../../utils/scheduledSng";
 import styles from "./SitAndGoWaitingModal.module.css";
+import { ProgressBar } from "../charts/Charts";
 
 interface SitAndGoWaitingModalProps {
     tableId?: string;
@@ -218,11 +219,8 @@ const SitAndGoWaitingModal: React.FC<SitAndGoWaitingModalProps> = ({ tableId, on
                             </div>
 
                             {/* Progress bar */}
-                            <div className="w-full bg-gray-600 rounded-full h-2.5 mt-3">
-                                <div
-                                    className="bg-gradient-to-r from-blue-500 to-purple-500 h-2.5 rounded-full transition-all duration-500"
-                                    style={{ width: `${(playersJoined / maxPlayers) * 100}%` }}
-                                ></div>
+                            <div className="mt-3">
+                                <ProgressBar value={playersJoined} max={maxPlayers} />
                             </div>
 
                             {/* Waiting indicator */}

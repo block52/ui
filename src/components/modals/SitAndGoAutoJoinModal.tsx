@@ -19,10 +19,11 @@ import { colors as _colors, hexToRgba as _hexToRgba } from "../../utils/colorCon
 import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { useGameStateContext } from "../../context/GameStateContext";
+import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
 import { getGameTypeMnemonic } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { sitAndGoJoinTitle } from "../../utils/createGameType";
 import { isEmpty, hasElements, isBlank, hasValue } from "@block52/ui-sdk/helpers";
-import { SEAT_DRAW_NOTE } from "@block52/poker-ui-core/utils/vacantSeatText";
+import { seatDrawNote } from "@block52/poker-ui-core/utils/vacantSeatText";
 import { formatStartsAt, lateRegistrationEndsAt, lateRegistrationPhase, scheduledSngPhase, tournamentStartRule, waitsForStartTime } from "../../utils/scheduledSng";
 
 import type { SitAndGoAutoJoinModalProps } from "./types";
@@ -46,6 +47,7 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
 
     // Get the game state context to force refresh after joining
     const { subscribeToTable, gameState, gameFormat } = useGameStateContext();
+    const logicalTrack = useLogicalTrack();
 
     // Scheduled start (poker-vm#2680): say when it starts, and refuse a seat at
     // a cancelled table (the chain refuses the join too).
@@ -214,7 +216,8 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
                 tableId,
                 {
                     amount: String(buyInAmountInDollars),
-                    format: gameFormat
+                    format: gameFormat,
+                    gameState: logicalTrack.get()
                 },
                 currentNetwork
             );
@@ -249,7 +252,7 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
         } finally {
             setIsJoining(false);
         }
-    }, [publicKey, tableId, isUserAlreadyPlaying, hasJoined, emptySeatIndexes, maxBuyInFormatted, balanceFormatted, gameOptions, currentNetwork, subscribeToTable, onJoinSuccess, gameFormat]);
+    }, [publicKey, tableId, isUserAlreadyPlaying, hasJoined, emptySeatIndexes, maxBuyInFormatted, balanceFormatted, gameOptions, currentNetwork, subscribeToTable, onJoinSuccess, gameFormat, logicalTrack]);
 
     // Spectate: close the prompt and keep watching the table underneath.
     const handleSpectate = useCallback(() => {
@@ -503,7 +506,7 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
                         )}
                     </button>
                     <p className={`text-blue-300 text-center text-xs ${isCompact ? "mt-1" : "mt-2"}`} data-testid="seat-draw-note">
-                        {SEAT_DRAW_NOTE}
+                        {seatDrawNote()}
                     </p>
 
                     {/* ui#837: always available so a late or underfunded

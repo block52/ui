@@ -43,6 +43,7 @@
  * - ActionsLog: Game history
  */
 
+import { useProfileAvatar } from "../../context/profile/ProfileAvatarContext";
 import { buildHandShareUrl } from "../../utils/handReplay";
 import { useEffect, useState, useMemo, useCallback, memo, useRef } from "react";
 import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
@@ -87,9 +88,17 @@ import { toast } from "react-toastify";
 
 import { isValidPlayerAddress } from "../../utils/addressUtils";
 import { CardBackStyle } from "../../utils/cardImages";
+import { TableRadio } from "./TableRadio";
+import { defaultTableStyleFor, getSavedTableStyle, getSiteLook, saveTableStyle } from "../../utils/siteLook";
+import { TABLE_STYLE_LABELS, TableStyle, dealsFaceDown, isThreeTableStyle, nextTableStyle, skinAttrFor, stageShapeFor, tableStyleFromUrl, usesFlagshipLayout, cardBackStyleForTheme } from "../../utils/tableStyle";
+import { TableStyleProvider } from "../../context/TableStyleContext";
+import "./skins/chipchair.css";
+import "./skins/flagship.css";
+import "./skins/three-table.css";
+import "./skins/badbeat.css";
+import "./skins/maison.css";
 import { cssVars } from "../../utils/cssVars";
 import { ANIMATION_CSS_VARS } from "@block52/poker-ui-core/bus/timing";
-import { nextTableStyle, resolveDefaultTableStyle, TABLE_STYLE_LABELS, type TableStyleOption, cardBackStyleForTheme } from "../../utils/tableStyle";
 
 import "./Table.css"; // Import the Table CSS file
 import "../../theme/blockchain-poker.css";
@@ -132,11 +141,29 @@ import { describeReplayStep, latestCompletedHand } from "@block52/poker-ui-core/
 import { useReplayTimeline } from "../../hooks/game/useReplayTimeline";
 import { ReplayTransport } from "./ReplayTransport";
 import { getCosmosBalance, getCosmosAddressSync, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
+import TableChatBox from "../../chat/TableChatBox";
+import { setChatTableSkin } from "../../chat/brand";
 import { useGameStateContext } from "../../context/GameStateContext";
+import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
+import { useTableId } from "../../context/TableIdContext";
 import { useGameSettings } from "../../context/GameSettingsContext";
+import { useAutoRebuy } from "../../hooks/game/useAutoRebuy";
 import { useNetwork } from "../../context/NetworkContext";
 import { PlayerDTO, PlayerStatus } from "@block52/poker-vm-sdk";
 import LiveHandStrengthDisplay from "./LiveHandStrengthDisplay";
+import { TurnStatusLabel } from "./TurnStatusLabel";
+import { StreetTracker } from "./StreetTracker";
+import { BadBeatHeroDock } from "./BadBeatHeroDock";
+import { MaisonDock } from "./MaisonDock";
+import { ChipChairDock } from "./ChipChairDock";
+import { BadBeatShowCards } from "./BadBeat3D/BadBeatShowCards";
+// Bad Beat's 3D table brings three.js: only a Bad Beat table downloads it (ui#36)
+const BadBeatTable3D = React.lazy(() => import("./BadBeat3D/BadBeatTable3D").then(m => ({ default: m.BadBeatTable3D })));
+import { radioStationsFor } from "../../utils/radioStations";
+import { ProvablyFairBadge } from "./ProvablyFair/ProvablyFairBadge";
+import { FlagshipTopBar } from "./Table/components/FlagshipTopBar";
+import { TableSettingsMenu } from "./Table/components/TableSettingsMenu";
+import { blindsLabel } from "../../utils/blindsLabel";
 import { useGameStateSounds } from "../../hooks/notifications/useGameStateSounds";
 import NoWalletOverlay from "./NoWalletOverlay";
 import SngPayoutPanel from "./SngPayoutPanel";
@@ -158,6 +185,8 @@ import {
     getSeatCoords,
     getStageDims,
     STAGE_DIMS,
+    FLAGSHIP_PORTRAIT_DIMS,
+    CHIPCHAIR_DIMS,
     getContentBounds,
     VIEWPORT_PARAMS,
     PLAYER_UI_PADDING,
@@ -171,7 +200,6 @@ import ConnectionBanner from "./ConnectionBanner";
 
 import { hasElements, hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import { resolveDebugOverlayAction } from "../../utils/debugOverlayKeys";
-import { useTableId } from "../../hooks/game/useTableId";
 
 //* Here's the typical sequence of a poker hand:
 //* ANTE - Initial forced bets
@@ -713,12 +741,35 @@ const GeometryToggleButton: React.FC = () => {
     );
 };
 
-const Table = React.memo(() => {
-    const id = useTableId();
+interface TableProps {
+    /**
+     * The table to show. In the multi-table workspace (ui#55) each live instance is
+     * given its id explicitly; left undefined the table takes its id from
+     * TableIdContext (which falls back to the route's :id).
+     */
+    tableId?: string;
+}
+
+const Table = React.memo(({ tableId }: TableProps = {}) => {
+    const contextId = useTableId();
+    const id = tableId ?? contextId;
+    // This table's logical track (ui#834) — read by submission decisions.
+    const logicalTrack = useLogicalTrack();
     // Game state context and subscription
     const { subscribeToTable, unsubscribeFromTable, gameState, gameFormat, gameVariant, gameName, validationError, error, loadHistoricalState, isReplayMode, replayHandNumber, connection } =
         useGameStateContext();
     const { currentNetwork } = useNetwork();
+    // Who is seated, for chat's "mute spectators" (block52-chat#5).
+    // Who is seated — seat and avatar — so chat shows avatars / "Seat N" instead of
+    // wallet addresses (and for "mute spectators", block52-chat#5).
+    const { getAvatarForAddress } = useProfileAvatar();
+    const chatPlayers = useMemo(
+        () =>
+            (gameState?.players ?? [])
+                .filter(p => Boolean(p.address))
+                .map(p => ({ address: p.address, seat: Number(p.seat), avatar: getAvatarForAddress(p.address, p.avatar) })),
+        [gameState?.players, getAvatarForAddress]
+    );
 
     // Replay mode — read hand/index query params from the readonly share link.
     const { isReplayMode: hasReplayParams, handNumber: replayHandParam, actionIndex: replayActionParam, clearReplayParams, setReplayHand } = useReplayMode();
@@ -759,6 +810,10 @@ const Table = React.memo(() => {
         }
     }, [id, hasWallet, hasReplayParams, replayHandParam, replayActionParam, subscribeToTable, loadHistoricalState]);
 
+    // Card back style configuration - driven by VITE_CARD_BACK_URL env var
+    // Options: "default", "block52", "custom", "legacy", or a full URL to a custom SVG
+    const radioSlot = <TableRadio stations={radioStationsFor(null)} />;
+    const envCardBack: CardBackStyle = import.meta.env.VITE_CARD_BACK_URL || "default";
     // Follow my table (ui#980): when the tournament moves this wallet to another
     // table (balance / table break), go to the new one.
     const navigate = useNavigate();
@@ -904,7 +959,7 @@ const Table = React.memo(() => {
     } = useNextToActInfo(id);
 
     // Enable turn-to-act notifications (tab flashing + optional sound)
-    const { turnNotificationSound, playerActionSounds, seatAtBottom } = useGameSettings();
+    const { turnNotificationSound, playerActionSounds, seatAtBottom, flipBoardCards, autoRebuy } = useGameSettings();
     useTurnNotification(isCurrentUserTurn, {
         enableSound: turnNotificationSound,
         soundVolume: 0.3,
@@ -931,7 +986,27 @@ const Table = React.memo(() => {
     // fallback (9) while loading; the loading guard below still prevents any
     // fabricated board from being PAINTED until tableSize is real (#466), so this
     // computed-but-unrendered layout causes no flash.
-    const tableLayout = useTableLayout((tableSize || 9) as 2 | 4 | 6 | 9, tableContainerRef);
+    // Starts in a ?style= link's skin, else the skin the player last picked, else the site look's
+    // default (Flagship, or the old skin for the Traditional look).
+    const [tableStyle, setTableStyle] = useState<TableStyle>(() =>
+        tableStyleFromUrl(window.location.search, getSavedTableStyle() ?? defaultTableStyleFor(getSiteLook(), import.meta.env.VITE_TABLE_STYLE))
+    );
+    // The player's own pick is remembered for the next table.
+    const cycleTableStyle = useCallback(() => {
+        setTableStyle(prev => {
+            const next = nextTableStyle(prev);
+            saveTableStyle(next);
+            return next;
+        });
+    }, []);
+    // The chat wears the table's skin (block52-chat#2): flagship, chipchair, badbeat and
+    // maison have their own chat look; plain styles fall back to the player's B52/HODL pick.
+    useEffect(() => {
+        setChatTableSkin(tableStyle);
+        return () => setChatTableSkin(undefined);
+    }, [tableStyle]);
+    // The flagship skin brings its own phone table shape (a wide oval).
+    const tableLayout = useTableLayout((tableSize || 9) as 2 | 4 | 6 | 9, tableContainerRef, stageShapeFor(tableStyle));
     const { dealerSeat } = useDealerPosition();
 
     // Portrait phones get a decluttered UI + the vertical portrait stage —
@@ -944,7 +1019,7 @@ const Table = React.memo(() => {
     const isCompactMobile = isMobilePortrait || tableLayout.viewportMode === "mobile-landscape";
     // Felt/rail dimensions follow the SAME mode as the layout hook, so the
     // markup and the seat positions can never disagree mid-rotation.
-    const stageDims = STAGE_DIMS[isMobilePortrait ? "portrait" : "landscape"];
+    const stageDims = tableStyle === "chipchair" ? CHIPCHAIR_DIMS : isMobilePortrait && usesFlagshipLayout(tableStyle) ? FLAGSHIP_PORTRAIT_DIMS : STAGE_DIMS[isMobilePortrait ? "portrait" : "landscape"];
 
     // Add the useGameProgress hook
     const { isGameInProgress, handNumber, actionCount, nextToAct } = useGameProgress(id);
@@ -1092,12 +1167,7 @@ const Table = React.memo(() => {
     // Optimize window width detection - only check on resize
     const [isMobile, setIsMobile] = useState(window.innerWidth <= 414);
     const [isMobileLandscape, setIsMobileLandscape] = useState(getViewportMode() === "mobile-landscape");
-    const defaultTableStyle: TableStyleOption = resolveDefaultTableStyle(import.meta.env.VITE_TABLE_STYLE);
-    const [tableStyle, setTableStyle] = useState<TableStyleOption>(defaultTableStyle);
-
-    // Card back style configuration — Blockchain Poker uses its own back; otherwise
-    // VITE_CARD_BACK_URL ("default", "block52", "custom", "legacy", or a custom SVG URL).
-    const envCardBack: CardBackStyle = import.meta.env.VITE_CARD_BACK_URL || "default";
+    // Blockchain Poker uses its own card back; the other looks keep VITE_CARD_BACK_URL.
     const cardBackStyle: CardBackStyle = cardBackStyleForTheme(tableStyle, envCardBack);
 
     // Update viewport mode on window resize
@@ -1283,6 +1353,28 @@ const Table = React.memo(() => {
         return tableDataValues.tableDataPlayers?.find((p: PlayerDTO) => p.address?.toLowerCase() === userWalletAddress?.toLowerCase());
     }, [tableDataValues.tableDataPlayers, userWalletAddress]);
 
+    // Auto re-buy (settings cog > Gameplay): top the stack back up between hands at cash tables.
+    const handleAutoRebuy = useCallback(
+        (amount: bigint) => {
+            toast.success(`Auto re-buy: +$${formatUSDCToSimpleDollars(amount.toString())}`, { autoClose: 2500 });
+            fetchAccountBalance();
+        },
+        [fetchAccountBalance]
+    );
+    useAutoRebuy({
+        tableId: id || "",
+        network: currentNetwork,
+        mode: autoRebuy,
+        active: hasValue(currentPlayerData) && !formattedValues.isTournamentStyle,
+        handNumber,
+        legalActions: playerLegalActions,
+        stack: currentPlayerData?.stack || "0",
+        minBuyIn: gameOptions?.minBuyIn || "0",
+        maxBuyIn: gameOptions?.maxBuyIn || "0",
+        wallet: accountBalance,
+        onRebuy: handleAutoRebuy
+    });
+
     // Confirm leave table action
     const handleLeaveTableConfirm = useCallback(async () => {
         if (!id || !currentPlayerData) {
@@ -1301,9 +1393,9 @@ const Table = React.memo(() => {
         if (!id) {
             throw new Error("Cannot claim: missing table ID");
         }
-        await claimWinnings(id, currentNetwork);
+        await claimWinnings(id, currentNetwork, logicalTrack.get());
         fetchAccountBalance();
-    }, [id, currentNetwork, fetchAccountBalance]);
+    }, [id, currentNetwork, fetchAccountBalance, logicalTrack]);
 
     // Show error page if connection/general error occurred
     // Do NOT show the error page when the user has no wallet — the overlay handles that case.
@@ -1366,7 +1458,8 @@ const Table = React.memo(() => {
 
     return (
         <SitOutIntentProvider tableId={id} network={currentNetwork} pendingSitOut={pendingSitOut} legalActions={playerLegalActions}>
-        <div className="table-container" data-connection={connection.status} data-table-theme={tableStyle}>
+        <TableStyleProvider value={tableStyle}>
+        <div className="table-container" data-connection={connection.status} data-table-theme={tableStyle} data-skin={skinAttrFor(tableStyle)} data-look={tableStyle} data-three={isThreeTableStyle(tableStyle) ? "true" : undefined} data-deal={dealsFaceDown(tableStyle, flipBoardCards) ? "roll" : undefined} data-orient={isMobilePortrait ? "portrait" : "landscape"}>
             {/* Connection freshness (ui#613): shown whenever the live socket is not live */}
             {!isReplayMode && id && (
                 <ConnectionBanner
@@ -1404,10 +1497,10 @@ const Table = React.memo(() => {
             {/* Table style toggle — on phones (either orientation) this lives in
                 the hamburger menu instead. z-index is deliberately modest: this must
                 never sit above modals/overlays (it used to be 999999 and beat everything). */}
-            {!isCompactMobile && (
+            {!isCompactMobile && !usesFlagshipLayout(tableStyle) && (
                 <button
                     className="table-style-toggle"
-                    onClick={() => setTableStyle(s => nextTableStyle(s))}
+                    onClick={cycleTableStyle}
                     style={{
                         position: "fixed",
                         bottom: 12,
@@ -1440,10 +1533,53 @@ const Table = React.memo(() => {
 
             {/*//! HEADER - CASINO STYLE — phones (both orientations) get the
                 collapsed one-row header + hamburger */}
-            {isCompactMobile ? (
+            {usesFlagshipLayout(tableStyle) ? (
+                <FlagshipTopBar
+                    gameFormat={gameFormat || null}
+                    gameVariant={gameVariant}
+                    gameOptions={gameOptions}
+                    isBalanceLoading={isBalanceLoading}
+                    balanceFormatted={balanceFormatted}
+                    handleLobbyClick={handleLobbyClick}
+                    fetchAccountBalance={fetchAccountBalance}
+                    stakes={blindsLabel(formattedValues.smallBlindFormatted, formattedValues.bigBlindFormatted, formattedValues.isTournamentStyle)}
+                    tools={
+                        <>
+                            {id && <ProvablyFairBadge tableId={id} handNumber={handNumber} tableName={gameName} compact />}
+                            {radioSlot}
+                            {id && (
+                                <TableSettingsMenu
+                                    tableId={id}
+                                    handNumber={handNumber}
+                                    tableStyle={tableStyle}
+                                    onCycleTableStyle={cycleTableStyle}
+                                    currentNetwork={currentNetwork}
+                                    publicKey={publicKey}
+                                    formattedAddress={formattedAddress}
+                                    isCurrentUserSeated={isCurrentUserSeated}
+                                    canLeave={!!currentPlayerData && !formattedValues.isTournamentStyle}
+                                    showTopUpEntry={isCurrentUserSeated && !formattedValues.isTournamentStyle}
+                                    legalActions={playerLegalActions}
+                                    currentStack={currentPlayerData?.stack || "0"}
+                                    minBuyIn={gameOptions?.minBuyIn || "0"}
+                                    maxBuyIn={gameOptions?.maxBuyIn || "0"}
+                                    walletBalance={accountBalance}
+                                    replayHand={replayHand}
+                                    handleOpenReplay={isReplayMode ? undefined : handleOpenReplay}
+                                    handleCopyTableLink={handleCopyTableLink}
+                                    handleShareHand={handleShareHand}
+                                    handleLeaveTableClick={handleLeaveTableClick}
+                                    copyToClipboard={copyToClipboard}
+                                />
+                            )}
+                        </>
+                    }
+                />
+            ) : isCompactMobile ? (
                 <MobileTableHeader
                     tableId={id || ""}
                     tableName={gameName}
+                    radioSlot={radioSlot}
                     handleOpenReplay={isReplayMode ? undefined : handleOpenReplay}
                     replayHand={replayHand}
                     currentNetwork={currentNetwork}
@@ -1466,7 +1602,7 @@ const Table = React.memo(() => {
                     maxBuyIn={gameOptions?.maxBuyIn || "0"}
                     walletBalance={accountBalance}
                     tableStyle={tableStyle}
-                    onCycleTableStyle={() => setTableStyle(s => nextTableStyle(s))}
+                    onCycleTableStyle={cycleTableStyle}
                     onOpenPanel={tab => {
                         setPanelTab(tab);
                         setMobilePanelOpen(true);
@@ -1482,6 +1618,7 @@ const Table = React.memo(() => {
                 <TableHeader
                     tableId={id || ""}
                     tableName={gameName}
+                    radioSlot={radioSlot}
                     handleOpenReplay={isReplayMode ? undefined : handleOpenReplay}
                     replayHand={replayHand}
                     isMobileLandscape={isMobileLandscape}
@@ -1513,27 +1650,42 @@ const Table = React.memo(() => {
                 non-modal floating tab + panel in the top-left of the table.
                 Hidden in replay mode (read-only view of a past hand). */}
 
-            {/* Provably fair tab + verify window (ui#972) — beside the Blinds tab.
+            {/* Provably fair tab + verify window (ui#972) — beside the Blinds tab, on the
+                Traditional looks. The Flagship-style skins have the shield in their tools.
                 Hidden in replay mode, like the Blinds panel. */}
-            {!isReplayMode && <ProvablyFairPanel />}
+            {!isReplayMode && !usesFlagshipLayout(tableStyle) && <ProvablyFairPanel />}
 
             {/*//! BODY — single flex-grow container, measured by geometry engine */}
             <div ref={tableContainerRef} className="flex-grow relative overflow-visible">
                 {/* Background layers */}
-                {tableStyle === "blockchainpoker" ? (
+                {tableStyle !== "nouns" && tableStyle !== "blockchainpoker" && tableStyle !== "chipchair" && !usesFlagshipLayout(tableStyle) && <HexagonPattern patternId="hexagons-table" />}
+                {/* A 3D table (Bad Beat, Maison 52): the concept's table, under everything that sits on it (ui#36, #38) */}
+                {isThreeTableStyle(tableStyle) && tableLayout.positions.seatAngles ? (
+                    <React.Suspense fallback={<div className="flagship-background" />}>
+                        <BadBeatTable3D
+                            look={tableStyle}
+                            seatAngles={tableLayout.positions.seatAngles}
+                            tableSize={(tableSize || 9) as 2 | 4 | 6 | 9}
+                            startIndex={startIndex}
+                            dealerSeat={dealerSeat}
+                            zoom={tableLayout.zoom}
+                            containerWidth={tableLayout.containerWidth}
+                            containerHeight={tableLayout.containerHeight}
+                        />
+                    </React.Suspense>
+                ) : usesFlagshipLayout(tableStyle) ? (
+                    <div className="flagship-background" />
+                ) : tableStyle === "chipchair" ? (
+                    <div className="chipchair-background" />
+                ) : tableStyle === "blockchainpoker" ? (
                     <div className="blockchain-poker-background" aria-hidden="true" />
+                ) : tableStyle === "nouns" ? (
+                    <div className="nouns-background" />
                 ) : (
                     <>
-                        {tableStyle !== "nouns" && <HexagonPattern patternId="hexagons-table" />}
-                        {tableStyle === "nouns" ? (
-                            <div className="nouns-background" />
-                        ) : (
-                            <>
-                                <div className="background-shimmer shimmer-animation" />
-                                <div className="background-animated-static" />
-                                <div className="background-base-static" />
-                            </>
-                        )}
+                        <div className="background-shimmer shimmer-animation" />
+                        <div className="background-animated-static" />
+                        <div className="background-base-static" />
                     </>
                 )}
 
@@ -1545,18 +1697,21 @@ const Table = React.memo(() => {
                         Also the root for the card-animation durations (src/bus/timing.ts → CSS custom properties). */}
                     <div
                         ref={tableDivRef}
+                        data-part="table-plane"
                         className="absolute"
                         style={{
                             width: `${stageDims.tableWidth}px`,
                             height: `${stageDims.tableHeight}px`,
                             left: `${stageDims.originX}px`,
                             top: `${stageDims.originY}px`,
-                            ...cssVars(ANIMATION_CSS_VARS)
+                            ...cssVars(ANIMATION_CSS_VARS),
+                            ...(tableLayout.positions.boardCentre ? cssVars({ "--bb-board-x": tableLayout.positions.boardCentre.left, "--bb-board-y": tableLayout.positions.boardCentre.top }) : {})
                         }}
                     >
                         {/* Outer rail — Ignition-style 3D depth (modern and nouns) */}
-                        {(tableStyle === "modern" || tableStyle === "nouns" || tableStyle === "blockchainpoker") && (
+                        {tableStyle !== "classic" && (
                             <div
+                                data-part="rail"
                                 className="table-rail absolute z-10 rounded-[290px]"
                                 style={{
                                     width: `${stageDims.tableWidth + 60}px`,
@@ -1581,6 +1736,7 @@ const Table = React.memo(() => {
                         )}
                         {/* Table felt surface */}
                         <div
+                            data-part="felt"
                             className={`table-surface-shadow z-20 relative flex flex-col text-center border-solid rounded-[250px] items-center justify-center ${tableStyle === "nouns" ? "nouns-table-felt border-[3px]" : tableStyle === "classic" ? "border-[3px]" : "border-[2px]"}`}
                             style={{
                                 width: `${stageDims.tableWidth}px`,
@@ -1626,6 +1782,11 @@ const Table = React.memo(() => {
                                 })}
                         </div>
 
+                        {/* A 3D table: a shown hand lifts off the felt, big and flat (ui#36) */}
+                        {isThreeTableStyle(tableStyle) && tableLayout.positions.feltCards && (
+                            <BadBeatShowCards spots={tableLayout.positions.feltCards} tableSize={tableSize} startIndex={startIndex} dealerSeat={dealerSeat} />
+                        )}
+
                         {/* Last-pot winner banner (ui#848) */}
                         <WinnerBanner />
 
@@ -1660,6 +1821,12 @@ const Table = React.memo(() => {
 
                 {/* Live Hand Strength Display */}
                 <LiveHandStrengthDisplay />
+                {/* Phones: the turn status floats on its own; desktop stacks it in the left column (statusSlot below). */}
+                {usesFlagshipLayout(tableStyle) && isCompactMobile && <TurnStatusLabel nextToAct={isGameInProgress ? nextToAct : 0} mySeat={currentUserSeat} />}
+                {isThreeTableStyle(tableStyle) && <StreetTracker round={gameState?.round} />}
+                {tableStyle === "badbeat" && <BadBeatHeroDock />}
+                {tableStyle === "maison" && <MaisonDock />}
+                {tableStyle === "chipchair" && <ChipChairDock tableId={id} />}
             </div>
 
             {/*//! FOOTER — hidden in replay mode (read-only).
@@ -1672,6 +1839,7 @@ const Table = React.memo(() => {
             {!isReplayMode &&
                 (isCompactMobile ? (
                     <div
+                        data-part="footer"
                         className="fixed bottom-0 left-0 right-0 z-[10] [&>div]:!bottom-0"
                         style={{
                             paddingBottom: "env(safe-area-inset-bottom)",
@@ -1685,7 +1853,7 @@ const Table = React.memo(() => {
                             desktop/landscape below, where there's lateral room for it. */}
                     </div>
                 ) : (
-                    <div className="w-full flex justify-center items-center z-[10] h-[160px] fixed bottom-0 left-0 right-0 bg-black bg-opacity-50 backdrop-blur-sm">
+                    <div data-part="footer" className="w-full flex justify-center items-center z-[10] h-[160px] fixed bottom-0 left-0 right-0 bg-black bg-opacity-50 backdrop-blur-sm">
                         <div className="w-full flex justify-center items-center h-full max-w-[700px]">
                             <PokerActionPanel onTransactionSubmitted={handleTransactionSubmitted} />
                         </div>
@@ -1699,13 +1867,17 @@ const Table = React.memo(() => {
 
             {/*//! FLOATING PANEL — History + Settings tabs (ui#752). Always visible on
                 desktop; on phones it opens from the hamburger menu and closes itself. */}
-            {isCompactMobile ? (
+            {usesFlagshipLayout(tableStyle) ? null : isCompactMobile ? (
                 mobilePanelOpen && <TablePanel activeTab={panelTab} onSelectTab={setPanelTab} onClose={() => setMobilePanelOpen(false)} />
             ) : desktopPanelCollapsed ? (
                 <TablePanelExpandTab onExpand={() => setDesktopPanelCollapsedPersisted(false)} />
             ) : (
                 <TablePanel activeTab={panelTab} onSelectTab={setPanelTab} onCollapse={() => setDesktopPanelCollapsedPersisted(true)} />
             )}
+
+            {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
+                Hidden in replay mode (a read-only view of a past hand). */}
+            {!isReplayMode && <TableChatBox players={chatPlayers} />}
 
             {/* Layout Debug Panel */}
             <LayoutDebugInfo viewportMode={viewportMode} startIndex={startIndex} tableSize={tableSize} results={results} setStartIndex={setStartIndex} />
@@ -1731,6 +1903,11 @@ const Table = React.memo(() => {
                     walletBalance={accountBalance}
                     isCurrentUserSeated={isCurrentUserSeated}
                     isTableFull={isTableFull}
+                    statusSlot={
+                        usesFlagshipLayout(tableStyle) && !isCompactMobile ? (
+                            <TurnStatusLabel inline nextToAct={isGameInProgress ? nextToAct : 0} mySeat={currentUserSeat} />
+                        ) : undefined
+                    }
                 />
             )}
 
@@ -1767,6 +1944,7 @@ const Table = React.memo(() => {
             {/* Replay is read-only and must work without a wallet (poker-vm#2025). */}
             {!hasWallet && !isReplayMode && <NoWalletOverlay onWalletReady={handleWalletReady} />}
         </div>
+        </TableStyleProvider>
         </SitOutIntentProvider>
     );
 });

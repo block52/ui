@@ -335,6 +335,51 @@
     position: absolute;
 }
 
+/* Chip movement (Dan's UI #3, #4, #7): transform-only, so it stays on the GPU. */
+.chip-slide-in {
+    display: inline-flex;
+    animation: chip-slide-in 220ms ease-out both;
+}
+
+@keyframes chip-slide-in {
+    from {
+        transform: translate(var(--chip-from-x, 0), var(--chip-from-y, 0));
+        opacity: 0.6;
+    }
+    to {
+        transform: translate(0, 0);
+        opacity: 1;
+    }
+}
+
+.chip-flight-spot {
+    pointer-events: none;
+    z-index: 5;
+}
+
+.chip-flight-measure {
+    display: inline-flex;
+}
+
+.chip-to-pot {
+    display: inline-flex;
+    animation: chip-to-pot 320ms ease-in both;
+}
+
+@keyframes chip-to-pot {
+    from {
+        transform: translate(0, 0);
+        opacity: 1;
+    }
+    85% {
+        opacity: 1;
+    }
+    to {
+        transform: translate(var(--chip-dx, 0), var(--chip-dy, 0)) scale(0.8);
+        opacity: 0;
+    }
+}
+
 /* Closing bet flying into the pot. Direction is toward the table centre. */
 .chip-collecting[data-collect-dir="up"] { animation: chip-collect-up var(--chip-collect-ms, 400ms) ease-in forwards; }
 .chip-collecting[data-collect-dir="down"] { animation: chip-collect-down var(--chip-collect-ms, 400ms) ease-in forwards; }
@@ -344,8 +389,13 @@
 @keyframes chip-collect-down { to { transform: translateY(56px) scale(0.35); opacity: 0; } }
 @keyframes chip-collect-left { to { transform: translateX(-56px) scale(0.35); opacity: 0; } }
 @keyframes chip-collect-right { to { transform: translateX(56px) scale(0.35); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
-    .chip-collecting { animation: none; }
+    .chip-slide-in,
+    .chip-to-pot,
+    .chip-collecting {
+        animation: none;
+    }
 }
 
 /* Floating card panel (History + Settings tabs, ui#752). Always visible, inset

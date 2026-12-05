@@ -2,14 +2,14 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { useNetwork, NETWORK_PRESETS } from "./NetworkContext";
 import type { TexasHoldemStateDTO, GameFormat, GameVariant } from "@block52/poker-vm-sdk";
 import { createAuthPayload } from "../utils/cosmos/signing";
-import { setLatestGameState } from "../hooks/playerActions/transportAction";
+import { createLogicalTrack, type LogicalTrack } from "../hooks/playerActions/transportAction";
 import { ClassifiedMessage } from "@block52/poker-ui-core/bus/ingest";
 import { parseFrame } from "@block52/poker-ui-core/bus/frame";
 import { GameMessageBus } from "@block52/poker-ui-core/bus/GameMessageBus";
 import { type GameStreamItem } from "@block52/poker-ui-core/bus/types";
 import { viteEnv } from "../utils/viteEnv";
 import { toGameFormat, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
-import { hasElements, hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import { hasElements, hasValue, isNullish, isString } from "@block52/ui-sdk/helpers";
 import type { ValidationError } from "../components/playPage/TableErrorPage";
 import { CosmosApi } from "../apis/Api";
 import { useCometRpcApiFactory } from "./CosmosApiContext";
@@ -23,9 +23,11 @@ import { GameUIProvider, useGameUI, PendingAction } from "./gameState/GameUICont
 import { ReplayProvider, useReplay } from "./gameState/ReplayContext";
 import { GameActionsProvider, useGameActions } from "./gameState/GameActionsContext";
 import { GameEventsProvider } from "./gameState/GameEventsContext";
+import { LogicalTrackProvider } from "./gameState/LogicalTrackContext";
 import { IDLE_CONNECTION, isConnectionLive, type ConnectionState } from "./gameState/connection";
 import { RECONNECT_MAX_ATTEMPTS, reconnectDelayMs } from "@block52/poker-ui-core/utils/reconnectBackoff";
 import { AUTH_RENEWAL_CHECK_MS, isAuthRenewalDue, isOwnHandMasked } from "../utils/wsAuth";
+import { registerChatSender, registerLocalAddress, pushChatMessage } from "../chat/chatBus";
 import { getCosmosAddressSync } from "../utils/cosmosAccountUtils";
 import { prefersReducedMotion } from "../utils/motion";
 
@@ -122,14 +124,38 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
     /** Whether the latest committed frame had our own cards masked (ui#953). */
     const ownHandMaskedRef = useRef(false);
 
+    // This table's LOGICAL track (ui#834) — one per provider, so with several
+    // tables mounted each table's submissions read only its own state.
+    const trackRef = useRef<LogicalTrack | null>(null);
+    if (isNullish(trackRef.current)) {
+        trackRef.current = createLogicalTrack();
+    }
+    const track = trackRef.current;
+
     // WS Action Bus. Created eagerly in render so it exists before any child
-    // effect calls subscribeToTable. The logical track (setLatestGameState) is
-    // fed by the bus at ingest time; committed items drive the RENDER track via
-    // applyRenderTrack below.
+    // effect calls subscribeToTable. The logical track is fed by the bus at
+    // ingest time; committed items drive the RENDER track via applyRenderTrack
+    // below.
     const busRef = useRef<GameMessageBus | null>(null);
     if (isNullish(busRef.current)) {
-        busRef.current = new GameMessageBus({ setLatestGameState, getLocalAddress: getCosmosAddressSync, getReducedMotion: prefersReducedMotion });
+        busRef.current = new GameMessageBus({ setLatestGameState: track.set, getLocalAddress: getCosmosAddressSync, getReducedMotion: prefersReducedMotion });
     }
+
+    // Table chat (block52-chat#1) rides the SAME socket as the game: register a
+    // sender that puts a {type:"chat"} frame on the current wire (refs read at
+    // call time, so it survives reconnects and table switches), and tell the chat
+    // which address is ours so our own bubbles appear above our seat.
+    useEffect(() => {
+        registerLocalAddress(getCosmosAddressSync() || undefined);
+        registerChatSender(({ text, sticker, throwId, to }) => {
+            const ws = wsRef.current;
+            const gameId = currentTableIdRef.current;
+            if (ws && ws.readyState === WebSocket.OPEN && gameId) {
+                ws.send(JSON.stringify({ type: "chat", gameId, message: text, sticker, throw: throwId, to, from: getCosmosAddressSync() || undefined, ts: Date.now() }));
+            }
+        });
+        return () => registerChatSender(null);
+    }, []);
 
     // Stable bridge from the render layer to the bus's animation-ack API (Phase 5).
     // Exposed via GameEventsContext so animating hooks can report choreography
@@ -143,7 +169,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
     const isPlayingSuspense = useCallback((): boolean => busRef.current?.isPlayingSuspense() ?? false, []);
 
     // Apply a classified message to the RENDER track (React state). Contains no
-    // setLatestGameState calls — the logical track is updated by the bus at
+    // logical-track writes — the logical track is updated by the bus at
     // ingest. setState dispatchers are stable, so this callback never changes
     // identity.
     const applyRenderTrack = useCallback((classified: ClassifiedMessage, rawMessage?: { gameId?: string; event?: string }) => {
@@ -379,6 +405,18 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
                 // logical track at ingest, and drives the render track through
                 // committed items (applyRenderTrack, wired via subscribe).
                 for (const message of messages) {
+                    // Table chat (block52-chat#1) shares this socket but is NOT game
+                    // state: divert it to the chat bus, never into the game pipeline.
+                    // Our own messages come back from the relay too; they were
+                    // already echoed locally, so skip them.
+                    const chat = message as { type?: string; from?: string; message?: string; sticker?: string; throw?: string; to?: string; ts?: number };
+                    if (chat?.type === "chat") {
+                        const me = getCosmosAddressSync()?.toLowerCase();
+                        if (isString(chat.message) && chat.from?.toLowerCase() !== me) {
+                            pushChatMessage({ from: chat.from, text: chat.message, sticker: chat.sticker, throwId: chat.throw, to: chat.to, ts: chat.ts ?? Date.now(), mine: false });
+                        }
+                        continue;
+                    }
                     busRef.current?.ingest(message, tableId);
                 }
             };
@@ -559,7 +597,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
         setLatestStreamItem(null);
         setGameState(undefined);
         setIsOptimistic(false);
-        setLatestGameState(undefined, { optimistic: false });
+        track.set(undefined, { optimistic: false });
         setGameFormat(undefined);
         setGameVariant(undefined);
         setGameName(undefined);
@@ -567,7 +605,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
         setError(null);
         setValidationError(null);
         setPendingAction(null);
-    }, [closeSocket]);
+    }, [closeSocket, track]);
 
     // Read-only replay for share links (no WebSocket, no actions):
     //   actionIndex = K    → GameStateAt (pokerchain#160): the current hand only, with
@@ -758,34 +796,36 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
     }, []);
 
     return (
-        <GameActionsProvider
-            subscribeToTable={subscribeToTable}
-            unsubscribeFromTable={unsubscribeFromTable}
-            loadHistoricalState={loadHistoricalState}
-            loadHistoricalStateAtHeight={loadHistoricalStateAtHeight}
-        >
-            <GameMetaProvider gameFormat={gameFormat} gameVariant={gameVariant} gameName={gameName}>
-                <ReplayProvider
-                    isReplayMode={isReplayMode}
-                    replayHandNumber={replayHandNumber}
-                    replayActionIndex={replayActionIndex}
-                >
-                    <GameUIProvider
-                        isLoading={isLoading}
-                        error={error}
-                        validationError={validationError}
-                        pendingAction={pendingAction}
-                        connection={connection}
+        <LogicalTrackProvider value={track}>
+            <GameActionsProvider
+                subscribeToTable={subscribeToTable}
+                unsubscribeFromTable={unsubscribeFromTable}
+                loadHistoricalState={loadHistoricalState}
+                loadHistoricalStateAtHeight={loadHistoricalStateAtHeight}
+            >
+                <GameMetaProvider gameFormat={gameFormat} gameVariant={gameVariant} gameName={gameName}>
+                    <ReplayProvider
+                        isReplayMode={isReplayMode}
+                        replayHandNumber={replayHandNumber}
+                        replayActionIndex={replayActionIndex}
                     >
-                        <GameEventsProvider latestItem={latestStreamItem} ackAnimation={ackAnimation} isPlayingSuspense={isPlayingSuspense}>
-                            <GameDataProvider gameState={gameState} isOptimistic={isOptimistic}>
-                                {children}
-                            </GameDataProvider>
-                        </GameEventsProvider>
-                    </GameUIProvider>
-                </ReplayProvider>
-            </GameMetaProvider>
-        </GameActionsProvider>
+                        <GameUIProvider
+                            isLoading={isLoading}
+                            error={error}
+                            validationError={validationError}
+                            pendingAction={pendingAction}
+                            connection={connection}
+                        >
+                            <GameEventsProvider latestItem={latestStreamItem} ackAnimation={ackAnimation} isPlayingSuspense={isPlayingSuspense}>
+                                <GameDataProvider gameState={gameState} isOptimistic={isOptimistic}>
+                                    {children}
+                                </GameDataProvider>
+                            </GameEventsProvider>
+                        </GameUIProvider>
+                    </ReplayProvider>
+                </GameMetaProvider>
+            </GameActionsProvider>
+        </LogicalTrackProvider>
     );
 };
 
