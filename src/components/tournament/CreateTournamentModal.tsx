@@ -147,6 +147,36 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({ is
                             onChange={set("lateRegistrationLevels")}
                         />
                     </Field>
+                    <Field
+                        label="Rebuys"
+                        testId="allowRebuys"
+                        hint="Let a busted player buy back in, up to the cap and the rebuy window below."
+                    >
+                        <label className="flex items-center gap-2 text-white text-sm">
+                            <input
+                                data-testid="tournament-allow-rebuys"
+                                type="checkbox"
+                                checked={values.allowRebuys}
+                                onChange={e => setValues(v => ({ ...v, allowRebuys: e.target.checked }))}
+                            />
+                            Allow rebuys
+                        </label>
+                    </Field>
+                    {values.allowRebuys && (
+                        <>
+                            <Field label="Max rebuys per player" error={err("maxRebuys")} testId="maxRebuys" hint="How many times each player may buy back in. At least 1.">
+                                <input data-testid="tournament-max-rebuys" className={INPUT} inputMode="numeric" value={values.maxRebuys} onChange={set("maxRebuys")} />
+                            </Field>
+                            <Field
+                                label="Rebuys until (blind level)"
+                                error={err("rebuyUntilLevel")}
+                                testId="rebuyUntilLevel"
+                                hint="The last blind level a rebuy is allowed at. 0 to follow the late-registration window."
+                            >
+                                <input data-testid="tournament-rebuy-until" className={INPUT} inputMode="numeric" value={values.rebuyUntilLevel} onChange={set("rebuyUntilLevel")} />
+                            </Field>
+                        </>
+                    )}
                 </div>
 
                 <div>
