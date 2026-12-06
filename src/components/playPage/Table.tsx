@@ -142,6 +142,8 @@ import { useReplayTimeline } from "../../hooks/game/useReplayTimeline";
 import { ReplayTransport } from "./ReplayTransport";
 import { getCosmosBalance, getCosmosAddressSync, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
 import TableChatBox from "../../chat/TableChatBox";
+import { chatCornerStyle } from "../../utils/chatCornerStyle";
+import { useObservedHeight } from "../../hooks/useObservedHeight";
 import { setChatTableSkin } from "../../chat/brand";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
@@ -170,8 +172,6 @@ import SngPayoutPanel from "./SngPayoutPanel";
 import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
 import { DEFAULT_PREFERRED_SEAT, tableRotation } from "../../utils/preferredSeat";
 
-/** The chat pill's place on desktop: the bottom-left corner, below the status column. */
-const CHAT_BOTTOM_LEFT = { "--b52-chat-bottom": "18px" } as React.CSSProperties;
 
 // Table Error Page
 import TableErrorPage from "./TableErrorPage";
@@ -1021,6 +1021,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // the same treatment as portrait: one-row header + hamburger, no persistent
     // banner, no style selector — just with the horizontal stage.
     const isCompactMobile = isMobilePortrait || tableLayout.viewportMode === "mobile-landscape";
+    // Desktop: the open chat sits just above the side column (waiting, sit-out, turn status), however tall it gets.
+    const [sideColumnRef, sideColumnHeight] = useObservedHeight<HTMLDivElement>();
     // Felt/rail dimensions follow the SAME mode as the layout hook, so the
     // markup and the seat positions can never disagree mid-rotation.
     const stageDims = tableStyle === "chipchair" ? CHIPCHAIR_DIMS : isMobilePortrait && usesFlagshipLayout(tableStyle) ? FLAGSHIP_PORTRAIT_DIMS : STAGE_DIMS[isMobilePortrait ? "portrait" : "landscape"];
@@ -1874,9 +1876,10 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
                 Hidden in replay mode (a read-only view of a past hand). */}
             {/* Desktop: the chat pill sits in the bottom-left corner, under the turn/status
-                column (PlayerActionButtons, bottom 80px), so the two never overlap (ui#1032). */}
+                column (PlayerActionButtons, bottom 80px), so the two never overlap (ui#1032). The open
+                panel is lifted to clear that column. */}
             {!isReplayMode && (
-                <div style={isCompactMobile ? undefined : CHAT_BOTTOM_LEFT}>
+                <div style={isCompactMobile ? undefined : chatCornerStyle(sideColumnHeight)}>
                     <TableChatBox players={chatPlayers} />
                 </div>
             )}
@@ -1887,6 +1890,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             {/* Player Action Buttons — hidden in replay mode (read-only) */}
             {!isReplayMode && (
                 <PlayerActionButtons
+                    sideColumnRef={sideColumnRef}
                     isMobile={isMobile}
                     isMobileLandscape={isMobileLandscape}
                     isCompactMobile={isCompactMobile}

@@ -805,6 +805,13 @@
     animation: none;
 }
 
+/* Desktop bottom-left corner: the table lifts the open panel (--b52-chat-lift)
+   so it sits above its waiting / sit-out column instead of over it. */
+.b52-chat > .b52-chat__panel:not(.is-floating) {
+    margin-bottom: var(--b52-chat-lift, 0px);
+    max-height: calc(100vh - var(--b52-chat-bottom, 215px) - var(--b52-chat-lift, 0px) - 150px);
+}
+
 .b52-chat__header {
     cursor: grab;
     touch-action: none;

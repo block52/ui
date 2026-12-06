@@ -50,6 +50,8 @@ export interface PlayerActionButtonsProps {
     isTableFull: boolean;
     /** Shown at the top of the desktop left column (the flagship's turn status), so the column stacks without overlap. */
     statusSlot?: React.ReactNode;
+    /** Desktop: the left column of status and sit-out boxes, so the chat can sit above it. */
+    sideColumnRef?: (el: HTMLDivElement | null) => void;
 }
 
 export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
@@ -71,7 +73,8 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     walletBalance,
     isCurrentUserSeated,
     isTableFull,
-    statusSlot
+    statusSlot,
+    sideColumnRef
 }) => {
     const { t } = useLanguage();
     const isCompact = isMobile || isMobileLandscape || isCompactMobile;
@@ -192,7 +195,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
         ) : (
             <>
                 {buyChipsElement}
-                <div data-part="side-actions" className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
+                <div ref={sideColumnRef} data-part="side-actions" className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
                     {statusSlot}
                     {panel}
                 </div>
