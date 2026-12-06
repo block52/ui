@@ -11,3 +11,17 @@ export const phraseWords = (mnemonic: string): string[] => mnemonic.trim().split
 
 /** The query flag that asks the lobby to open the Send window (the Wallet page's Send button). */
 export const SEND_PARAM = "send";
+
+/**
+ * What importing a wallet should do, given the wallet already on this device:
+ * - "same": the words are for this device's wallet, so there is nothing to do;
+ * - "swap": this device's wallet has never held or moved money, so replace it straight away;
+ * - "warn": it holds money or has history, so ask the player to back it up first.
+ */
+export type ImportStep = "same" | "swap" | "warn";
+
+export const importStep = (currentAddress: string, importedAddress: string, balanceMicro: string, hasHistory: boolean): ImportStep => {
+    if (currentAddress === importedAddress) return "same";
+    const empty = BigInt(/^\d+$/.test(balanceMicro) ? balanceMicro : "0") === 0n;
+    return empty && !hasHistory ? "swap" : "warn";
+};

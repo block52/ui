@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import type { PaymentDisplayProps } from "../types";
-import { toSmallestUnit, ethToWei } from "../../../utils/currencyUtils";
+import { toSmallestUnit, ethToWei, plainAmount } from "../../../utils/currencyUtils";
 import { useCopyToClipboard } from "../../../hooks/useCopyToClipboard";
 import styles from "./PaymentDisplay.module.css";
 import { findDepositCurrency } from "../../../config/depositCurrencies";
@@ -14,6 +14,7 @@ const PaymentDisplay: React.FC<PaymentDisplayProps> = ({
     priceAmount
 }) => {
     const { copy, copied } = useCopyToClipboard();
+    const { copy: copyAmount, copied: amountCopied } = useCopyToClipboard();
 
     // The offered set (and each option's network + ERC-20 contract) lives in
     // one place; an unknown ticker is a bug upstream, never a guessed network
@@ -24,6 +25,7 @@ const PaymentDisplay: React.FC<PaymentDisplayProps> = ({
     }
 
     const displayName = currency.symbol;
+    const amountText = plainAmount(payAmount);
     const networkName = currency.network;
 
     const qrValue = useMemo(() => {
@@ -62,10 +64,18 @@ const PaymentDisplay: React.FC<PaymentDisplayProps> = ({
             <div className="p-4 rounded-lg bg-gray-900 border border-gray-700">
                 <div className="text-center">
                     <p className="text-gray-400 text-sm mb-1">Send Exactly</p>
-                    <p className="text-2xl font-bold text-white">
-                        {payAmount} <span className="text-lg">{displayName}</span>
-                    </p>
-                    <p className="text-gray-400 text-xs mt-1">{"\u2248"} ${priceAmount.toFixed(2)} USD</p>
+                    <button
+                        type="button"
+                        onClick={() => copyAmount(amountText, "Amount copied to clipboard!")}
+                        className={`${styles.amountButton} ${amountCopied ? styles.amountButtonCopied : ""}`}
+                        aria-label={`Copy ${amountText} ${displayName}`}
+                    >
+                        <span className="text-2xl font-bold text-white">
+                            {amountText} <span className="text-lg">{displayName}</span>
+                        </span>
+                        <span className={styles.amountCopyTag}>{amountCopied ? "\u2713 Copied" : "Copy"}</span>
+                    </button>
+                    <p className="text-gray-400 text-xs mt-1">{"\u2248"} ${priceAmount.toFixed(2)} USD · tap the amount to copy it</p>
                 </div>
             </div>
 
@@ -89,15 +99,11 @@ const PaymentDisplay: React.FC<PaymentDisplayProps> = ({
                 </div>
 
             {/* QR Code */}
-            <div className="flex justify-center p-6 bg-white rounded-lg">
-                <QRCodeSVG
-                    value={qrValue}
-                    size={200}
-                    level="H"
-                    includeMargin={true}
-                    fgColor="#000000"
-                    bgColor="#FFFFFF"
-                />
+            <div className="flex justify-center">
+                {/* A square white tile with the same small gap on every side: scanners need that light edge. */}
+                <div className={styles.qrTile}>
+                    <QRCodeSVG value={qrValue} size={200} level="H" fgColor="#000000" bgColor="#FFFFFF" />
+                </div>
             </div>
 
             {/* Payment Address */}
@@ -145,7 +151,7 @@ const PaymentDisplay: React.FC<PaymentDisplayProps> = ({
                     <li>Open your crypto wallet</li>
                     <li>Scan the QR code or copy the address above</li>
                     <li>
-                        Send exactly {payAmount} {displayName} on the <strong className="text-white">{networkName}</strong> network
+                        Send exactly {amountText} {displayName} on the <strong className="text-white">{networkName}</strong> network
                     </li>
                     <li>Wait for blockchain confirmation (5-15 minutes)</li>
                     <li>Your USDC will appear in your game wallet automatically</li>
