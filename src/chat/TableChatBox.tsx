@@ -304,8 +304,19 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
     return (
         <div className={`b52-chat${brandClass(brand)}`}>
             {settings.enabled && <ThrowLayer seatedAddresses={seatedAddresses} />}
-            {open && float(
-                <div ref={panelRef} className={`b52-chat__panel${box ? " is-floating" : ""}`} role="log" aria-label="Table chat" style={box ? { width: box.w, height: box.h } : undefined}>
+            {/* Always built, hidden while closed: the first open used to stall while the
+                browser laid the panel out for the first time; now that happens when the
+                table loads and opening only shows it. */}
+            {float(
+                <div
+                    ref={panelRef}
+                    className={`b52-chat__panel${box ? " is-floating" : ""}${open ? "" : " is-closed"}`}
+                    role="log"
+                    aria-label="Table chat"
+                    aria-hidden={!open}
+                    inert={!open}
+                    style={box ? { width: box.w, height: box.h } : undefined}
+                >
                     {GRIPS.map(g => (
                         <div key={g} className={`b52-chat__grip b52-chat__grip--${g}`} onPointerDown={e => startGrip(e, g)} aria-hidden="true" />
                     ))}

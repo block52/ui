@@ -1032,3 +1032,10 @@
         transform: translate(-50%, -50%);
     }
 }
+
+/* Closed: still built (so opening is instant) but invisible and untouchable. */
+.b52-chat .b52-chat__panel.b52-chat__panel.is-closed {
+    visibility: hidden;
+    pointer-events: none;
+    animation: none;
+}
