@@ -5,7 +5,7 @@ import { buildHandShareUrl } from "../../utils/handReplay";
 import styles from "./ReplayMini.module.css";
 
 /** The mini window's width on the table, in px. Desktop only: phones open the hand in its own tab. */
-const WIDTH = 320;
+const WIDTH = 400;
 
 interface ReplayMiniProps {
     tableId: string;

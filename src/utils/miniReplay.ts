@@ -28,7 +28,7 @@ export const MINI_REPLAY_PAGE = { width: 1200, height: 750 } as const;
  * The part of the framed page the mini window shows: the table and the replay
  * controls, without the empty edges around them, so the table reads bigger.
  */
-export const MINI_REPLAY_CROP = { x: 200, y: 30, width: 800, height: 720 } as const;
+export const MINI_REPLAY_CROP = { x: 220, y: 20, width: 760, height: 560 } as const;
 
 /** How to fit the cropped replay page into a mini window `width` px wide. */
 export const miniReplayFrame = (width: number): { scale: number; height: number; transform: string } => {
