@@ -5,7 +5,7 @@ import { buildHandShareUrl } from "../../utils/handReplay";
 import styles from "./ReplayMini.module.css";
 
 /** The mini window's width on the table, in px (desktop; phones use a narrower one). */
-const WIDTH = { desktop: 400, phone: 300 } as const;
+const WIDTH = { desktop: 320, phone: 300 } as const;
 
 interface ReplayMiniProps {
     tableId: string;

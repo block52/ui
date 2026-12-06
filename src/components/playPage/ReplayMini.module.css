@@ -3,7 +3,7 @@
 .mini {
     position: fixed;
     top: 112px;
-    left: 16px;
+    left: 10px;
     z-index: 120; /* above the felt and chat, below modals */
     overflow: hidden;
     background: transparent;
