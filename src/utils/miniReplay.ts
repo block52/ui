@@ -46,8 +46,9 @@ export const nextReplaySpeed = (speed: number): number => {
     return REPLAY_SPEEDS[(at + 1) % REPLAY_SPEEDS.length];
 };
 
-/** The felt logo, in the order to look for it: each skin's wordmark, then the logo layer. */
-export const MINI_REPLAY_LOGO_SELECTORS = [".fs-wordmark", ".bb-wordmark", ".cc-wordmark", ".table-logo"] as const;
+/** Where the controls centre, in the order to look for it: the felt itself (the middle of the table, Dan 12-07),
+ *  then each skin's wordmark, then the logo layer. */
+export const MINI_REPLAY_LOGO_SELECTORS = ["[data-part=\"felt\"]", ".fs-wordmark", ".bb-wordmark", ".cc-wordmark", ".table-logo"] as const;
 
 /** The felt logo's box on screen: the first of MINI_REPLAY_LOGO_SELECTORS that is drawn. */
 export const findFeltLogoRect = (doc: Document): DOMRect | undefined =>
