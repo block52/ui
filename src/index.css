@@ -115,3 +115,6 @@ html[data-mini-replay] .nouns-background,
 html[data-mini-replay] .background-shimmer,
 html[data-mini-replay] .background-animated-static,
 html[data-mini-replay] .background-base-static { display: none !important; }
+/* On hover the replay controls sit where the felt logo is, so the logo steps aside. */
+html[data-mini-replay] .table-logo { transition: opacity 0.18s ease; }
+html[data-mini-replay] body:hover .table-logo { opacity: 0 !important; }

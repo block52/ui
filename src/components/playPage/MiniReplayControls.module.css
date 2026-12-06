@@ -2,13 +2,14 @@
    window, so everything here is drawn twice as big as it should look. */
 .controls {
     position: fixed;
-    left: 50%;
-    top: 640px; /* under the bottom seat, inside the mini window's crop */
-    transform: translateX(-50%);
+    left: 50%; /* until the felt logo is found; then over its middle */
+    top: 72%;
+    transform: translate(-50%, -50%);
     z-index: 200;
     display: flex;
     align-items: center;
     gap: 18px;
+    pointer-events: auto;
     opacity: 0;
     transition: opacity 0.18s ease;
 }

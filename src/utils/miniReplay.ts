@@ -1,3 +1,4 @@
+import { hasValue } from "@block52/ui-sdk/helpers";
 import { REPLAY_SPEEDS } from "@block52/poker-ui-core/utils/replayTimeline";
 import { buildHandShareUrl } from "./handReplay";
 
@@ -44,3 +45,14 @@ export const nextReplaySpeed = (speed: number): number => {
     const at = REPLAY_SPEEDS.indexOf(speed);
     return REPLAY_SPEEDS[(at + 1) % REPLAY_SPEEDS.length];
 };
+
+/** The felt logo, in the order to look for it: each skin's wordmark, then the logo layer. */
+export const MINI_REPLAY_LOGO_SELECTORS = [".fs-wordmark", ".bb-wordmark", ".cc-wordmark", ".table-logo"] as const;
+
+/** The felt logo's box on screen: the first of MINI_REPLAY_LOGO_SELECTORS that is drawn. */
+export const findFeltLogoRect = (doc: Document): DOMRect | undefined =>
+    MINI_REPLAY_LOGO_SELECTORS.map(selector => doc.querySelector(selector)?.getBoundingClientRect()).find(rect => hasValue(rect) && rect.width > 0);
+
+/** Where the mini replay's controls go: the middle of the felt logo, or nowhere if it isn't drawn. */
+export const logoCentre = (rect: { left: number; top: number; width: number; height: number } | undefined): { x: number; y: number } | null =>
+    rect && rect.width > 0 && rect.height > 0 ? { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) } : null;

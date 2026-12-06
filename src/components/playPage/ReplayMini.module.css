@@ -2,8 +2,8 @@
    table. No box: the framed page has no background. */
 .mini {
     position: fixed;
-    top: 112px;
-    left: 10px;
+    right: 16px;
+    bottom: 16px; /* the free corner: chat and the turn pop-ups are bottom-left, the action bar is centred */
     z-index: 120; /* above the felt and chat, below modals */
     overflow: hidden;
     background: transparent;

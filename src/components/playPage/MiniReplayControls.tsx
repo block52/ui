@@ -1,6 +1,7 @@
 import React from "react";
 import { FaBackward, FaForward, FaPause, FaPlay, FaStepBackward, FaStepForward } from "react-icons/fa";
 import { nextReplaySpeed } from "../../utils/miniReplay";
+import { useFeltLogoCentre } from "../../hooks/game/useFeltLogoCentre";
 import styles from "./MiniReplayControls.module.css";
 
 export interface MiniReplayControlsProps {
@@ -17,8 +18,9 @@ export interface MiniReplayControlsProps {
 }
 
 /**
- * The mini replay's controls (ui#1033): bare icons over the table, shown only
- * while the pointer is on it. Previous hand, step back, play / pause, step
+ * The mini replay's controls (ui#1033): bare icons on the felt, right over
+ * the Block52 logo, shown only while the pointer is on the table (the logo
+ * shows the rest of the time). Previous hand, step back, play / pause, step
  * forward, next hand, fast motion. No hand label, no bar.
  */
 export const MiniReplayControls: React.FC<MiniReplayControlsProps> = ({
@@ -34,8 +36,9 @@ export const MiniReplayControls: React.FC<MiniReplayControlsProps> = ({
     onNextHand
 }) => {
     const last = Math.max(0, stepCount - 1);
+    const centre = useFeltLogoCentre(true);
     return (
-        <div className={styles.controls} data-testid="mini-replay-controls">
+        <div className={styles.controls} style={centre ? { left: centre.x, top: centre.y } : undefined} data-testid="mini-replay-controls">
             <button type="button" onClick={onPrevHand} title="Previous hand" aria-label="Previous hand">
                 <FaStepBackward />
             </button>

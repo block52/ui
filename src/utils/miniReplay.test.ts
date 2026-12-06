@@ -1,4 +1,4 @@
-import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed } from "./miniReplay";
+import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed, logoCentre } from "./miniReplay";
 
 describe("miniReplay", () => {
     it("builds the replay address with the mini flag", () => {
@@ -26,5 +26,12 @@ describe("miniReplay", () => {
         expect(nextReplaySpeed(2)).toBe(4);
         expect(nextReplaySpeed(4)).toBe(0.5);
         expect(nextReplaySpeed(3)).toBe(0.5);
+    });
+    it("puts the controls in the middle of the felt logo", () => {
+        expect(logoCentre({ left: 465, top: 500, width: 270, height: 58 })).toEqual({ x: 600, y: 529 });
+    });
+    it("has no spot when the logo isn't drawn", () => {
+        expect(logoCentre(undefined)).toBeNull();
+        expect(logoCentre({ left: 0, top: 0, width: 0, height: 0 })).toBeNull();
     });
 });

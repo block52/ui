@@ -15,7 +15,7 @@ interface ReplayMiniProps {
 
 /**
  * Mini replay (ui#1033): the last hand, replaying in a small window in the
- * table's top-left corner while you keep playing. It is the normal replay page
+ * table's bottom-right corner while you keep playing. It is the normal replay page
  * in a frame (`mini=1`: no background or top bar, so only the table shows;
  * its icon controls show on hover). Expand
  * opens it in its own tab and closes this; × closes it.
