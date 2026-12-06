@@ -1,5 +1,5 @@
 /**
- * Create table (ui#1034): the short answer each step shows once it is picked
+ * Create table (ui#1039): the short answer each step shows once it is picked
  * (the pills along the top of the card) and the summary before Create game.
  */
 import { BettingLimit, GameVariant } from "@block52/poker-vm-sdk";

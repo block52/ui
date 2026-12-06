@@ -1,5 +1,5 @@
 /**
- * Create table, one question at a time (ui#1034). Which questions a table asks,
+ * Create table, one question at a time (ui#1039). Which questions a table asks,
  * in what order, and the choices each offers as pills. The card itself only
  * renders the current step; everything it decides comes from here.
  */
@@ -137,6 +137,9 @@ export const CASH_BUY_IN_PRESETS: readonly BuyInPreset[] = [
 /** The preset matching a min/max in big blinds, if any. */
 export const buyInPresetFor = (minBB: number, maxBB: number): BuyInPreset | undefined =>
     CASH_BUY_IN_PRESETS.find(p => p.minBB === minBB && p.maxBB === maxBB);
+
+/** Blind levels an ante can start from (1-based, as shown). */
+export const ANTE_START_LEVELS: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 /** Sit & Go and Tournament entry fees, in dollars. */
 export const ENTRY_OPTIONS: readonly number[] = [1, 5, 10, 20, 50, 100];

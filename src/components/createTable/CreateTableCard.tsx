@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { BettingLimit, GameVariant } from "@block52/poker-vm-sdk";
-import { hasContent, hasValue } from "@block52/ui-sdk/helpers";
+import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { BLIND_LEVELS, SNG_BLINDS } from "@block52/poker-ui-core/constants/blindLevels";
 import { BLIND_STRUCTURE_CHOICES, choiceUsesFormBlinds, type BlindStructureChoice } from "@block52/poker-ui-core/utils/blindStructureChoice";
 import { bettingLimitLabel } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import type { AnteFormState } from "@block52/poker-ui-core/utils/anteRule";
 import type { BlindLevelRow } from "@block52/poker-ui-core/utils/blindStructureChoice";
-import { AnteControls, BlindPreviewTable, CustomBlindStructureInput } from "../BlindStructureFields";
+import { BlindPreviewTable, CustomBlindStructureInput } from "../BlindStructureFields";
+import { ANTE_PERCENT_QUICK_CHOICES, describeAnteForm } from "@block52/poker-ui-core/utils/anteRule";
 import { CREATE_GAME_TYPES, createGameTypeLabel, type CreateGameType } from "../../utils/createGameType";
 import { LATE_REGISTRATION_LEVEL_OPTIONS, localDateTimeToUnixSeconds } from "../../utils/scheduledSng";
 import {
+    ANTE_START_LEVELS,
     CASH_BUY_IN_PRESETS,
     ENTRY_OPTIONS,
     FEATURED_STAKES_COUNT,
@@ -96,7 +98,7 @@ const BackIcon: React.FC = () => (
 );
 
 /**
- * Create table, one question at a time (ui#1034). Tapping a pill answers the
+ * Create table, one question at a time (ui#1039). Tapping a pill answers the
  * question and slides straight to the next one; ↶ goes back a step and the
  * answers along the top jump back to theirs. The last step is a summary with
  * Create game and Cancel.
@@ -216,7 +218,7 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                                 })
                             )}
                         </div>
-                        {stakes.more.length > 0 ? (
+                        {hasElements(stakes.more) ? (
                             <button type="button" className={styles.more} onClick={() => setMoreStakes(open => !open)} aria-expanded={moreStakes}>
                                 {moreStakes ? "Fewer stakes" : "Higher stakes"} <span className={moreStakes ? styles.flip : undefined}>▾</span>
                             </button>
@@ -343,6 +345,7 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                 return (
                     <div className={styles.legacy}>
                         <CustomBlindStructureInput value={props.customStructureText} onChange={set.customStructureText} error={props.structureError} labelClassName={styles.srOnly} />
+                        <BlindPreviewTable rows={props.blindPreviewRows} />
                         {continueButton(!hasContent(props.structureError))}
                     </div>
                 );
@@ -353,13 +356,19 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                             {pill("off", "No antes", !v.ante.enabled, () => {
                                 set.ante({ ...v.ante, enabled: false });
                                 advance();
-                            })}
-                            {pill("on", "Antes", v.ante.enabled, () => set.ante({ ...v.ante, enabled: true }))}
+                            }, undefined, "ante-off")}
+                            {pill("on", "Antes", v.ante.enabled, () => set.ante({ ...v.ante, enabled: true }), undefined, "ante-on")}
                         </div>
                         {v.ante.enabled ? (
                             <>
-                                <AnteControls value={v.ante} onChange={set.ante} disabled={props.anteControlsDisabled} customAntes={props.customAntes} labelClassName={styles.caption} />
-                                {continueButton(true)}
+                                <p className={styles.caption}>From level</p>
+                                <div className={styles.bubbles}>{ANTE_START_LEVELS.map(n => bubble(n, v.ante.startLevel === n, () => set.ante({ ...v.ante, startLevel: n })))}</div>
+                                <p className={styles.caption}>Ante size</p>
+                                <div className={styles.row}>
+                                    {ANTE_PERCENT_QUICK_CHOICES.map(pct => pill(pct, `${pct}%`, v.ante.percentOfBigBlind === pct, () => set.ante({ ...v.ante, percentOfBigBlind: pct }), "of the big blind", `ante-percent-${pct}`))}
+                                </div>
+                                <p className={styles.caption}>{props.customAntes ? "Your structure sets its own antes; these replace them." : describeAnteForm(v.ante)}</p>
+                                {continueButton(!props.anteControlsDisabled)}
                             </>
                         ) : null}
                         <BlindPreviewTable rows={props.blindPreviewRows} />
@@ -442,7 +451,7 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                 <div className={styles.progress}>
                     <i style={{ width: `${Math.max(4, stepProgress(steps, step) * 100)}%` }} />
                 </div>
-                {answered.length > 0 ? (
+                {hasElements(answered) ? (
                     <div className={styles.answers}>
                         {answered.map(s => (
                             <button key={s} type="button" onClick={() => goTo(s)} title="Change">
@@ -451,7 +460,7 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                         ))}
                     </div>
                 ) : null}
-                <div key={step} className={`${styles.step} ${direction === "back" ? styles.fromLeft : ""}`}>
+                <div key={step} data-step={step} className={`${styles.step} ${direction === "back" ? styles.fromLeft : ""}`}>
                     <h3 className={styles.question}>{STEP_QUESTION[step]}</h3>
                     {body}
                 </div>
