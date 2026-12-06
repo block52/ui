@@ -101,7 +101,7 @@ body,
 html[data-mini-replay],
 html[data-mini-replay] body,
 html[data-mini-replay] #root,
-html[data-mini-replay] [data-site-look],
+html[data-mini-replay] [data-part="app-shell"],
 html[data-mini-replay] [data-skin],
 html[data-mini-replay] .table-container { background: transparent !important; }
 html[data-mini-replay] [data-part="fs-topbar"],

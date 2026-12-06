@@ -143,7 +143,7 @@ function AppContent() {
     }, []);
 
     return (
-        <div className="bg-[#2c3245] min-h-screen" data-site-look={siteLookScopeFor(siteLook, location.pathname)}>
+        <div className="bg-[#2c3245] min-h-screen" data-part="app-shell" data-site-look={siteLookScopeFor(siteLook, location.pathname)}>
             <FaviconSetter />
             {/* Flagship: the icon rail + top bar (tab bar on phones). Traditional: the old header. */}
             {siteLook === "flagship" ? <SiteNav /> : <GlobalHeader />}
