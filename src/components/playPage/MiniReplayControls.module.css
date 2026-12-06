@@ -33,4 +33,4 @@
 .controls .speed { font: 700 22px "Geist Mono", ui-monospace, monospace; }
 
 /* Starred: a gold star, so a saved hand is plain to see. */
-.starOn { color: #fbbf24; }
+.controls .starOn { color: #fbbf24; }
