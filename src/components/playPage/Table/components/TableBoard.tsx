@@ -193,7 +193,7 @@ export const TableBoard: React.FC<TableBoardProps> = ({
                 </div>
 
                 {/* Community Cards */}
-                <div className="flex gap-2 mt-8">{communityCardsElements}</div>
+                <div className="flex gap-2 mt-8" data-part="board">{communityCardsElements}</div>
             </div>
         </>
     );

@@ -161,6 +161,7 @@ import { BadBeatShowCards } from "./BadBeat3D/BadBeatShowCards";
 const BadBeatTable3D = React.lazy(() => import("./BadBeat3D/BadBeatTable3D").then(m => ({ default: m.BadBeatTable3D })));
 import { radioStationsFor } from "../../utils/radioStations";
 import { ProvablyFairBadge } from "./ProvablyFair/ProvablyFairBadge";
+import provablyFairStyles from "./ProvablyFair/ProvablyFair.module.css";
 import { FlagshipTopBar } from "./Table/components/FlagshipTopBar";
 import { TableSettingsMenu } from "./Table/components/TableSettingsMenu";
 import { blindsLabel } from "../../utils/blindsLabel";
@@ -173,6 +174,10 @@ import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
 import TableErrorPage from "./TableErrorPage";
 import { useGameStartCountdown } from "../../hooks/game/useGameStartCountdown";
 import { useReplayMode } from "../../hooks/game/useReplayMode";
+import { useMiniReplay } from "../../hooks/game/useMiniReplay";
+import { isMiniReplay } from "../../utils/miniReplay";
+import { ReplayMini, ReplayIcon } from "./ReplayMini";
+import { MiniReplayControls } from "./MiniReplayControls";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 
 // Table Layout Configuration
@@ -783,6 +788,11 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
         window.open(buildHandShareUrl(window.location.origin, id, replayHand), "_blank", "noopener");
     }, [id, replayHand]);
     const replay = useReplayTimeline({ tableId: id, handNumber: replayHandNumber, active: isReplayMode });
+    // Mini replay (ui#1033): the pill opens the last hand in a small window on the
+    // table; the framed page (mini=1) plays it with its controls on hover.
+    const [miniReplayHand, setMiniReplayHand] = useState<number | null>(null);
+    const isMiniReplayPage = isReplayMode && isMiniReplay(window.location.search);
+    useMiniReplay(isMiniReplayPage, replay.steps.length, replay.transport.play);
     const replayStepLabel = useMemo(() => describeReplayStep(gameState), [gameState]);
     const indexerApi = useIndexerApi();
 
@@ -1471,7 +1481,21 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 />
             )}
             {/* Replay transport (ui#816): hand selector, play / pause / step / scrub, Go Live */}
-            {isReplayMode && hasValue(replayHandNumber) && (
+            {isMiniReplayPage && hasValue(replayHandNumber) && (
+                <MiniReplayControls
+                    stepCount={replay.steps.length}
+                    position={replay.transport.position}
+                    isPlaying={replay.transport.isPlaying}
+                    speed={replay.transport.speed}
+                    onTogglePlay={replay.transport.togglePlay}
+                    onStepBack={replay.transport.stepBack}
+                    onStepForward={replay.transport.stepForward}
+                    onSpeed={replay.transport.setSpeed}
+                    onPrevHand={() => setReplayHand(replayHandNumber - 1)}
+                    onNextHand={() => setReplayHand(replayHandNumber + 1)}
+                />
+            )}
+            {isReplayMode && !isMiniReplayPage && hasValue(replayHandNumber) && (
                 <ReplayTransport
                     handNumber={replayHandNumber}
                     latestHand={replay.latestHand}
@@ -1545,6 +1569,21 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     stakes={blindsLabel(formattedValues.smallBlindFormatted, formattedValues.bigBlindFormatted, formattedValues.isTournamentStyle)}
                     tools={
                         <>
+                            {id && !isReplayMode && (
+                                <button
+                                    type="button"
+                                    className={provablyFairStyles.badge}
+                                    onClick={isCompactMobile ? handleOpenReplay : () => setMiniReplayHand(open => (hasValue(open) ? null : replayHand))}
+                                    disabled={isNullish(replayHand)}
+                                    title="Replay the last hand"
+                                    aria-label="Replay the last hand"
+                                    aria-pressed={hasValue(miniReplayHand)}
+                                    data-testid="replay-pill"
+                                    style={hasValue(miniReplayHand) ? { borderColor: "#a78bfa" } : undefined}
+                                >
+                                    <ReplayIcon className={provablyFairStyles.badgeIcon} />
+                                </button>
+                            )}
                             {id && <ProvablyFairBadge tableId={id} handNumber={handNumber} tableName={gameName} compact />}
                             {radioSlot}
                             {id && (
@@ -1878,6 +1917,11 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
                 Hidden in replay mode (a read-only view of a past hand). */}
             {!isReplayMode && <TableChatBox players={chatPlayers} />}
+
+            {/* Desktop only: on a phone the pill opens the hand in its own tab. */}
+            {id && !isReplayMode && !isCompactMobile && hasValue(miniReplayHand) && (
+                <ReplayMini key={miniReplayHand} tableId={id} handNumber={miniReplayHand} onClose={() => setMiniReplayHand(null)} />
+            )}
 
             {/* Layout Debug Panel */}
             <LayoutDebugInfo viewportMode={viewportMode} startIndex={startIndex} tableSize={tableSize} results={results} setStartIndex={setStartIndex} />

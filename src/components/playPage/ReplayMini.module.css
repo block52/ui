@@ -1,0 +1,41 @@
+/* Mini replay (ui#1033): just the table and its players, floating on the live
+   table. No box: the framed page has no background. */
+.mini {
+    position: fixed;
+    right: 16px;
+    bottom: 16px; /* the free corner: chat and the turn pop-ups are bottom-left, the action bar is centred */
+    z-index: 120; /* above the felt and chat, below modals */
+    overflow: hidden;
+    background: transparent;
+    animation: pop 0.18s ease-out;
+}
+
+.frame { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: transparent; color-scheme: normal; }
+
+/* Expand and close: bare icons, shown only while the pointer is on the table. */
+.bar {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+}
+.mini:hover .bar,
+.mini:focus-within .bar { opacity: 1; }
+.bar button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(8, 6, 18, 0.72);
+    color: #fff;
+    cursor: pointer;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
+}
+.bar button:hover { background: rgba(124, 58, 237, 0.85); }
+
+@keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
