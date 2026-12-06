@@ -100,5 +100,5 @@ body,
    No top bar or Go Live; the replay controls show only while hovered. */
 html[data-mini-replay] [data-part="fs-topbar"],
 html[data-mini-replay] [data-part="replay-go-live"] { display: none !important; }
-html[data-mini-replay] [data-testid="replay-transport"] { opacity: 0; transition: opacity 0.18s ease; }
+html[data-mini-replay] [data-testid="replay-transport"] { opacity: 0; transition: opacity 0.18s ease; zoom: 1.5; } /* bigger: the window shows the page at half size */
 html[data-mini-replay] body:hover [data-testid="replay-transport"] { opacity: 1; }
