@@ -1,4 +1,4 @@
-import { MINI_REPLAY_PAGE, buildMiniReplayUrl, isMiniReplay, miniReplayScale } from "./miniReplay";
+import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame } from "./miniReplay";
 
 describe("miniReplay", () => {
     it("builds the replay address with the mini flag", () => {
@@ -12,8 +12,13 @@ describe("miniReplay", () => {
         expect(isMiniReplay("?hand=7&mini=0")).toBe(false);
         expect(isMiniReplay("")).toBe(false);
     });
-    it("scales the desktop-sized page into the window", () => {
-        expect(miniReplayScale(MINI_REPLAY_PAGE.width / 2)).toBe(0.5);
-        expect(miniReplayScale(0)).toBe(0);
+    it("fits the cropped page into the window", () => {
+        const frame = miniReplayFrame(MINI_REPLAY_CROP.width / 2);
+        expect(frame.scale).toBe(0.5);
+        expect(frame.height).toBe(MINI_REPLAY_CROP.height / 2);
+        expect(frame.transform).toBe(`translate(${-MINI_REPLAY_CROP.x / 2}px, ${-MINI_REPLAY_CROP.y / 2}px) scale(0.5)`);
+    });
+    it("collapses to nothing for a zero width", () => {
+        expect(miniReplayFrame(0)).toEqual({ scale: 0, height: 0, transform: "translate(0px, 0px) scale(0)" });
     });
 });

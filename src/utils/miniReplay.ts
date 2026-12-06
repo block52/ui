@@ -22,4 +22,18 @@ export const buildMiniReplayUrl = (origin: string, tableId: string, handNumber: 
 export const MINI_REPLAY_PAGE = { width: 1200, height: 750 } as const;
 
 /** How far to scale the page so it fills a window `width` px wide. */
-export const miniReplayScale = (width: number): number => (width > 0 ? width / MINI_REPLAY_PAGE.width : 0);
+/**
+ * The part of the framed page the mini window shows: the table and the replay
+ * controls, without the empty edges around them, so the table reads bigger.
+ */
+export const MINI_REPLAY_CROP = { x: 200, y: 30, width: 800, height: 720 } as const;
+
+/** How to fit the cropped replay page into a mini window `width` px wide. */
+export const miniReplayFrame = (width: number): { scale: number; height: number; transform: string } => {
+    const scale = width > 0 ? width / MINI_REPLAY_CROP.width : 0;
+    return {
+        scale,
+        height: Math.round(MINI_REPLAY_CROP.height * scale),
+        transform: `translate(${-MINI_REPLAY_CROP.x * scale}px, ${-MINI_REPLAY_CROP.y * scale}px) scale(${scale})`
+    };
+};

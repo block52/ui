@@ -1,6 +1,6 @@
 import React from "react";
 import { FaExpandAlt, FaTimes } from "react-icons/fa";
-import { MINI_REPLAY_PAGE, buildMiniReplayUrl, miniReplayScale } from "../../utils/miniReplay";
+import { MINI_REPLAY_PAGE, buildMiniReplayUrl, miniReplayFrame } from "../../utils/miniReplay";
 import { buildHandShareUrl } from "../../utils/handReplay";
 import styles from "./ReplayMini.module.css";
 
@@ -22,19 +22,19 @@ interface ReplayMiniProps {
  */
 export const ReplayMini: React.FC<ReplayMiniProps> = ({ tableId, handNumber, phone, onClose }) => {
     const width = phone ? WIDTH.phone : WIDTH.desktop;
-    const scale = miniReplayScale(width);
+    const frame = miniReplayFrame(width);
     const expand = () => {
         window.open(buildHandShareUrl(window.location.origin, tableId, handNumber), "_blank", "noopener");
         onClose();
     };
 
     return (
-        <div className={`${styles.mini} ${phone ? styles.phone : ""}`} style={{ width, height: MINI_REPLAY_PAGE.height * scale }} data-testid="replay-mini">
+        <div className={`${styles.mini} ${phone ? styles.phone : ""}`} style={{ width, height: frame.height }} data-testid="replay-mini">
             <iframe
                 title={`Replay of hand ${handNumber}`}
                 src={buildMiniReplayUrl(window.location.origin, tableId, handNumber)}
                 className={styles.frame}
-                style={{ width: MINI_REPLAY_PAGE.width, height: MINI_REPLAY_PAGE.height, transform: `scale(${scale})` }}
+                style={{ width: MINI_REPLAY_PAGE.width, height: MINI_REPLAY_PAGE.height, transform: frame.transform }}
             />
             <div className={styles.bar}>
                 <span className={styles.label}>Hand #{handNumber}</span>
