@@ -178,6 +178,9 @@ import { useMiniReplay } from "../../hooks/game/useMiniReplay";
 import { isMiniReplay } from "../../utils/miniReplay";
 import { ReplayMini, ReplayIcon } from "./ReplayMini";
 import { MiniReplayControls } from "./MiniReplayControls";
+import { useFavouriteHands } from "../../hooks/player/useFavouriteHands";
+import { flagshipGameTitle } from "../../utils/tableSettingsMenu";
+import { formatTableGameDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 
 // Table Layout Configuration
@@ -788,6 +791,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
         window.open(buildHandShareUrl(window.location.origin, id, replayHand), "_blank", "noopener");
     }, [id, replayHand]);
     const replay = useReplayTimeline({ tableId: id, handNumber: replayHandNumber, active: isReplayMode });
+    const favouriteHands = useFavouriteHands();
     // Mini replay (ui#1033): the pill opens the last hand in a small window on the
     // table; the framed page (mini=1) plays it with its controls on hover.
     const [miniReplayHand, setMiniReplayHand] = useState<number | null>(null);
@@ -1081,6 +1085,14 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             };
         }
     }, [gameOptions, gameFormat]);
+
+    // Favourite hands: the star on a replay saves the hand with what the table was ("Texas Hold'em · $1 / $2").
+    const toggleFavouriteHand = useCallback(() => {
+        if (isNullish(id) || isNullish(replayHandNumber)) return;
+        const stakes = blindsLabel(formattedValues.smallBlindFormatted, formattedValues.bigBlindFormatted, formattedValues.isTournamentStyle);
+        const label = flagshipGameTitle(undefined, formatTableGameDisplay(gameVariant, gameOptions?.bettingLimit), stakes);
+        favouriteHands.toggle({ tableId: id, handNumber: replayHandNumber, label });
+    }, [id, replayHandNumber, formattedValues, gameVariant, gameOptions, favouriteHands]);
 
     // ============================================================
     // TABLE ROTATION SYSTEM - COMPREHENSIVE DOCUMENTATION
@@ -1493,6 +1505,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     onSpeed={replay.transport.setSpeed}
                     onPrevHand={() => setReplayHand(replayHandNumber - 1)}
                     onNextHand={() => setReplayHand(replayHandNumber + 1)}
+                    isFavourite={hasValue(id) && favouriteHands.isFavourite(id, replayHandNumber)}
+                    onToggleFavourite={toggleFavouriteHand}
                 />
             )}
             {isReplayMode && !isMiniReplayPage && hasValue(replayHandNumber) && (
@@ -1514,6 +1528,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     onPrevHand={() => setReplayHand(replayHandNumber - 1)}
                     onNextHand={() => setReplayHand(replayHandNumber + 1)}
                     onGoLive={clearReplayParams}
+                    isFavourite={hasValue(id) && favouriteHands.isFavourite(id, replayHandNumber)}
+                    onToggleFavourite={toggleFavouriteHand}
                 />
             )}
             {/* DEBUG OVERLAY: Press D/C/B/S/G to toggle debug tools */}

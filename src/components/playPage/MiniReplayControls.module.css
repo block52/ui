@@ -31,3 +31,6 @@
 .controls button:disabled { opacity: 0.35; cursor: default; }
 .controls .play { width: 80px; height: 80px; font-size: 28px; background: linear-gradient(120deg, #c026d3, #7c3aed, #3b82f6); }
 .controls .speed { font: 700 22px "Geist Mono", ui-monospace, monospace; }
+
+/* Starred: a gold star, so a saved hand is plain to see. */
+.starOn { color: #fbbf24; }

@@ -1,5 +1,5 @@
 import React from "react";
-import { FaBackward, FaForward, FaPause, FaPlay, FaStepBackward, FaStepForward } from "react-icons/fa";
+import { FaBackward, FaForward, FaPause, FaPlay, FaRegStar, FaStar, FaStepBackward, FaStepForward } from "react-icons/fa";
 import { nextReplaySpeed } from "../../utils/miniReplay";
 import { useFeltLogoCentre } from "../../hooks/game/useFeltLogoCentre";
 import styles from "./MiniReplayControls.module.css";
@@ -15,13 +15,17 @@ export interface MiniReplayControlsProps {
     onSpeed: (speed: number) => void;
     onPrevHand: () => void;
     onNextHand: () => void;
+    /** This hand is in the player's favourites. */
+    isFavourite: boolean;
+    onToggleFavourite: () => void;
 }
 
 /**
  * The mini replay's controls (ui#1033): bare icons on the felt, right over
  * the Block52 logo, shown only while the pointer is on the table (the logo
  * shows the rest of the time). Previous hand, step back, play / pause, step
- * forward, next hand, fast motion. No hand label, no bar.
+ * forward, next hand, fast motion, and a star to save the hand to favourites.
+ * No hand label, no bar.
  */
 export const MiniReplayControls: React.FC<MiniReplayControlsProps> = ({
     stepCount,
@@ -33,7 +37,9 @@ export const MiniReplayControls: React.FC<MiniReplayControlsProps> = ({
     onStepForward,
     onSpeed,
     onPrevHand,
-    onNextHand
+    onNextHand,
+    isFavourite,
+    onToggleFavourite
 }) => {
     const last = Math.max(0, stepCount - 1);
     const centre = useFeltLogoCentre(true);
@@ -56,6 +62,16 @@ export const MiniReplayControls: React.FC<MiniReplayControlsProps> = ({
             </button>
             <button type="button" className={styles.speed} onClick={() => onSpeed(nextReplaySpeed(speed))} title="Fast motion" aria-label={`Speed ${speed}×`}>
                 {speed}×
+            </button>
+            <button
+                type="button"
+                className={isFavourite ? styles.starOn : undefined}
+                onClick={onToggleFavourite}
+                aria-pressed={isFavourite}
+                title={isFavourite ? "Remove from favourites" : "Add to favourites"}
+                aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}
+            >
+                {isFavourite ? <FaStar /> : <FaRegStar />}
             </button>
         </div>
     );
