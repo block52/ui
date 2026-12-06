@@ -134,8 +134,8 @@ html[data-mini-replay] .pot-stack > :not(:last-child) { display: none; }
 html[data-mini-replay] .pot-stack { scale: 1.4; transform-origin: 50% 100%; translate: 0 20px; }
 html[data-mini-replay] .seat-banner-box:has(.action-display-content) { scale: 1.4; transform-origin: 0 50%; }
 html[data-mini-replay] [data-part="board"] { scale: 1.12; translate: 0 30px; }
-/* The felt logo sits below the board, smaller, so it never shows through the board cards. */
-html[data-mini-replay] .table-logo { scale: 0.6; translate: 0 34px; }
+/* The felt logo sits below the board, smaller (under the bottom seat's bet, as on the full table), so it never shows through the board cards. */
+html[data-mini-replay] .table-logo { scale: 0.6; translate: 0 58px; }
 /* The WINS box hugs the word: no empty band above and below it. */
 html[data-mini-replay] .seat-banner-box:has(.seat-banner-winner) { height: auto; min-height: 0; padding: 4px 10px; }
 html[data-mini-replay] .seat-banner-winner { margin-top: 0; }
