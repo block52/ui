@@ -218,6 +218,25 @@
     color: #fff;
     border: 0;
 }
+/* "+$7" floating up off the winner: dark glass with the brand-gradient ring and
+   a violet glow, in the display face, instead of the generic yellow pill.
+   Looks with their own winner styling (Maison) still override this. */
+[data-skin="flagship"] .win-amount-float {
+    padding: 4px 12px;
+    background:
+        linear-gradient(rgba(var(--fs-glass-rgb), 0.94), rgba(var(--fs-glass-rgb), 0.94)) padding-box,
+        var(--fs-grad) border-box;
+    border: 1.5px solid transparent;
+    color: var(--fs-fg);
+    font-family: var(--fs-disp);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 12px rgba(var(--fs-vi-rgb), 0.7);
+    box-shadow:
+        0 0 22px rgba(var(--fs-vi-rgb), 0.5),
+        0 6px 16px rgba(0, 0, 0, 0.5);
+}
 /* your own seat glows */
 [data-skin="flagship"] [data-part="hero-seat"] .badge-container {
     border-color: transparent;
