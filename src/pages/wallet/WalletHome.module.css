@@ -48,7 +48,7 @@
 .bignum { font-family: var(--disp); font-weight: 600; font-size: clamp(48px, 6vw, 84px); letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; margin-top: 6px; }
 .bignum small { font-size: 0.45em; color: var(--muted); letter-spacing: 0; }
 
-.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 22px; }
 .act { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px; border-radius: 18px; background: var(--panel2); border: 1px solid var(--line); color: var(--fg); text-align: left; cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
 .act:hover { border-color: rgba(196, 181, 253, 0.45); transform: translateY(-1px); }
 .act b { font-size: 16px; font-weight: 700; margin-top: 10px; }
@@ -58,6 +58,15 @@
 .icGood { color: var(--good); background: rgba(52, 211, 153, 0.14); }
 .icVi { color: var(--vi2); background: rgba(124, 58, 237, 0.2); }
 .icCy { color: var(--cy); background: rgba(77, 208, 248, 0.14); }
+.icAmber { color: #fbbf24; background: rgba(245, 158, 11, 0.14); }
+
+.importBox { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; padding: 18px; border-radius: 18px; background: var(--panel2); border: 1px solid var(--line2); }
+.importBox p { margin: 0; }
+.phraseInput { width: 100%; resize: vertical; min-height: 84px; padding: 12px 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.32); border: 1px solid var(--line2); color: var(--fg); font-family: var(--mono); font-size: 14px; line-height: 1.5; }
+.phraseInput:focus { outline: none; border-color: rgba(196, 181, 253, 0.6); }
+.bad { color: #fb7185; font-size: 13.5px; }
+.btnDanger { height: 38px; padding: 0 16px; border-radius: 12px; font-weight: 600; font-size: 13.5px; cursor: pointer; border: 0; background: #e11d48; color: #fff; }
+.btnGrad:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .addr { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 14px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); font-family: var(--mono); font-size: 13.5px; }
 .addr span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -91,7 +100,7 @@
     .page { padding: 18px 16px 40px; gap: 20px; }
     .box { padding: 18px; border-radius: 20px; }
     .balance { padding: 22px 18px; }
-    .actions { gap: 8px; margin-top: 16px; }
+    .actions { gap: 8px; margin-top: 16px; grid-template-columns: repeat(2, 1fr); }
     .act { padding: 12px 10px; align-items: center; text-align: center; }
     .act b { font-size: 14px; margin-top: 6px; }
     .act small { display: none; }

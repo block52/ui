@@ -5,3 +5,50 @@
 .copyButtonCopied {
     background-color: var(--accent-success);
 }
+
+.amountButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 8px 6px 14px;
+    border-radius: 12px;
+    border: 1px dashed rgba(196, 181, 253, 0.45);
+    background: rgba(124, 58, 237, 0.1);
+    cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s;
+}
+
+.amountButton:hover {
+    border-color: rgba(196, 181, 253, 0.85);
+    background: rgba(124, 58, 237, 0.18);
+}
+
+.amountButtonCopied {
+    border-style: solid;
+    border-color: var(--accent-success);
+}
+
+.amountCopyTag {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    background-color: var(--brand-primary);
+}
+
+.amountButtonCopied .amountCopyTag {
+    background-color: var(--accent-success);
+}
+
+.qrTile {
+    display: inline-flex;
+    padding: 14px;
+    border-radius: 14px;
+    background: #fff;
+    line-height: 0;
+}
+
+.qrTile svg {
+    display: block;
+}
