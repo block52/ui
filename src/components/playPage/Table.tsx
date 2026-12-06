@@ -170,6 +170,9 @@ import SngPayoutPanel from "./SngPayoutPanel";
 import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
 import { DEFAULT_PREFERRED_SEAT, tableRotation } from "../../utils/preferredSeat";
 
+/** The chat pill's place on desktop: the bottom-left corner, below the status column. */
+const CHAT_BOTTOM_LEFT = { "--b52-chat-bottom": "18px" } as React.CSSProperties;
+
 // Table Error Page
 import TableErrorPage from "./TableErrorPage";
 import { useGameStartCountdown } from "../../hooks/game/useGameStartCountdown";
@@ -1870,7 +1873,13 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
 
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
                 Hidden in replay mode (a read-only view of a past hand). */}
-            {!isReplayMode && <TableChatBox players={chatPlayers} />}
+            {/* Desktop: the chat pill sits in the bottom-left corner, under the turn/status
+                column (PlayerActionButtons, bottom 80px), so the two never overlap (ui#1032). */}
+            {!isReplayMode && (
+                <div style={isCompactMobile ? undefined : CHAT_BOTTOM_LEFT}>
+                    <TableChatBox players={chatPlayers} />
+                </div>
+            )}
 
             {/* Layout Debug Panel */}
             <LayoutDebugInfo viewportMode={viewportMode} startIndex={startIndex} tableSize={tableSize} results={results} setStartIndex={setStartIndex} />
