@@ -31,9 +31,10 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 9999px;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px; /* matches the table's top tools */
     border: 1px solid var(--chat-brand);
     background-color: color-mix(in srgb, var(--chat-bg) 72%, transparent);
     color: var(--chat-brand);
