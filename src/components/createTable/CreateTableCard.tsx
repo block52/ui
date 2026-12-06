@@ -33,6 +33,7 @@ import {
     type CreateTableStep,
     type StepListInput
 } from "../../utils/createTableSteps";
+import { pauseAnimationsOutside } from "../../utils/pauseAnimationsOutside";
 import { summaryRows, summaryTitle, type CreateTableValues } from "../../utils/createTableSummary";
 import styles from "./CreateTableCard.module.css";
 
@@ -105,6 +106,10 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
     const [direction, setDirection] = useState<"forward" | "back">("forward");
     const [moreStakes, setMoreStakes] = useState(false);
     const nameInput = useRef<HTMLInputElement>(null);
+    const cardRef = useRef<HTMLDivElement>(null);
+
+    // Nothing behind the card needs to move; the lobby's aurora would make the blur redraw every frame.
+    useEffect(() => pauseAnimationsOutside(document, cardRef.current), []);
 
     const listInput: StepListInput = {
         type: v.type,
@@ -426,7 +431,7 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
 
     return createPortal(
         <div className={styles.overlay} onMouseDown={e => e.target === e.currentTarget && props.onClose()}>
-            <div className={styles.card} role="dialog" aria-modal="true" aria-label="Create table" data-testid="create-table-card">
+            <div ref={cardRef} className={styles.card} role="dialog" aria-modal="true" aria-label="Create table" data-testid="create-table-card">
                 <div className={styles.head}>
                     <button type="button" className={styles.iconButton} onClick={() => back && goTo(back)} disabled={!back} aria-label="Back" title="Back" data-testid="create-back">
                         <BackIcon />
