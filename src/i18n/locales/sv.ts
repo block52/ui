@@ -406,7 +406,6 @@ const strings: Translations = {
     "awards.ranked": "{n} spelare rankade",
     "awards.loading": "Räknar varje fold…",
     "awards.none": "Ingen har spelat tillräckligt för att vinna något än.",
-    "awards.partial": "{n} spelare kunde inte laddas, så vissa utmärkelser kan vara fel.",
     "awards.note": "Rankat från varje handling på kedjan. Ett beslut är fold, check, call, bet eller raise. Det krävs {decisions} beslut för att rankas, {money} bets, raises och calls för aggressionsutmärkelserna och {hands} händer för vinstprocenten.",
     "settings.chipsHelp": "Marmor är fotorealistisk; Platt är skarpast i små storlekar. Cashgame visar $ och ¢; turneringar visar vanliga poäng.",
     "settings.autoMuck": "Automatisk muck",

@@ -406,7 +406,6 @@ const strings: Translations = {
     "awards.ranked": "{n} jugadores clasificados",
     "awards.loading": "Contando cada retirada…",
     "awards.none": "Nadie ha jugado lo suficiente para ganar algo todavía.",
-    "awards.partial": "No se pudieron cargar {n} jugadores; algunos premios pueden variar.",
     "awards.note": "Clasificado con cada acción registrada en la cadena. Una decisión es retirarse, pasar, igualar, apostar o subir. Se necesitan {decisions} decisiones para entrar, {money} apuestas, subidas e igualadas para los premios de agresividad y {hands} manos para los de tasa de victorias.",
     "settings.chipsHelp": "Marble es fotorrealista; Flat se ve más nítido en tamaños pequeños. El cash muestra $ y ¢; los torneos, puntos.",
     "settings.autoMuck": "Ocultar automáticamente",

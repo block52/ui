@@ -406,7 +406,6 @@ const strings: Translations = {
     "awards.ranked": "{n} spilarar á lista",
     "awards.loading": "Tel hvert fold…",
     "awards.none": "Enginn hefur spilað nóg til að vinna neitt enn.",
-    "awards.partial": "{n} spilarar hlóðust ekki, svo sum verðlaun gætu verið röng.",
     "awards.note": "Raðað eftir hverri aðgerð á keðjunni. Ákvörðun er fold, check, call, bet eða raise. Þarf {decisions} ákvarðanir til að komast á lista, {money} bet, raise og call fyrir árásarverðlaunin og {hands} hendur fyrir vinningshlutfallið.",
     "settings.chipsHelp": "Marmari er raunverulegur; Flatur er skýrastur í litlum stærðum. Cash-leikir sýna $ og ¢; mót sýna venjuleg stig.",
     "settings.autoMuck": "Sjálfvirkt muck",
