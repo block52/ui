@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useProgressiveCount } from "./useProgressiveCount";
+import { revealedPacks } from "./quickChatReveal";
 import { brandClass, StylePick, setChatBrand, tableSkinOf, useChatBrand } from "./brand";
 import EmoteArt from "./skins/EmoteArt";
 import { createPortal } from "react-dom";
@@ -82,6 +84,11 @@ function writeLS(key: string, value: string): void {
 
 type ChatView = "chat" | "quick" | "fav" | "throw" | "settings";
 
+/** Quick chat stickers are drawn small, four across; they still pop up full size above the seat. */
+const QUICK_STICKER_SIZE = 56;
+/** Stickers Quick chat draws at first, and adds each frame after. */
+const QUICK_REVEAL_STEP = 24;
+
 const secs = (ms: number) => (ms >= 60_000 ? `${Math.ceil(ms / 60_000)}m` : `${Math.ceil(ms / 1000)}s`);
 
 export interface TableChatBoxProps {
@@ -119,6 +126,8 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
     const targets = seatedList.filter(a => a && a.toLowerCase() !== me && !settings.muted.includes(a.toLowerCase()));
     const messages = allMessages.filter(m => isMessageVisible(m, settings, seatedAddresses));
     const [open, setOpen] = useState<boolean>(() => readLS(LS_OPEN, "false") === "true");
+    // Quick chat opens with its first stickers and adds the rest frame by frame.
+    const stickersShown = useProgressiveCount(STICKERS.length, open && view === "quick", QUICK_REVEAL_STEP, QUICK_REVEAL_STEP);
     const [draft, setDraft] = useState<string>(() => readLS(LS_DRAFT, ""));
     const [showEmoji, setShowEmoji] = useState(false);
     const [unread, setUnread] = useState(0);
@@ -276,7 +285,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
         return (
             <div key={`${section}-${id}`} className="b52-chat__quick-cell">
                 <button type="button" className="b52-chat__quick-btn" aria-label={st.label} title={st.label} onClick={() => onSticker(st.id)}>
-                    <StickerArt sticker={st} size={76} />
+                    <StickerArt sticker={st} size={QUICK_STICKER_SIZE} />
                 </button>
                 <button
                     type="button"
@@ -295,8 +304,19 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
     return (
         <div className={`b52-chat${brandClass(brand)}`}>
             {settings.enabled && <ThrowLayer seatedAddresses={seatedAddresses} />}
-            {open && float(
-                <div ref={panelRef} className={`b52-chat__panel${box ? " is-floating" : ""}`} role="log" aria-label="Table chat" style={box ? { width: box.w, height: box.h } : undefined}>
+            {/* Always built, hidden while closed: the first open used to stall while the
+                browser laid the panel out for the first time; now that happens when the
+                table loads and opening only shows it. */}
+            {float(
+                <div
+                    ref={panelRef}
+                    className={`b52-chat__panel${box ? " is-floating" : ""}${open ? "" : " is-closed"}`}
+                    role="log"
+                    aria-label="Table chat"
+                    aria-hidden={!open}
+                    inert={!open}
+                    style={box ? { width: box.w, height: box.h } : undefined}
+                >
                     {GRIPS.map(g => (
                         <div key={g} className={`b52-chat__grip b52-chat__grip--${g}`} onPointerDown={e => startGrip(e, g)} aria-hidden="true" />
                     ))}
@@ -466,10 +486,10 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
                         <div className="b52-chat__quick" aria-label="Quick chat stickers">
                             <div className="b52-chat__quick-hint">{cooldown ?? `Tap to pop it up above your seat · ${stickersRemaining()} of ${STICKER_RULE.max} left`}</div>
                             <div className="b52-chat__quick-grid">
-                                {STICKER_PACKS.map(pack => (
+                                {revealedPacks(STICKER_PACKS, STICKERS, stickersShown).map(({ pack, stickers }) => (
                                     <React.Fragment key={pack.id}>
                                         <div className="b52-chat__quick-pack">{pack.label}</div>
-                                        {STICKERS.filter(st => st.pack === pack.id).map(st => renderSticker(st.id, pack.id))}
+                                        {stickers.map(st => renderSticker(st.id, pack.id))}
                                     </React.Fragment>
                                 ))}
                             </div>
