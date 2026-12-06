@@ -993,3 +993,42 @@
 .b52-chat .b52-chat__panel .b52-chat__title {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
+
+/* Phones (ui#1035): little room, so the open chat sits in the middle of the
+   screen, the same gap each side, and is even more see-through. */
+@media (max-width: 640px), (max-height: 500px) {
+    .b52-chat .b52-chat__panel.b52-chat__panel {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        width: min(92vw, 380px);
+        max-width: none;
+        height: min(64vh, 560px);
+        max-height: calc(100vh - 24px);
+        transform: translate(-50%, -50%);
+        transform-origin: center;
+        animation: b52-chat-in-centre 0.15s ease;
+        background: color-mix(in srgb, var(--chat-bg) 18%, transparent);
+    }
+    .b52-chat .b52-chat__panel .b52-chat__header,
+    .b52-chat .b52-chat__panel .b52-chat__composer {
+        background: color-mix(in srgb, var(--chat-bg) 35%, transparent);
+    }
+    .b52-chat .b52-chat__panel .b52-chat__quick-pack {
+        background: color-mix(in srgb, var(--chat-bg) 45%, transparent);
+    }
+    .b52-chat .b52-chat__panel .b52-chat__quick-btn {
+        opacity: 0.8;
+    }
+}
+
+@keyframes b52-chat-in-centre {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -48%) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+}
