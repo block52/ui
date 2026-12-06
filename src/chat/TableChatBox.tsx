@@ -35,7 +35,8 @@ const BRAND_PICKS: { brand: StylePick; label: string }[] = [
 
 const LS_OPEN = "b52.chat.open";
 const LS_DRAFT = "b52.chat.draft";
-const LS_BOX = "b52.chat.box";
+/** v2: boxes saved before the panel grew (ui#1041) were too short, so they are forgotten. */
+const LS_BOX = "b52.chat.box.v2";
 
 /** Where the panel floats and how big it is, once the player has moved or resized it. */
 interface Box {
