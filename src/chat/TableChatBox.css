@@ -76,7 +76,7 @@
     pointer-events: auto;
     width: 300px;
     max-width: calc(100vw - 20px);
-    /* Tall enough to see a good run of chat and stickers (ui#1035): about half
+    /* Tall enough to see a good run of chat and stickers: about half
        the screen, never taller than the space between the pill and the header. */
     height: 58vh;
     max-height: calc(100vh - var(--b52-chat-bottom, 215px) - 150px);
@@ -416,7 +416,7 @@
     min-height: 0;
     overflow-y: auto;
     display: grid;
-    /* Small stickers, four across (ui#1035); more when the player widens the
+    /* Small stickers, four across; more when the player widens the
        panel. They still pop up full size above the seat. */
     grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
     gap: 2px;
@@ -454,7 +454,7 @@
 /* A sticker cell: the sticker plus a small star in its corner (#17). */
 .b52-chat__quick-cell {
     position: relative;
-    /* Off-screen stickers skip layout and paint, so scrolling stays smooth (ui#1035). */
+    /* Off-screen stickers skip layout and paint, so scrolling stays smooth. */
     content-visibility: auto;
     contain-intrinsic-size: auto 66px;
 }
@@ -963,7 +963,7 @@
     color: transparent;
 }
 
-/* See-through (ui#1035): the open chat must not hide the table. The panel is a
+/* See-through: the open chat must not hide the table. The panel is a
    light tint with no blur, so the players and whose turn it is show through;
    text gets a shadow to stay readable. Wins over every skin's panel background. */
 .b52-chat .b52-chat__panel.b52-chat__panel {
@@ -994,7 +994,7 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
-/* Phones (ui#1035): little room, so the open chat sits in the middle of the
+/* Phones: little room, so the open chat sits in the middle of the
    screen, the same gap each side, and is even more see-through. */
 @media (max-width: 640px), (max-height: 500px) {
     .b52-chat .b52-chat__panel.b52-chat__panel {

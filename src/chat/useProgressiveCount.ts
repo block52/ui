@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * Show a long list a piece at a time (ui#1035): `first` items at once, then
+ * Show a long list a piece at a time: `first` items at once, then
  * `step` more each animation frame until all `total` are in. Quick chat uses it
  * for its stickers, so the tab opens straight away instead of drawing every
  * sticker before it appears. Starts over each time `active` turns on.

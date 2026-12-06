@@ -84,7 +84,7 @@ function writeLS(key: string, value: string): void {
 
 type ChatView = "chat" | "quick" | "fav" | "throw" | "settings";
 
-/** Quick chat stickers are drawn small, four across (ui#1035); they still pop up full size above the seat. */
+/** Quick chat stickers are drawn small, four across; they still pop up full size above the seat. */
 const QUICK_STICKER_SIZE = 56;
 /** Stickers Quick chat draws at first, and adds each frame after. */
 const QUICK_REVEAL_STEP = 24;
@@ -126,7 +126,7 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
     const targets = seatedList.filter(a => a && a.toLowerCase() !== me && !settings.muted.includes(a.toLowerCase()));
     const messages = allMessages.filter(m => isMessageVisible(m, settings, seatedAddresses));
     const [open, setOpen] = useState<boolean>(() => readLS(LS_OPEN, "false") === "true");
-    // Quick chat opens with its first stickers and adds the rest frame by frame (ui#1035).
+    // Quick chat opens with its first stickers and adds the rest frame by frame.
     const stickersShown = useProgressiveCount(STICKERS.length, open && view === "quick", QUICK_REVEAL_STEP, QUICK_REVEAL_STEP);
     const [draft, setDraft] = useState<string>(() => readLS(LS_DRAFT, ""));
     const [showEmoji, setShowEmoji] = useState(false);

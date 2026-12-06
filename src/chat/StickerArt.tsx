@@ -62,7 +62,7 @@ const StickerArtDrawing: React.FC<{ sticker: StickerDef; size?: number }> = ({ s
     return <CartoonSticker sticker={sticker} size={size} />;
 };
 
-/** Memoised (ui#1035): Quick chat holds hundreds, and nothing about a sticker changes when the chat re-renders. */
+/** Memoised: Quick chat holds hundreds, and nothing about a sticker changes when the chat re-renders. */
 export const StickerArt = React.memo(StickerArtDrawing);
 
 /** The Chip Crew cartoon sticker (the "Chip Crew" style option). */

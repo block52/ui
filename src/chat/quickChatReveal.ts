@@ -1,5 +1,5 @@
 /**
- * Quick chat shows its stickers a few at a time (ui#1035). Given how many are
+ * Quick chat shows its stickers a few at a time. Given how many are
  * on screen so far, the packs to draw and the stickers in each, in pack order;
  * a pack with none shown yet is left out (so its heading waits too).
  */
