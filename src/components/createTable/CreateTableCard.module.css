@@ -55,20 +55,6 @@
 .progress { height: 4px; margin: 12px 0 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .progress i { display: block; height: 100%; border-radius: 99px; background: var(--grad); box-shadow: 0 0 10px rgba(124, 58, 237, 0.7); transition: width 0.3s ease; }
 
-/* What you have picked so far; tap one to change it. */
-.answers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.answers button {
-    padding: 4px 10px;
-    border-radius: 99px;
-    border: 1px solid rgba(167, 139, 250, 0.28);
-    background: rgba(124, 58, 237, 0.12);
-    color: #c4b5fd;
-    font: 500 11px var(--mono);
-    cursor: pointer;
-    transition: background 0.15s, color 0.15s;
-}
-.answers button:hover { background: rgba(124, 58, 237, 0.3); color: #fff; }
-
 /* One question. It slides in from the right going forward, from the left going back. */
 .step { padding-top: 10px; animation: inRight 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .fromLeft { animation-name: inLeft; }

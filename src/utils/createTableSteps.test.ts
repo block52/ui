@@ -1,6 +1,5 @@
 import {
     CASH_BUY_IN_PRESETS,
-    answeredSteps,
     buyInPresetFor,
     createTableStepList,
     formatDollars,
@@ -19,7 +18,7 @@ const base = { hasLimitChoice: true, structureUsesFormBlinds: true, structureIsC
 
 describe("createTableStepList", () => {
     it("asks a cash game type, game, limit, stakes, seats, minimum, buy-in, name", () => {
-        expect(createTableStepList({ ...base, type: "cash" })).toEqual(["type", "game", "limit", "stakes", "maxPlayers", "minPlayers", "buyIn", "name", "summary"]);
+        expect(createTableStepList({ ...base, type: "cash" })).toEqual(["type", "game", "limit", "stakes", "maxPlayers", "buyIn", "name", "summary"]);
     });
 
     it("skips the limit when the game has only one", () => {
@@ -69,11 +68,6 @@ describe("moving between steps", () => {
         expect(previousStep(steps, "antes")).toBeUndefined();
     });
 
-    it("lists what has been answered", () => {
-        expect(answeredSteps(steps, "stakes")).toEqual(["type", "game", "limit"]);
-        expect(answeredSteps(steps, "summary")).toEqual(steps.filter(s => s !== "summary"));
-        expect(answeredSteps(steps, "antes")).toEqual([]);
-    });
 
     it("measures progress from 0 to 1", () => {
         expect(stepProgress(steps, "type")).toBe(0);

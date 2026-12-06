@@ -43,6 +43,7 @@ import { openingBlindsOf, previewBlindLevels, sngBlindFields } from "@block52/po
 import { SNG_PREVIEW_LEVEL_COUNT } from "../utils/sngAdvancedParams";
 import { useBlindStructureForm } from "../hooks/useBlindStructureForm";
 import { CreateTableCard } from "../components/createTable/CreateTableCard";
+import { CASH_MIN_PLAYERS } from "../utils/createTableSteps";
 
 // Password protection utils
 import {
@@ -102,8 +103,7 @@ const Dashboard: React.FC = () => {
     const [modalBettingLimit, setModalBettingLimit] = useState<BettingLimit>(defaultBettingLimitFor(GameVariant.TEXAS_HOLDEM));
     const [modalSitAndGoBuyIn, setModalSitAndGoBuyIn] = useState(1); // Single buy-in for Sit & Go
     const [modalPlayerCount, setModalPlayerCount] = useState(4);
-    // For Cash Game: min/max players
-    const [modalMinPlayers, setModalMinPlayers] = useState(2);
+    // For Cash Game: seats (a cash table always deals with two seated)
     const [modalMaxPlayers, setModalMaxPlayers] = useState(9);
     // Selected blind level (index in BLIND_LEVELS array)
     const [selectedBlindLevel, setSelectedBlindLevel] = useState(DEFAULT_BLIND_LEVEL_INDEX);
@@ -250,7 +250,7 @@ const Dashboard: React.FC = () => {
                 bettingLimit: modalBettingLimit,
                 minBuyIn: isTournament ? modalSitAndGoBuyIn : calculatedMinBuyIn,
                 maxBuyIn: isTournament ? modalSitAndGoBuyIn : calculatedMaxBuyIn,
-                minPlayers: modalGameFormat === GameFormat.CASH ? modalMinPlayers : scheduled ? modalSngMinPlayers : modalPlayerCount,
+                minPlayers: modalGameFormat === GameFormat.CASH ? CASH_MIN_PLAYERS : scheduled ? modalSngMinPlayers : modalPlayerCount,
                 maxPlayers: modalGameFormat === GameFormat.CASH ? modalMaxPlayers : modalPlayerCount,
                 smallBlind: modalSmallBlind,
                 bigBlind: modalBigBlind,
@@ -846,7 +846,7 @@ const Dashboard: React.FC = () => {
                                 limit: modalBettingLimit,
                                 stakesIndex: selectedBlindLevel,
                                 maxPlayers: modalMaxPlayers,
-                                minPlayers: modalMinPlayers,
+                                minPlayers: CASH_MIN_PLAYERS,
                                 minBuyInBB: modalMinBuyInBB,
                                 maxBuyInBB: modalMaxBuyInBB,
                                 seats: modalPlayerCount,
@@ -870,7 +870,6 @@ const Dashboard: React.FC = () => {
                                 limit: setModalBettingLimit,
                                 stakesIndex: setSelectedBlindLevel,
                                 maxPlayers: setModalMaxPlayers,
-                                minPlayers: setModalMinPlayers,
                                 buyIn: (minBB, maxBB) => {
                                     setModalMinBuyInBB(minBB);
                                     setModalMaxBuyInBB(maxBB);

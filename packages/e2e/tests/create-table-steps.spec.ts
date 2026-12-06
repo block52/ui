@@ -35,26 +35,26 @@ test("cash: every answer is a pill or a bubble, ending on a summary", async ({ p
   await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "stakes");
   await pick(card, /^\$1 \/ \$2$/);
 
-  // Seats are bubbles 2–9, the minimum bubbles up to the seats; nothing to type.
+  // Seats are bubbles 2–9, nothing to type; a cash table always deals at two, so there is no minimum to pick.
   await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "maxPlayers");
+  await expect(card.getByRole("heading")).toHaveText("Choose the seats");
   await expect(card.locator("input")).toHaveCount(0);
   await card.getByTestId("bubble-6").click();
-  await expect(card.locator("[data-step] button")).toHaveText(["2", "3", "4", "5", "6"]);
-  await card.getByTestId("bubble-2").click();
+  await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "buyIn");
   await pick(card, /^Deep\b/);
   await card.getByTestId("create-skip-name").click();
 
   const summary = card.getByTestId("create-summary");
   await expect(summary).toContainText("No-Limit Hold'em · $1 / $2");
-  await expect(summary).toContainText("6 (deals at 2)");
+  await expect(summary.locator("dl > div").first()).toHaveText(/Seats\s*6$/);
   await expect(summary).toContainText("$80 – $400 (40–200 BB)");
   await card.screenshot({ path: `${SHOTS}create-steps-cash-summary.png` });
 
-  // ↶ goes back one question; an answer pill jumps back to its question.
+  // ↶ goes back one step. Nothing along the top repeats the answers; the summary is the overview.
   await card.getByTestId("create-back").click();
   await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "name");
-  await card.getByRole("button", { name: "$1 / $2", exact: true }).click();
-  await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "stakes");
+  await card.getByTestId("create-back").click();
+  await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "buyIn");
 });
 
 test("limits: Fixed-Limit is offered for Hold'em, not for Omaha", async ({ page }) => {
@@ -125,13 +125,15 @@ test("blinds: structures, opening blinds and the level preview", async ({ page }
   await expect(rows.nth(1)).toContainText("50 / 100");
 
   // A preset asks nothing more about blinds.
-  await card.getByRole("button", { name: "Doubling", exact: true }).click();
+  const back = card.getByTestId("create-back");
+  for (let i = 0; i < 3; i++) await back.click(); // antes → level time → opening blinds → structure
+  await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "structure");
   await pick(card, /^Turbo/);
   await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "antes");
   await expect(rows.nth(4)).toContainText("400 / 800");
 
   // Custom: the text form, previewed and validated as you type.
-  await card.getByRole("button", { name: "Turbo", exact: true }).click();
+  await back.click();
   await pick(card, /^Custom/);
   const custom = page.getByTestId("blind-custom");
   await custom.fill("BLINDS mine {\n  duration: 20m\n  ante: bb\n  levels {\n    0: 100/200\n    1: 150/300\n    2: 200/400\n  }\n}");
@@ -142,7 +144,7 @@ test("blinds: structures, opening blinds and the level preview", async ({ page }
   await expect(card.getByTestId("create-continue")).toBeDisabled();
 });
 
-test("antes: on from level 4 at a full big blind, changed with bubbles and pills", async ({ page }) => {
+test("antes: a big blind ante from level 4, the start level changed with bubbles", async ({ page }) => {
   const card = await openCard(page);
   await card.getByTestId("create-type-sit-and-go").click();
   await pick(card, /^Texas Hold'em/);
@@ -156,18 +158,19 @@ test("antes: on from level 4 at a full big blind, changed with bubbles and pills
 
   await expect(card.getByTestId("ante-on")).toHaveAttribute("aria-pressed", "true");
   await expect(card.getByTestId("bubble-4")).toHaveAttribute("aria-pressed", "true");
-  await expect(card.getByTestId("ante-percent-100")).toHaveAttribute("aria-pressed", "true");
+  // The engine plays a big blind ante: one big blind, posted by the big blind for the table. No size to pick.
+  await expect(card.getByTestId("ante-on")).toContainText("Big blind ante");
+  await expect(card.locator("[data-testid^='ante-percent']")).toHaveCount(0);
   const rows = page.getByTestId("blind-preview").locator("tbody tr");
   await expect(rows.nth(2).locator("td").nth(2)).toHaveText("—");
   await expect(rows.nth(3).locator("td").nth(2)).toHaveText("80");
 
   await card.getByTestId("bubble-2").click();
-  await card.getByTestId("ante-percent-50").click();
-  await expect(rows.nth(1).locator("td").nth(2)).toHaveText("20");
+  await expect(rows.nth(1).locator("td").nth(2)).toHaveText("40");
   await card.screenshot({ path: `${SHOTS}create-steps-antes.png` });
 
   await card.getByTestId("create-continue").click();
   await expect(card.locator("[data-step]")).toHaveAttribute("data-step", "name");
   await card.getByTestId("create-skip-name").click();
-  await expect(card.getByTestId("create-summary")).toContainText("Antes 50% from level 2");
+  await expect(card.getByTestId("create-summary")).toContainText("Big blind ante from level 2");
 });

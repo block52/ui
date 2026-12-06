@@ -53,7 +53,8 @@ export const startLabel = (local: string): string => {
 
 const structureName = (choice: BlindStructureChoice): string => splitChoiceLabel(BLIND_STRUCTURE_CHOICES.find(c => c.value === choice)?.label ?? choice).name;
 
-const anteLabel = (ante: AnteFormState): string => (ante.enabled ? `Antes ${ante.percentOfBigBlind}% from level ${ante.startLevel}` : "No antes");
+/** The engine plays a big blind ante: the big blind posts one big blind for the table. */
+const anteLabel = (ante: AnteFormState): string => (ante.enabled ? `Big blind ante from level ${ante.startLevel}` : "No antes");
 
 /** The short answer a step shows once it is picked. */
 export const stepAnswer = (step: CreateTableStep, v: CreateTableValues): string => {
@@ -71,8 +72,6 @@ export const stepAnswer = (step: CreateTableStep, v: CreateTableValues): string 
         case "maxPlayers":
         case "seats":
             return `${v.type === "cash" ? v.maxPlayers : v.seats}-max`;
-        case "minPlayers":
-            return `Deals at ${v.minPlayers}`;
         case "buyIn":
             return `${buyInPresetFor(v.minBuyInBB, v.maxBuyInBB)?.label ?? "Custom"} ${v.minBuyInBB}–${v.maxBuyInBB} BB`;
         case "start":
@@ -116,7 +115,7 @@ export const summaryTitle = (v: CreateTableValues): string => {
 export const summaryRows = (v: CreateTableValues, buyInRange: { min: number; max: number }): SummaryRow[] => {
     if (v.type === "cash") {
         return [
-            { label: "Seats", value: `${v.maxPlayers} (deals at ${v.minPlayers})` },
+            { label: "Seats", value: String(v.maxPlayers) },
             { label: "Buy-in", value: `${formatDollars(buyInRange.min)} – ${formatDollars(buyInRange.max)} (${v.minBuyInBB}–${v.maxBuyInBB} BB)` },
             { label: "Name", value: stepAnswer("name", v) }
         ];

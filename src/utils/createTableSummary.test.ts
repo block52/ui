@@ -38,7 +38,6 @@ describe("createTableSummary", () => {
         expect(stepAnswer("limit", cash)).toBe("No-Limit");
         expect(stepAnswer("stakes", cash)).toBe("$1 / $2");
         expect(stepAnswer("maxPlayers", cash)).toBe("6-max");
-        expect(stepAnswer("minPlayers", cash)).toBe("Deals at 2");
         expect(stepAnswer("buyIn", cash)).toBe("Deep 40–200 BB");
         expect(stepAnswer("name", cash)).toBe("No name");
         expect(stepAnswer("name", { ...cash, name: "friday-degens" })).toBe("friday-degens");
@@ -53,7 +52,7 @@ describe("createTableSummary", () => {
         expect(stepAnswer("openingBlinds", sng)).toBe("10 / 20");
         expect(stepAnswer("levelTime", sng)).toBe("10 min levels");
         expect(stepAnswer("antes", sng)).toBe("No antes");
-        expect(stepAnswer("antes", { ...sng, ante: { enabled: true, startLevel: 3, percentOfBigBlind: 10 } })).toBe("Antes 10% from level 3");
+        expect(stepAnswer("antes", { ...sng, ante: { enabled: true, startLevel: 3, percentOfBigBlind: 100 } })).toBe("Big blind ante from level 3");
     });
 
     it("titles the summary", () => {
@@ -63,7 +62,7 @@ describe("createTableSummary", () => {
 
     it("lists the cash rows with the dollar buy-in", () => {
         expect(summaryRows(cash, { min: 80, max: 400 })).toEqual([
-            { label: "Seats", value: "6 (deals at 2)" },
+            { label: "Seats", value: "6" },
             { label: "Buy-in", value: "$80 – $400 (40–200 BB)" },
             { label: "Name", value: "No name" }
         ]);

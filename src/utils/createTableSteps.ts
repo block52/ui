@@ -12,7 +12,6 @@ export type CreateTableStep =
     | "limit"
     | "stakes"
     | "maxPlayers"
-    | "minPlayers"
     | "buyIn"
     | "seats"
     | "start"
@@ -39,7 +38,7 @@ export interface StepListInput {
 /** The questions a table asks, in order, ending with the summary. */
 export const createTableStepList = ({ type, hasLimitChoice, structureUsesFormBlinds, structureIsCustom }: StepListInput): CreateTableStep[] => {
     const opening: CreateTableStep[] = ["type", "game", ...(hasLimitChoice ? (["limit"] as CreateTableStep[]) : [])];
-    if (type === "cash") return [...opening, "stakes", "maxPlayers", "minPlayers", "buyIn", "name", "summary"];
+    if (type === "cash") return [...opening, "stakes", "maxPlayers", "buyIn", "name", "summary"];
     return [
         ...opening,
         "seats",
@@ -68,39 +67,35 @@ export const previousStep = (steps: readonly CreateTableStep[], step: CreateTabl
     return i > 0 ? steps[i - 1] : undefined;
 };
 
-/** Steps already answered: everything before `step` (summary excluded). */
-export const answeredSteps = (steps: readonly CreateTableStep[], step: CreateTableStep): CreateTableStep[] => {
-    const i = steps.indexOf(step);
-    return i < 0 ? [] : steps.slice(0, i).filter(s => s !== "summary");
-};
-
 /** How far through the questions `step` is, 0 to 1 (the summary is 1). */
 export const stepProgress = (steps: readonly CreateTableStep[], step: CreateTableStep): number => {
     const i = steps.indexOf(step);
     return steps.length > 1 && i >= 0 ? i / (steps.length - 1) : 0;
 };
 
-/** What each question asks, as the card's heading. */
+/** What each step tells the player to do, as the card's heading. */
 export const STEP_QUESTION: Record<CreateTableStep, string> = {
-    type: "What are you running?",
-    game: "Which game?",
-    limit: "Betting limit?",
-    stakes: "Stakes?",
-    maxPlayers: "How many seats?",
-    minPlayers: "Deal when how many are seated?",
-    buyIn: "Buy-in range?",
-    seats: "How many players?",
-    start: "When does it start?",
-    entry: "Buy-in?",
-    stack: "Starting stack?",
-    structure: "Blind structure?",
-    openingBlinds: "Opening blinds?",
-    levelTime: "How long is each level?",
-    customStructure: "Write the structure",
-    antes: "Antes?",
+    type: "Create your game",
+    game: "Choose your game",
+    limit: "Choose the betting limit",
+    stakes: "Choose your stakes",
+    maxPlayers: "Choose the seats",
+    buyIn: "Choose the buy-in range",
+    seats: "Choose the players",
+    start: "Set the start",
+    entry: "Choose the buy-in",
+    stack: "Choose the starting stack",
+    structure: "Choose the blind structure",
+    openingBlinds: "Choose the opening blinds",
+    levelTime: "Choose the level length",
+    customStructure: "Write your structure",
+    antes: "Choose your antes",
     name: "Name your table",
     summary: "Ready to deal"
 };
+
+/** A cash table always deals once two players are seated; there is no choice. */
+export const CASH_MIN_PLAYERS = 2;
 
 /** Seats a single table can have (poker-vm#2667). */
 export const SEAT_OPTIONS: readonly number[] = [2, 3, 4, 5, 6, 7, 8, 9];

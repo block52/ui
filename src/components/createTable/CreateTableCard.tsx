@@ -8,7 +8,6 @@ import { bettingLimitLabel } from "@block52/poker-ui-core/utils/gameFormatUtils"
 import type { AnteFormState } from "@block52/poker-ui-core/utils/anteRule";
 import type { BlindLevelRow } from "@block52/poker-ui-core/utils/blindStructureChoice";
 import { BlindPreviewTable, CustomBlindStructureInput } from "../BlindStructureFields";
-import { ANTE_PERCENT_QUICK_CHOICES, describeAnteForm } from "@block52/poker-ui-core/utils/anteRule";
 import { CREATE_GAME_TYPES, createGameTypeLabel, type CreateGameType } from "../../utils/createGameType";
 import { LATE_REGISTRATION_LEVEL_OPTIONS, localDateTimeToUnixSeconds } from "../../utils/scheduledSng";
 import {
@@ -20,7 +19,6 @@ import {
     SEAT_OPTIONS,
     STACK_OPTIONS,
     STEP_QUESTION,
-    answeredSteps,
     createTableStepList,
     formatDollars,
     formatStakes,
@@ -35,7 +33,7 @@ import {
     type CreateTableStep,
     type StepListInput
 } from "../../utils/createTableSteps";
-import { stepAnswer, summaryRows, summaryTitle, type CreateTableValues } from "../../utils/createTableSummary";
+import { summaryRows, summaryTitle, type CreateTableValues } from "../../utils/createTableSummary";
 import styles from "./CreateTableCard.module.css";
 
 /** Setters for every value the card picks. */
@@ -45,7 +43,6 @@ export interface CreateTableSetters {
     limit: (limit: BettingLimit) => void;
     stakesIndex: (index: number) => void;
     maxPlayers: (n: number) => void;
-    minPlayers: (n: number) => void;
     buyIn: (minBB: number, maxBB: number) => void;
     seats: (n: number) => void;
     startLocal: (value: string) => void;
@@ -99,9 +96,8 @@ const BackIcon: React.FC = () => (
 
 /**
  * Create table, one question at a time (ui#1039). Tapping a pill answers the
- * question and slides straight to the next one; ↶ goes back a step and the
- * answers along the top jump back to theirs. The last step is a summary with
- * Create game and Cancel.
+ * step and slides straight to the next one; ↶ goes back a step. The last
+ * step is a summary of the game with Create game and Cancel.
  */
 export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
     const { values: v, set } = props;
@@ -118,7 +114,6 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
     };
     const steps = createTableStepList(listInput);
     const back = previousStep(steps, step);
-    const answered = answeredSteps(steps, step);
 
     /** Answer the current step and move on; `changes` says how the answer reshapes the questions. */
     const advance = (changes: Partial<StepListInput> = {}) => {
@@ -159,8 +154,17 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
             {hasContent(sub) ? <em>{sub}</em> : null}
         </button>
     );
-    const continueButton = (enabled: boolean, label = "Continue") => (
-        <button type="button" className={styles.continue} disabled={!enabled} onClick={() => advance()} data-testid="create-continue">
+    const continueButton = (enabled: boolean, label = "Continue", onPick?: () => void) => (
+        <button
+            type="button"
+            className={styles.continue}
+            disabled={!enabled}
+            onClick={() => {
+                onPick?.();
+                advance();
+            }}
+            data-testid="create-continue"
+        >
             {label} <span aria-hidden="true">→</span>
         </button>
     );
@@ -231,20 +235,8 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                         {SEAT_OPTIONS.map(n =>
                             bubble(n, v.maxPlayers === n, () => {
                                 set.maxPlayers(n);
-                                set.minPlayers(Math.min(v.minPlayers, n));
                                 advance();
                             }, seatNickname(n))
-                        )}
-                    </div>
-                );
-            case "minPlayers":
-                return (
-                    <div className={styles.bubbles}>
-                        {minPlayerOptions(v.maxPlayers).map(n =>
-                            bubble(n, v.minPlayers === n, () => {
-                                set.minPlayers(n);
-                                advance();
-                            })
                         )}
                     </div>
                 );
@@ -357,18 +349,14 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                                 set.ante({ ...v.ante, enabled: false });
                                 advance();
                             }, undefined, "ante-off")}
-                            {pill("on", "Antes", v.ante.enabled, () => set.ante({ ...v.ante, enabled: true }), undefined, "ante-on")}
+                            {pill("on", "Big blind ante", v.ante.enabled, () => set.ante({ ...v.ante, enabled: true, percentOfBigBlind: 100 }), "The big blind posts one big blind for the table", "ante-on")}
                         </div>
                         {v.ante.enabled ? (
                             <>
-                                <p className={styles.caption}>From level</p>
-                                <div className={styles.bubbles}>{ANTE_START_LEVELS.map(n => bubble(n, v.ante.startLevel === n, () => set.ante({ ...v.ante, startLevel: n })))}</div>
-                                <p className={styles.caption}>Ante size</p>
-                                <div className={styles.row}>
-                                    {ANTE_PERCENT_QUICK_CHOICES.map(pct => pill(pct, `${pct}%`, v.ante.percentOfBigBlind === pct, () => set.ante({ ...v.ante, percentOfBigBlind: pct }), "of the big blind", `ante-percent-${pct}`))}
-                                </div>
-                                <p className={styles.caption}>{props.customAntes ? "Your structure sets its own antes; these replace them." : describeAnteForm(v.ante)}</p>
-                                {continueButton(!props.anteControlsDisabled)}
+                                <p className={styles.caption}>Starts at level</p>
+                                <div className={styles.bubbles}>{ANTE_START_LEVELS.map(n => bubble(n, v.ante.startLevel === n, () => set.ante({ ...v.ante, startLevel: n, percentOfBigBlind: 100 })))}</div>
+                                {props.customAntes ? <p className={styles.caption}>Your structure sets its own antes; this replaces them.</p> : null}
+                                {continueButton(!props.anteControlsDisabled, "Continue", () => set.ante({ ...v.ante, percentOfBigBlind: 100 }))}
                             </>
                         ) : null}
                         <BlindPreviewTable rows={props.blindPreviewRows} />
@@ -451,15 +439,6 @@ export const CreateTableCard: React.FC<CreateTableCardProps> = props => {
                 <div className={styles.progress}>
                     <i style={{ width: `${Math.max(4, stepProgress(steps, step) * 100)}%` }} />
                 </div>
-                {hasElements(answered) ? (
-                    <div className={styles.answers}>
-                        {answered.map(s => (
-                            <button key={s} type="button" onClick={() => goTo(s)} title="Change">
-                                {stepAnswer(s, v)}
-                            </button>
-                        ))}
-                    </div>
-                ) : null}
                 <div key={step} data-step={step} className={`${styles.step} ${direction === "back" ? styles.fromLeft : ""}`}>
                     <h3 className={styles.question}>{STEP_QUESTION[step]}</h3>
                     {body}
