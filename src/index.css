@@ -107,7 +107,6 @@ html[data-mini-replay] .table-container { background: transparent !important; }
 html[data-mini-replay] [data-part="fs-topbar"],
 html[data-mini-replay] .b52-pill-bar,
 html[data-mini-replay] [data-part="animated-background"],
-html[data-mini-replay] .b52-winner-banner-track,
 html[data-mini-replay] .b52-table-bubble,
 html[data-mini-replay] .flagship-background,
 html[data-mini-replay] .chipchair-background,
@@ -137,11 +136,13 @@ html[data-mini-replay] .seat-banner-box:has(.action-display-content) { scale: 1.
 html[data-mini-replay] [data-part="board"] { scale: 1.12; translate: 0 18px; }
 /* The felt logo sits below the board, smaller (under the bottom seat's bet, as on the full table), so it never shows through the board cards. */
 html[data-mini-replay] .table-logo { scale: 0.6; translate: 0 58px; }
-/* The WINS box hugs the word: no empty band above and below it. It starts right under the badge (not tucked
-   12px behind it), is wider than the badge so the hand name takes two lines, and grows with it instead of clipping it. */
-html[data-mini-replay] .seat-banner-shell:has(.seat-banner-winner) { height: auto; overflow: visible; left: -36px; right: -36px; margin-top: -4px; }
-html[data-mini-replay] .seat-banner-box:has(.seat-banner-winner) { height: auto; min-height: 0; padding: 6px 10px 4px; }
-html[data-mini-replay] .seat-banner-winner { margin-top: 0; }
-/* Once a seat shows WINS, the pot pill steps aside: the winner's box (and the +amount) already says where it went,
-   and the top seat's box would otherwise sit on it. */
-html[data-mini-replay] body:has(.seat-banner-visible .seat-banner-winner) .pot-stack { opacity: 0; transition: opacity 0.2s ease; }
+/* The win is told by the live table's rolling winner banner (ui#848), sized for the mini and rolling across the
+   mini's own table, through the strip between the top seat and the board. The seat keeps its win glow; the WINS box
+   and the pot pill step aside while it rolls (the pot pill would sit in the banner's lane). The track's place is
+   fixed here, over its inline top/left/width, because the mini page is a fixed 1200x750 frame (MINI_REPLAY_CROP). */
+html[data-mini-replay] .seat-banner-shell:has(.seat-banner-winner) { display: none; }
+html[data-mini-replay] body:has(.b52-winner-banner-track) .pot-stack { opacity: 0; transition: opacity 0.2s ease; }
+html[data-mini-replay] .b52-winner-banner-track { top: 176px !important; left: 250px !important; width: 700px !important; height: 62px; }
+html[data-mini-replay] .b52-winner-banner { gap: 12px; padding: 9px 24px; font-size: 24px; border-width: 2px; }
+html[data-mini-replay] .b52-winner-banner__trophy { font-size: 24px; }
+html[data-mini-replay] .b52-winner-banner__avatar { width: 40px; height: 40px; margin-left: -14px; }

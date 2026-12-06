@@ -175,7 +175,7 @@ import TableErrorPage from "./TableErrorPage";
 import { useGameStartCountdown } from "../../hooks/game/useGameStartCountdown";
 import { useReplayMode } from "../../hooks/game/useReplayMode";
 import { useMiniReplay } from "../../hooks/game/useMiniReplay";
-import { isMiniReplay } from "../../utils/miniReplay";
+import { isMiniReplay, winnerBannerAllowed } from "../../utils/miniReplay";
 import { ReplayMini, ReplayIcon } from "./ReplayMini";
 import { MiniReplayControls } from "./MiniReplayControls";
 import { useIndexerApi } from "../../context/IndexerApiContext";
@@ -1827,7 +1827,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         )}
 
                         {/* Last-pot winner banner (ui#848) */}
-                        <WinnerBanner />
+                        <WinnerBanner active={winnerBannerAllowed(isReplayMode, replay.steps.length, replay.transport.position)} />
 
                         {/* Player seats */}
                         <PlayerSeating

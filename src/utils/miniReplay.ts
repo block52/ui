@@ -61,3 +61,11 @@ export const logoCentre = (rect: { left: number; top: number; width: number; hei
 export const markMiniReplayDocument = (doc: Document, search: string): void => {
     if (isMiniReplay(search)) doc.documentElement.dataset.miniReplay = "1";
 };
+
+/**
+ * Whether the last-pot winner banner (ui#848) may roll. Always at a live table.
+ * In a replay only once playback is on the hand's last step: the replay loads the
+ * hand's final state first and the mini replay then plays from the deal, so
+ * without this the banner would give the result away before the cards are dealt.
+ */
+export const winnerBannerAllowed = (isReplay: boolean, stepCount: number, position: number): boolean => !isReplay || (stepCount > 0 && position >= stepCount - 1);

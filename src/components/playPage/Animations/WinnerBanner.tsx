@@ -16,7 +16,12 @@ const BANNER_MS = 15000;
  * middle of the screen above the table, in and out through invisible edges — a
  * calmer alternative to the gold celebration (ui#847) that still tells you who won. Handles split pots.
  */
-const WinnerBanner: React.FC = () => {
+interface WinnerBannerProps {
+    /** False hides the banner: a replay rolls it only once playback reaches the hand's end (winnerBannerAllowed). */
+    active: boolean;
+}
+
+const WinnerBanner: React.FC<WinnerBannerProps> = ({ active }) => {
     const { winnerInfo } = useWinnerInfo();
     const { getAvatarForAddress } = useProfileAvatar();
     const [text, setText] = useState<string | null>(null);
@@ -29,6 +34,10 @@ const WinnerBanner: React.FC = () => {
     const pillRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        if (!active) {
+            setText(null);
+            return;
+        }
         const next = winnerBannerText(winnerInfo);
         if (!next) return; // no winners this frame — leave the current banner to time out
         setText(next);
@@ -39,7 +48,7 @@ const WinnerBanner: React.FC = () => {
         return () => {
             if (timer.current) clearTimeout(timer.current);
         };
-    }, [winnerInfo]);
+    }, [winnerInfo, active]);
 
     // The roll, in plain pixels measured once per banner, via the Web Animations
     // API: a pixel translate runs on the compositor, so it stays smooth while the
