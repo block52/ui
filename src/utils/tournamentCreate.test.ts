@@ -115,6 +115,30 @@ describe("validateTournamentForm", () => {
         expect(validate({ lateRegistrationLevels: "" }).errors.lateRegistrationLevels).toBeDefined();
     });
 
+    it("leaves rebuys off by default (freezeout): neither field reaches the chain (poker-vm#2809)", () => {
+        const def = validate();
+        expect(def.rebuy).toEqual({});
+        expect("reentries" in (def.params ?? {})).toBe(false);
+        expect("rebuyUntilLevel" in (def.params ?? {})).toBe(false);
+    });
+
+    it("sends the rebuy cap and window when rebuys are on", () => {
+        // Max 2 rebuys, window through level 3.
+        const on = validate({ allowRebuys: true, maxRebuys: "2", rebuyUntilLevel: "3" });
+        expect(on.errors).toEqual({});
+        expect(on.params?.reentries).toBe(2);
+        expect(on.params?.rebuyUntilLevel).toBe(3);
+        // Window 0 = follow late registration: reentries sent, rebuyUntilLevel left off.
+        const noWindow = validate({ allowRebuys: true, maxRebuys: "1", rebuyUntilLevel: "0" });
+        expect(noWindow.params?.reentries).toBe(1);
+        expect("rebuyUntilLevel" in (noWindow.params ?? {})).toBe(false);
+    });
+
+    it("requires a max of at least 1 when rebuys are allowed (the engine has no unlimited)", () => {
+        expect(validate({ allowRebuys: true, maxRebuys: "0" }).errors.maxRebuys).toMatch(/at least 1/);
+        expect(validate({ allowRebuys: true, maxRebuys: "2.5" }).errors.maxRebuys).toMatch(/whole number/);
+    });
+
     it("requires a resolved blind structure and passes the picker's error through", () => {
         expect(validate({}, { blindStructure: undefined }).errors.blindStructure).toBe("Choose a blind structure");
         expect(validate({}, { blindStructure: undefined, blindError: "levels: bad" }).errors.blindStructure).toBe("levels: bad");
