@@ -16,3 +16,11 @@ export function toSmallestUnit(amount: number, decimals: number): string {
 export function ethToWei(amount: number): string {
     return toSmallestUnit(amount, 18);
 }
+
+/**
+ * A crypto amount as plain digits, the way a wallet's amount box wants it pasted:
+ * never in exponent form (0.0000005, not 5e-7) and with no thousands separators.
+ */
+export function plainAmount(amount: number): string {
+    return amount.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
+}

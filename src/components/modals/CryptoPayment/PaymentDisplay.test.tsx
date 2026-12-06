@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import PaymentDisplay from "./PaymentDisplay";
 import { USDC_ERC20_CONTRACT, USDT_ERC20_CONTRACT } from "../../../config/depositCurrencies";
 import { ethToWei, toSmallestUnit } from "../../../utils/currencyUtils";
 
-jest.mock("../../../hooks/useCopyToClipboard", () => ({ useCopyToClipboard: () => ({ copy: jest.fn(), copied: false }) }));
+const mockCopy = jest.fn();
+jest.mock("../../../hooks/useCopyToClipboard", () => ({ useCopyToClipboard: () => ({ copy: mockCopy, copied: false }) }));
 jest.mock("qrcode.react", () => ({ QRCodeSVG: ({ value }: { value: string }) => <div data-testid="qr" data-value={value} /> }));
 
 const ADDRESS = "0x1111111111111111111111111111111111111111";
@@ -48,5 +49,12 @@ describe("PaymentDisplay", () => {
         jest.spyOn(console, "error").mockImplementation(() => {});
         expect(() => renderFor("sol", 1)).toThrow(/Unknown deposit currency "sol"/);
         expect(() => renderFor("usdcerc20", 1)).toThrow(/usdcerc20/);
+    });
+
+    it("copies the exact amount, as plain digits, when the amount is tapped", () => {
+        mockCopy.mockClear();
+        renderFor("btc", 0.0005342, BTC_ADDRESS);
+        fireEvent.click(screen.getByRole("button", { name: "Copy 0.0005342 BTC" }));
+        expect(mockCopy).toHaveBeenCalledWith("0.0005342", "Amount copied to clipboard!");
     });
 });
