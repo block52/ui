@@ -416,9 +416,9 @@
     min-height: 0;
     overflow-y: auto;
     display: grid;
-    /* Small stickers, four across; more when the player widens the
-       panel. They still pop up full size above the seat. */
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    /* Small stickers, four across on every screen. They still pop up
+       full size above the seat. */
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
     overscroll-behavior: contain;
     align-content: start;
@@ -1019,6 +1019,10 @@
     }
     .b52-chat .b52-chat__panel .b52-chat__quick-btn {
         opacity: 0.8;
+    }
+    /* The centred panel has its own close button; the pill would sit on top of it. */
+    .b52-chat .b52-chat__fab.is-open {
+        visibility: hidden;
     }
 }
 
