@@ -406,7 +406,6 @@ const strings: Translations = {
     "awards.ranked": "{n} 位玩家上榜",
     "awards.loading": "正在统计每次弃牌…",
     "awards.none": "还没有人打到能获奖的量。",
-    "awards.partial": "{n} 位玩家加载失败，部分奖项可能有偏差。",
     "awards.note": "根据链上记录的每个操作排名。决策指弃牌、过牌、跟注、下注或加注。需要 {decisions} 次决策才能上榜，激进奖需要 {money} 次下注、加注和跟注，胜率奖需要 {hands} 手。",
     "settings.chipsHelp": "Marble 为写实风格;Flat 在小尺寸下最清晰。现金局显示 $ 和 ¢,锦标赛显示点数。",
     "settings.autoMuck": "自动盖牌",

@@ -406,7 +406,6 @@ const strings: Translations = {
     "awards.ranked": "{n} manlalaro ang naka-rank",
     "awards.loading": "Binibilang ang bawat fold…",
     "awards.none": "Wala pang nakalaro nang sapat para manalo.",
-    "awards.partial": "Hindi na-load ang {n} manlalaro, kaya maaaring mali ang ilang parangal.",
     "awards.note": "Naka-rank mula sa bawat aksyon sa chain. Ang desisyon ay fold, check, call, bet o raise. Kailangan ng {decisions} desisyon para ma-rank, {money} bet, raise at call para sa mga parangal sa agresyon, at {hands} kamay para sa win-rate.",
     "settings.chipsHelp": "Mukhang totoo ang Marble; pinakamalinaw ang Flat sa maliit na sukat. Sa cash game may $ at ¢; sa torneo puntos lang.",
     "settings.autoMuck": "Auto-muck",

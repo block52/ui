@@ -406,7 +406,6 @@ const strings: Translations = {
     "awards.ranked": "{n} Spieler gewertet",
     "awards.loading": "Jeder Fold wird gezählt…",
     "awards.none": "Noch hat niemand genug gespielt, um etwas zu gewinnen.",
-    "awards.partial": "{n} Spieler konnten nicht geladen werden, manche Auszeichnungen stimmen evtl. nicht.",
     "awards.note": "Gewertet aus jeder Aktion auf der Chain. Eine Entscheidung ist Fold, Check, Call, Bet oder Raise. Gewertet wird ab {decisions} Entscheidungen, {money} Bets, Raises und Calls für die Aggressions-Auszeichnungen und {hands} Händen für die Gewinnquoten.",
     "settings.chipsHelp": "Marble ist fotorealistisch; Flat ist in kleinen Größen am schärfsten. Cash Games zeigen $ und ¢, Turniere einfache Punktwerte.",
     "settings.autoMuck": "Auto-Muck",
