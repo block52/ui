@@ -1573,7 +1573,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                                 <button
                                     type="button"
                                     className={provablyFairStyles.badge}
-                                    onClick={() => setMiniReplayHand(open => (hasValue(open) ? null : replayHand))}
+                                    onClick={isCompactMobile ? handleOpenReplay : () => setMiniReplayHand(open => (hasValue(open) ? null : replayHand))}
                                     disabled={isNullish(replayHand)}
                                     title="Replay the last hand"
                                     aria-label="Replay the last hand"
@@ -1918,8 +1918,9 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 Hidden in replay mode (a read-only view of a past hand). */}
             {!isReplayMode && <TableChatBox players={chatPlayers} />}
 
-            {id && !isReplayMode && hasValue(miniReplayHand) && (
-                <ReplayMini key={miniReplayHand} tableId={id} handNumber={miniReplayHand} phone={isCompactMobile} onClose={() => setMiniReplayHand(null)} />
+            {/* Desktop only: on a phone the pill opens the hand in its own tab. */}
+            {id && !isReplayMode && !isCompactMobile && hasValue(miniReplayHand) && (
+                <ReplayMini key={miniReplayHand} tableId={id} handNumber={miniReplayHand} onClose={() => setMiniReplayHand(null)} />
             )}
 
             {/* Layout Debug Panel */}

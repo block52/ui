@@ -9,7 +9,6 @@
     background: transparent;
     animation: pop 0.18s ease-out;
 }
-.phone { top: 120px; left: 50%; transform: translateX(-50%); animation: none; }
 
 .frame { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: transparent; color-scheme: normal; }
 
@@ -25,7 +24,6 @@
 }
 .mini:hover .bar,
 .mini:focus-within .bar { opacity: 1; }
-.phone .bar { opacity: 1; } /* no hover on a phone */
 .bar button {
     display: grid;
     place-items: center;

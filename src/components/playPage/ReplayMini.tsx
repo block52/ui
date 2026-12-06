@@ -4,13 +4,12 @@ import { MINI_REPLAY_PAGE, buildMiniReplayUrl, miniReplayFrame } from "../../uti
 import { buildHandShareUrl } from "../../utils/handReplay";
 import styles from "./ReplayMini.module.css";
 
-/** The mini window's width on the table, in px (desktop; phones use a narrower one). */
-const WIDTH = { desktop: 320, phone: 300 } as const;
+/** The mini window's width on the table, in px. Desktop only: phones open the hand in its own tab. */
+const WIDTH = 320;
 
 interface ReplayMiniProps {
     tableId: string;
     handNumber: number;
-    phone: boolean;
     onClose: () => void;
 }
 
@@ -21,16 +20,15 @@ interface ReplayMiniProps {
  * its icon controls show on hover). Expand
  * opens it in its own tab and closes this; × closes it.
  */
-export const ReplayMini: React.FC<ReplayMiniProps> = ({ tableId, handNumber, phone, onClose }) => {
-    const width = phone ? WIDTH.phone : WIDTH.desktop;
-    const frame = miniReplayFrame(width);
+export const ReplayMini: React.FC<ReplayMiniProps> = ({ tableId, handNumber, onClose }) => {
+    const frame = miniReplayFrame(WIDTH);
     const expand = () => {
         window.open(buildHandShareUrl(window.location.origin, tableId, handNumber), "_blank", "noopener");
         onClose();
     };
 
     return (
-        <div className={`${styles.mini} ${phone ? styles.phone : ""}`} style={{ width, height: frame.height }} data-testid="replay-mini">
+        <div className={styles.mini} style={{ width: WIDTH, height: frame.height }} data-testid="replay-mini">
             <iframe
                 title={`Replay of hand ${handNumber}`}
                 src={buildMiniReplayUrl(window.location.origin, tableId, handNumber)}
