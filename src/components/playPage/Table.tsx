@@ -161,6 +161,7 @@ import { BadBeatShowCards } from "./BadBeat3D/BadBeatShowCards";
 const BadBeatTable3D = React.lazy(() => import("./BadBeat3D/BadBeatTable3D").then(m => ({ default: m.BadBeatTable3D })));
 import { radioStationsFor } from "../../utils/radioStations";
 import { ProvablyFairBadge } from "./ProvablyFair/ProvablyFairBadge";
+import provablyFairStyles from "./ProvablyFair/ProvablyFair.module.css";
 import { FlagshipTopBar } from "./Table/components/FlagshipTopBar";
 import { TableSettingsMenu } from "./Table/components/TableSettingsMenu";
 import { blindsLabel } from "../../utils/blindsLabel";
@@ -173,6 +174,9 @@ import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
 import TableErrorPage from "./TableErrorPage";
 import { useGameStartCountdown } from "../../hooks/game/useGameStartCountdown";
 import { useReplayMode } from "../../hooks/game/useReplayMode";
+import { useMiniReplay } from "../../hooks/game/useMiniReplay";
+import { isMiniReplay } from "../../utils/miniReplay";
+import { ReplayMini, ReplayIcon } from "./ReplayMini";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 
 // Table Layout Configuration
@@ -783,6 +787,10 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
         window.open(buildHandShareUrl(window.location.origin, id, replayHand), "_blank", "noopener");
     }, [id, replayHand]);
     const replay = useReplayTimeline({ tableId: id, handNumber: replayHandNumber, active: isReplayMode });
+    // Mini replay (ui#1033): the pill opens the last hand in a small window on the
+    // table; the framed page (mini=1) plays it with its controls on hover.
+    const [miniReplayHand, setMiniReplayHand] = useState<number | null>(null);
+    useMiniReplay(isReplayMode && isMiniReplay(window.location.search), replay.steps.length, replay.transport.play);
     const replayStepLabel = useMemo(() => describeReplayStep(gameState), [gameState]);
     const indexerApi = useIndexerApi();
 
@@ -1545,6 +1553,21 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     stakes={blindsLabel(formattedValues.smallBlindFormatted, formattedValues.bigBlindFormatted, formattedValues.isTournamentStyle)}
                     tools={
                         <>
+                            {id && !isReplayMode && (
+                                <button
+                                    type="button"
+                                    className={provablyFairStyles.badge}
+                                    onClick={() => setMiniReplayHand(open => (hasValue(open) ? null : replayHand))}
+                                    disabled={isNullish(replayHand)}
+                                    title="Replay the last hand"
+                                    aria-label="Replay the last hand"
+                                    aria-pressed={hasValue(miniReplayHand)}
+                                    data-testid="replay-pill"
+                                    style={hasValue(miniReplayHand) ? { borderColor: "#a78bfa" } : undefined}
+                                >
+                                    <ReplayIcon className={provablyFairStyles.badgeIcon} />
+                                </button>
+                            )}
                             {id && <ProvablyFairBadge tableId={id} handNumber={handNumber} tableName={gameName} compact />}
                             {radioSlot}
                             {id && (
@@ -1878,6 +1901,10 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
                 Hidden in replay mode (a read-only view of a past hand). */}
             {!isReplayMode && <TableChatBox players={chatPlayers} />}
+
+            {id && !isReplayMode && hasValue(miniReplayHand) && (
+                <ReplayMini key={miniReplayHand} tableId={id} handNumber={miniReplayHand} phone={isCompactMobile} onClose={() => setMiniReplayHand(null)} />
+            )}
 
             {/* Layout Debug Panel */}
             <LayoutDebugInfo viewportMode={viewportMode} startIndex={startIndex} tableSize={tableSize} results={results} setStartIndex={setStartIndex} />

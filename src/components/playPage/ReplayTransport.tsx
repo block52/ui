@@ -124,6 +124,7 @@ export const ReplayTransport: React.FC<ReplayTransportProps> = ({
                 <button
                     type="button"
                     onClick={onGoLive}
+                    data-part="replay-go-live"
                     className="ml-auto px-3 py-1 rounded text-xs font-bold transition-opacity hover:opacity-80 whitespace-nowrap"
                     style={{ background: "rgba(255,255,255,0.2)", color: "#fff" }}
                 >
