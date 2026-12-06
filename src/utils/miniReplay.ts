@@ -56,3 +56,8 @@ export const findFeltLogoRect = (doc: Document): DOMRect | undefined =>
 /** Where the mini replay's controls go: the middle of the felt logo, or nowhere if it isn't drawn. */
 export const logoCentre = (rect: { left: number; top: number; width: number; height: number } | undefined): { x: number; y: number } | null =>
     rect && rect.width > 0 && rect.height > 0 ? { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) } : null;
+
+/** Marks the page as the mini replay before React renders, so even the loading screen has no background. */
+export const markMiniReplayDocument = (doc: Document, search: string): void => {
+    if (isMiniReplay(search)) doc.documentElement.dataset.miniReplay = "1";
+};

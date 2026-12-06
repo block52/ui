@@ -1,4 +1,4 @@
-import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed, logoCentre } from "./miniReplay";
+import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed, logoCentre, markMiniReplayDocument } from "./miniReplay";
 
 describe("miniReplay", () => {
     it("builds the replay address with the mini flag", () => {
@@ -33,5 +33,21 @@ describe("miniReplay", () => {
     it("has no spot when the logo isn't drawn", () => {
         expect(logoCentre(undefined)).toBeNull();
         expect(logoCentre({ left: 0, top: 0, width: 0, height: 0 })).toBeNull();
+    });
+});
+
+describe("markMiniReplayDocument", () => {
+    afterEach(() => {
+        delete document.documentElement.dataset.miniReplay;
+    });
+
+    it("marks the page before render when it is the mini replay", () => {
+        markMiniReplayDocument(document, "?hand=4&mini=1");
+        expect(document.documentElement.dataset.miniReplay).toBe("1");
+    });
+
+    it("leaves a normal page alone", () => {
+        markMiniReplayDocument(document, "?hand=4");
+        expect(document.documentElement.dataset.miniReplay).toBeUndefined();
     });
 });
