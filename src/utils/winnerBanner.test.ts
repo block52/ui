@@ -1,4 +1,4 @@
-import { winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
+import { winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
 
 describe("winnerBannerText", () => {
     it("returns null when there are no winners", () => {
@@ -62,5 +62,26 @@ describe("winnerBannerRollDistance", () => {
 
     it("rounds to whole pixels", () => {
         expect(winnerBannerRollDistance(640.4, 452.3)).toBe(1105);
+    });
+});
+
+describe("winnerBannerLane", () => {
+    it("centres the track in the strip between the top bar and the top seat", () => {
+        // Strip 48..117 (69px): the 48px track sits 10px down, its pill clear of both.
+        expect(winnerBannerLane({ headerBottom: 48, topSeatTop: 117, toolsLeft: null, viewportWidth: 1440 })).toEqual({ top: 59, left: 270, width: 900 });
+    });
+
+    it("stops short of the tool buttons, staying centred", () => {
+        // Tools start at 955 on a 1231px window: the track ends 12px before them.
+        expect(winnerBannerLane({ headerBottom: 48, topSeatTop: 117, toolsLeft: 955, viewportWidth: 1231 })).toEqual({ top: 59, left: 288, width: 655 });
+    });
+
+    it("keeps the default width when the tools are further right", () => {
+        expect(winnerBannerLane({ headerBottom: 48, topSeatTop: 140, toolsLeft: 1400, viewportWidth: 1440 })?.width).toBe(900);
+    });
+
+    it("gives up when the strip is too thin for the pill", () => {
+        expect(winnerBannerLane({ headerBottom: 80, topSeatTop: 110, toolsLeft: null, viewportWidth: 1440 })).toBeNull();
+        expect(winnerBannerLane({ headerBottom: 80, topSeatTop: Number.NaN, toolsLeft: null, viewportWidth: 1440 })).toBeNull();
     });
 });

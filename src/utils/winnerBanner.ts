@@ -121,3 +121,42 @@ export const BANNER_EDGE_MARGIN_PX = 6;
 export function winnerBannerRollDistance(trackWidth: number, pillWidth: number): number {
     return Math.round(trackWidth + pillWidth + 2 * BANNER_EDGE_MARGIN_PX);
 }
+
+/** The banner track's height (px), as in WinnerBanner.css. */
+export const BANNER_TRACK_HEIGHT_PX = 48;
+/** The pill itself is about this tall (px): the lane must fit it. */
+const BANNER_PILL_HEIGHT_PX = 38;
+/** Room kept clear around the pill: from the tool buttons and the seat below (px). */
+const BANNER_CLEARANCE_PX = 6;
+
+export interface BannerLaneInput {
+    /** Bottom of the table's top bar, tool buttons included (px from the top). */
+    headerBottom: number;
+    /** Top of the highest seat (its cards, plate or empty-seat button), px from the top. */
+    topSeatTop: number;
+    /** Left edge of the tool buttons, if they sit on the banner's row (px), else null. */
+    toolsLeft: number | null;
+    viewportWidth: number;
+}
+
+export interface BannerLane {
+    top: number;
+    left: number;
+    width: number;
+}
+
+/**
+ * Where the winner banner rolls: centred in the empty strip between the top bar
+ * and the top seat, so it never passes over anyone's cards, and narrowed (still
+ * centred) so it stops short of the tool buttons. Null when that strip is too
+ * thin for the pill, so the caller keeps its old spot.
+ */
+export function winnerBannerLane({ headerBottom, topSeatTop, toolsLeft, viewportWidth }: BannerLaneInput): BannerLane | null {
+    const space = topSeatTop - headerBottom;
+    if (!(space >= BANNER_PILL_HEIGHT_PX + BANNER_CLEARANCE_PX)) return null;
+    const top = Math.round(headerBottom + (space - BANNER_TRACK_HEIGHT_PX) / 2);
+    const defaultRight = viewportWidth * 0.8125;
+    const right = isNumber(toolsLeft) ? Math.min(defaultRight, toolsLeft - 2 * BANNER_CLEARANCE_PX) : defaultRight;
+    const width = Math.max(0, Math.round(2 * right - viewportWidth));
+    return { top, left: Math.round((viewportWidth - width) / 2), width };
+}

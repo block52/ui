@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
-import { winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
+import { type BannerLane, winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
+import { measureBannerLaneInput } from "../../../utils/winnerBannerLayout";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
 import { NftAvatarImage } from "../../profile/NftAvatarImage";
 import { hasElements } from "@block52/ui-sdk/helpers";
@@ -24,6 +25,8 @@ const WinnerBanner: React.FC = () => {
     const [winnerAddress, setWinnerAddress] = useState<string | null>(null);
     // Measured when a banner starts, so it clears the header at any window size.
     const [top, setTop] = useState<number>(() => winnerBannerTop(null));
+    // On the Flagship table: the clear strip between the top bar and the top seat, so it never crosses anyone's cards.
+    const [lane, setLane] = useState<BannerLane | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const trackRef = useRef<HTMLDivElement>(null);
     const pillRef = useRef<HTMLDivElement>(null);
@@ -33,6 +36,8 @@ const WinnerBanner: React.FC = () => {
         if (!next) return; // no winners this frame — leave the current banner to time out
         setText(next);
         setTop(winnerBannerTop(document.querySelector(".sub-header")?.getBoundingClientRect().bottom ?? null));
+        const laneInput = measureBannerLaneInput(document);
+        setLane(laneInput ? winnerBannerLane(laneInput) : null);
         setWinnerAddress(hasElements(winnerInfo) && winnerInfo.length === 1 ? winnerInfo[0].address : null);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setText(null), BANNER_MS);
@@ -73,7 +78,7 @@ const WinnerBanner: React.FC = () => {
         // The track is the visible window (the middle half of the screen); the
         // pill slides out of its right edge and into its left, like a train
         // through a tunnel, clipped rather than faded.
-        <div key={text} ref={trackRef} className="b52-winner-banner-track" style={{ top }} role="status" aria-live="polite">
+        <div key={text} ref={trackRef} className="b52-winner-banner-track" style={lane ? { top: lane.top, left: lane.left, width: lane.width } : { top }} role="status" aria-live="polite">
             <div ref={pillRef} className="b52-winner-banner">
                 {avatarUrl && (
                     <NftAvatarImage
