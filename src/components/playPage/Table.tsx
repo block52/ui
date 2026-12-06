@@ -1827,7 +1827,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         )}
 
                         {/* Last-pot winner banner (ui#848) */}
-                        <WinnerBanner active={winnerBannerAllowed(isReplayMode, replay.steps.length, replay.transport.position)} />
+                        <WinnerBanner active={winnerBannerAllowed(isReplayMode || hasReplayParams, replay.steps.length, replay.transport.position)} />
 
                         {/* Player seats */}
                         <PlayerSeating
