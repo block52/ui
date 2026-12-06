@@ -1,9 +1,11 @@
 import React, { useState } from "react";
 import { NonPlayerActionType, type LegalActionDTO } from "@block52/poker-vm-sdk";
-import { TopUpModal } from "../modals";
+import { TopUpPanel } from "./TopUpPanel";
+import { useQueuedTopUp } from "../../hooks/game/useQueuedTopUp";
 import { useTableTopUp } from "../../hooks/game/useTableTopUp";
 import type { NetworkEndpoints } from "../../context/NetworkContext";
 import { useLanguage } from "../../i18n/useLanguage";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import styles from "./ProvablyFair/ProvablyFair.module.css";
 
 export interface TopUpChipProps {
@@ -32,15 +34,16 @@ const ChipIcon: React.FC = () => (
 
 /**
  * Top-up chip (ui#1031): sits in the table's top tools beside the provably fair
- * shield, the radio and the cog, and opens Buy Chips (with the auto top-up tick).
- * It replaces the floating "Top-up chips" button. Always clickable: buying is only
- * allowed between hands (the engine's TOP_UP), but auto top-up can be ticked any time.
+ * shield, the radio and the cog, and opens the Top up panel. It replaces the
+ * floating "Top-up chips" button. Always clickable: mid-hand, a top-up waits
+ * (useQueuedTopUp) and goes on before the next hand; the chip lights up meanwhile.
  */
 export const TopUpChip: React.FC<TopUpChipProps> = ({ tableId, network, legalActions, currentStack, minBuyIn, maxBuyIn, walletBalance, onToppedUp }) => {
     const { t } = useLanguage();
     const [open, setOpen] = useState(false);
     const { topUp } = useTableTopUp(tableId, network);
     const canTopUpNow = legalActions.some(a => a.action === NonPlayerActionType.TOP_UP);
+    const { queued, queue, cancel } = useQueuedTopUp({ canTopUpNow, stack: currentStack, maxBuyIn, wallet: walletBalance, topUp, onSent: onToppedUp });
 
     return (
         <>
@@ -51,19 +54,22 @@ export const TopUpChip: React.FC<TopUpChipProps> = ({ tableId, network, legalAct
                 title={t("felt.topUp")}
                 aria-label={t("felt.topUp")}
                 data-testid="top-up-chip"
+                data-queued={hasValue(queued) ? "true" : undefined}
+                style={hasValue(queued) ? { borderColor: "#a78bfa" } : undefined}
             >
                 <ChipIcon />
             </button>
             {open ? (
-                <TopUpModal
-                    tableId={tableId}
+                <TopUpPanel
                     currentStack={currentStack}
                     minBuyIn={minBuyIn}
                     maxBuyIn={maxBuyIn}
                     walletBalance={walletBalance}
                     canTopUpNow={canTopUpNow}
-                    showAutoTopUp
+                    queued={queued}
                     onClose={() => setOpen(false)}
+                    onQueue={queue}
+                    onCancelQueued={cancel}
                     onTopUp={async amount => {
                         await topUp(amount);
                         onToppedUp?.();

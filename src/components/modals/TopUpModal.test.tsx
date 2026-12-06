@@ -14,12 +14,6 @@ jest.mock("../common", () => ({
 
 jest.mock("../../context/GameStateContext");
 
-const mockSetAutoRebuy = jest.fn();
-let mockAutoRebuy = "off";
-jest.mock("../../context/GameSettingsContext", () => ({
-    useGameSettings: () => ({ autoRebuy: mockAutoRebuy, setAutoRebuy: mockSetAutoRebuy })
-}));
-
 // eslint-disable-next-line import/first
 import TopUpModal from "./TopUpModal";
 // eslint-disable-next-line import/first
@@ -102,46 +96,5 @@ describe("TopUpModal — confirmation copy (issue #2141 AC-4)", () => {
                 screen.getByText("Top-up confirmed. Chips added to your stack.")
             ).toBeInTheDocument();
         });
-    });
-});
-
-describe("TopUpModal — auto top-up tick (ui#1031)", () => {
-    beforeEach(() => {
-        mockSetAutoRebuy.mockClear();
-        mockAutoRebuy = "off";
-        mockGameState(TexasHoldemRound.END);
-    });
-
-    it("is not shown unless the table's top-up chip asks for it", () => {
-        render(<TopUpModal {...baseProps} onTopUp={jest.fn()} />);
-        expect(screen.queryByTestId("auto-top-up")).toBeNull();
-    });
-
-    it("starts unticked and ticking it keeps the stack full", async () => {
-        render(<TopUpModal {...baseProps} onTopUp={jest.fn()} showAutoTopUp />);
-        const tick = screen.getByRole("checkbox");
-        expect(tick).not.toBeChecked();
-        await userEvent.click(tick);
-        expect(mockSetAutoRebuy).toHaveBeenCalledWith("full");
-    });
-
-    it("unticking turns it off", async () => {
-        mockAutoRebuy = "full";
-        render(<TopUpModal {...baseProps} onTopUp={jest.fn()} showAutoTopUp />);
-        const tick = screen.getByRole("checkbox");
-        expect(tick).toBeChecked();
-        await userEvent.click(tick);
-        expect(mockSetAutoRebuy).toHaveBeenCalledWith("off");
-    });
-
-    it("can still be ticked at the max buy-in", () => {
-        render(<TopUpModal {...baseProps} currentStack={ONE_HUNDRED_USDC} onTopUp={jest.fn()} showAutoTopUp />);
-        expect(screen.getByTestId("auto-top-up")).toBeTruthy();
-    });
-
-    it("waits on buying while the player is in the hand", () => {
-        render(<TopUpModal {...baseProps} onTopUp={jest.fn()} showAutoTopUp canTopUpNow={false} />);
-        expect(screen.getByRole("button", { name: "BUY" })).toBeDisabled();
-        expect(screen.getByText(/once you're out of it/)).toBeTruthy();
     });
 });

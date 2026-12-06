@@ -7,13 +7,8 @@ import { Modal, LoadingSpinner } from "../common";
 import styles from "./TopUpModal.module.css";
 import type { TopUpModalProps } from "./types";
 import { hasValue } from "@block52/ui-sdk/helpers";
-import { useGameSettings } from "../../context/GameSettingsContext";
 
-const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyIn, walletBalance, onClose, onTopUp, canTopUpNow = true, showAutoTopUp = false }) => {
-    // Auto top-up (ui#1031) is the table's auto re-buy kept full: once you're out of
-    // a hand (it ended, or you folded), a stack under the max buy-in is topped back
-    // up to the max before the next deal; never past it, never more than the wallet.
-    const { autoRebuy, setAutoRebuy } = useGameSettings();
+const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyIn, walletBalance, onClose, onTopUp }) => {
     const [topUpError, setTopUpError] = useState("");
     const [isProcessing, setIsProcessing] = useState(false);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -109,23 +104,6 @@ const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyI
         }
     }, [topUpAmount, minTopUpMicro, maxTopUpMicro, minTopUpFormatted, maxTopUpFormatted, onTopUp, handInProgress]);
 
-    const autoTick = showAutoTopUp ? (
-        <label className={`mb-3 flex items-start gap-3 rounded-lg cursor-pointer ${styles.infoCard}`} data-testid="auto-top-up">
-            <input
-                type="checkbox"
-                checked={autoRebuy !== "off"}
-                onChange={e => setAutoRebuy(e.target.checked ? "full" : "off")}
-                className="mt-1 h-4 w-4 accent-violet-500"
-            />
-            <span>
-                <span className="block text-sm font-semibold text-white">Auto top-up</span>
-                <span className="block text-xs text-gray-400">
-                    Before each hand, top back up to the ${maxBuyInFormatted} max. Never over it.
-                </span>
-            </span>
-        </label>
-    ) : null;
-
     if (successMessage) {
         return (
             <Modal isOpen={true} onClose={onClose} title="Buy Chips" titleIcon="💰" patternId="hexagons-topup-success">
@@ -142,13 +120,12 @@ const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyI
 
     if (!canTopUp) {
         return (
-            <Modal isOpen={true} onClose={onClose} title={showAutoTopUp ? "Buy Chips" : "Cannot Top Up"} patternId="hexagons-topup-error">
+            <Modal isOpen={true} onClose={onClose} title="Cannot Top Up" patternId="hexagons-topup-error">
                 <p className="text-gray-300 mb-6">
                     {parseFloat(walletBalanceFormatted) === 0
                         ? "Insufficient wallet balance. Please deposit USDC to continue."
                         : "You are already at the table maximum buy-in."}
                 </p>
-                {autoTick}
                 <button
                     onClick={onClose}
                     className={`w-full px-5 py-3 rounded-lg text-white font-medium hover:opacity-80 transition-opacity ${styles.cancelButton}`}
@@ -182,8 +159,6 @@ const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyI
                 <div className="text-xs text-gray-400 mb-0.5">Wallet Balance</div>
                 <div className="text-lg font-bold text-white">${walletBalanceFormatted}</div>
             </div>
-
-            {autoTick}
 
             {/* Top-Up Amount Selection */}
             <div className="mb-4">
@@ -223,8 +198,8 @@ const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyI
             <div className="flex flex-col space-y-3">
                 <button
                     onClick={handleTopUpClick}
-                    disabled={isProcessing || isAmountInvalid || !canTopUpNow}
-                    className={`w-full px-5 py-2 rounded-lg font-medium text-white shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${styles.buyButton}`}
+                    disabled={isProcessing || isAmountInvalid}
+                    className={`w-full px-5 py-2 rounded-lg font-medium text-white shadow-md flex items-center justify-center gap-2 ${styles.buyButton}`}
                 >
                     {isProcessing ? (
                         <>
@@ -245,15 +220,7 @@ const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyI
             </div>
 
             <div className={`mt-3 text-xs ${styles.noteText}`}>
-                {canTopUpNow ? (
-                    <>
-                        <strong>Note:</strong> You can only top up when not in an active hand.
-                    </>
-                ) : (
-                    <>
-                        <strong>You're in this hand.</strong> You can buy chips once you're out of it.
-                    </>
-                )}
+                <strong>Note:</strong> You can only top up when not in an active hand.
             </div>
         </Modal>
     );

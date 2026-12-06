@@ -92,10 +92,6 @@ export interface TopUpModalProps extends BaseModalProps {
     walletBalance: string;
     /** Callback when top-up is confirmed, amount in USDC micro-units */
     onTopUp: (amount: string) => void;
-    /** False while the player is in the hand: buying waits, but auto top-up can still be ticked. Default true. */
-    canTopUpNow?: boolean;
-    /** Show the auto top-up tick (the table's top-up chip). */
-    showAutoTopUp?: boolean;
 }
 
 /**
