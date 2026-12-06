@@ -62,8 +62,7 @@ import {
     lobbyScheduleLabel,
     sectionKeyOf,
     sortLobbyGames,
-    stakeOptions
-} from "./lobbyLayout";
+    stakeOptions, maxBuyInLabel } from "./lobbyLayout";
 
 /** A cash table with blinds in dollars (stored as micro-USDC strings, like the chain). */
 const cash = (id: string, sb: number, bb: number, seated: number, max: number, extra: Partial<GameWithFormat> = {}): GameWithFormat => ({
@@ -616,5 +615,24 @@ describe("stake levels and tiles", () => {
 
     it("pictures a stake's busiest table", () => {
         expect(tileTable(rows[0]).gameId).toBe("a");
+    });
+});
+
+describe("maxBuyInLabel", () => {
+    const nl = (bigBlind: string) => maxBuyInLabel({ bigBlind, gameVariant: GameVariant.TEXAS_HOLDEM, bettingLimit: undefined });
+
+    it("names a stake by its 100-big-blind max buy-in", () => {
+        expect(nl("20000")).toBe("2NL");
+        expect(nl("1000000")).toBe("100NL");
+        expect(nl("5000000")).toBe("500NL");
+        expect(nl("100000")).toBe("10NL");
+    });
+
+    it("keeps a part-dollar max buy-in", () => {
+        expect(nl("15000")).toBe("1.5NL");
+    });
+
+    it("says PLO for pot-limit Omaha", () => {
+        expect(maxBuyInLabel({ bigBlind: "20000", gameVariant: GameVariant.OMAHA, bettingLimit: BettingLimit.POT_LIMIT })).toBe("2PLO");
     });
 });
