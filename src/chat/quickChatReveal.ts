@@ -1,3 +1,5 @@
+import { hasElements } from "@block52/ui-sdk/helpers";
+
 /**
  * Quick chat shows its stickers a few at a time. Given how many are
  * on screen so far, the packs to draw and the stickers in each, in pack order;
@@ -14,7 +16,7 @@ export const revealedPacks = <P extends { id: string }, S extends { pack: string
         if (left <= 0) break;
         const inPack = stickers.filter(s => s.pack === pack.id).slice(0, left);
         left -= inPack.length;
-        if (inPack.length > 0) out.push({ pack, stickers: inPack });
+        if (hasElements(inPack)) out.push({ pack, stickers: inPack });
     }
     return out;
 };
