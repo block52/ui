@@ -1,3 +1,4 @@
+import { REPLAY_SPEEDS } from "@block52/poker-ui-core/utils/replayTimeline";
 import { buildHandShareUrl } from "./handReplay";
 
 /**
@@ -36,4 +37,10 @@ export const miniReplayFrame = (width: number): { scale: number; height: number;
         height: Math.round(MINI_REPLAY_CROP.height * scale),
         transform: `translate(${-MINI_REPLAY_CROP.x * scale}px, ${-MINI_REPLAY_CROP.y * scale}px) scale(${scale})`
     };
+};
+
+/** The fast-motion button: the next replay speed, back to the slowest after the fastest. */
+export const nextReplaySpeed = (speed: number): number => {
+    const at = REPLAY_SPEEDS.indexOf(speed);
+    return REPLAY_SPEEDS[(at + 1) % REPLAY_SPEEDS.length];
 };

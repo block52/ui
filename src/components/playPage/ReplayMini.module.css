@@ -1,52 +1,43 @@
-/* Mini replay (ui#1033): a small framed table in the top-left of the live table. */
+/* Mini replay (ui#1033): just the table and its players, floating on the live
+   table. No box: the framed page has no background. */
 .mini {
     position: fixed;
     top: 112px;
     left: 16px;
     z-index: 120; /* above the felt and chat, below modals */
     overflow: hidden;
-    border-radius: 14px;
-    border: 1px solid rgba(167, 139, 250, 0.45);
-    background: #07050e;
-    box-shadow: 0 18px 44px -10px rgba(0, 0, 0, 0.8), 0 0 18px -6px rgba(124, 58, 237, 0.6);
+    background: transparent;
     animation: pop 0.18s ease-out;
 }
-.phone { top: 120px; left: 50%; transform: translateX(-50%); }
+.phone { top: 120px; left: 50%; transform: translateX(-50%); animation: none; }
 
-.frame { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: transparent; }
+.frame { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; background: transparent; color-scheme: normal; }
 
-/* Expand and close: hidden until the pointer is over the window, like the replay controls. */
+/* Expand and close: bare icons, shown only while the pointer is on the table. */
 .bar {
     position: absolute;
-    top: 6px;
-    right: 6px;
+    top: 4px;
+    right: 4px;
     display: flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px;
-    border-radius: 10px;
-    background: rgba(10, 8, 20, 0.78);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(4px);
+    gap: 6px;
     opacity: 0;
     transition: opacity 0.15s ease;
 }
 .mini:hover .bar,
 .mini:focus-within .bar { opacity: 1; }
 .phone .bar { opacity: 1; } /* no hover on a phone */
-.label { padding: 0 6px; font: 600 10.5px "Geist Mono", ui-monospace, monospace; color: #c4b5fd; }
 .bar button {
     display: grid;
     place-items: center;
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
     border: 0;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, 0.06);
-    color: #e9e5f7;
+    border-radius: 50%;
+    background: rgba(8, 6, 18, 0.72);
+    color: #fff;
     cursor: pointer;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.6));
 }
-.bar button:hover { background: rgba(124, 58, 237, 0.45); color: #fff; }
+.bar button:hover { background: rgba(124, 58, 237, 0.85); }
 
 @keyframes pop { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
-.phone { animation: none; }

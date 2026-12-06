@@ -1,0 +1,32 @@
+/* Mini replay controls (ui#1033). The page is shown at half size in the mini
+   window, so everything here is drawn twice as big as it should look. */
+.controls {
+    position: fixed;
+    left: 50%;
+    top: 640px; /* under the bottom seat, inside the mini window's crop */
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+}
+:global(body:hover) .controls { opacity: 1; }
+.controls button {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(8, 6, 18, 0.72);
+    color: #fff;
+    font-size: 24px;
+    cursor: pointer;
+    filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+}
+.controls button:hover:not(:disabled) { background: rgba(124, 58, 237, 0.85); }
+.controls button:disabled { opacity: 0.35; cursor: default; }
+.controls .play { width: 80px; height: 80px; font-size: 28px; background: linear-gradient(120deg, #c026d3, #7c3aed, #3b82f6); }
+.controls .speed { font: 700 22px "Geist Mono", ui-monospace, monospace; }

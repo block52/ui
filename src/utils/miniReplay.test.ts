@@ -1,4 +1,4 @@
-import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame } from "./miniReplay";
+import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed } from "./miniReplay";
 
 describe("miniReplay", () => {
     it("builds the replay address with the mini flag", () => {
@@ -20,5 +20,11 @@ describe("miniReplay", () => {
     });
     it("collapses to nothing for a zero width", () => {
         expect(miniReplayFrame(0)).toEqual({ scale: 0, height: 0, transform: "translate(0px, 0px) scale(0)" });
+    });
+    it("cycles the fast-motion speed and wraps to the slowest", () => {
+        expect(nextReplaySpeed(1)).toBe(2);
+        expect(nextReplaySpeed(2)).toBe(4);
+        expect(nextReplaySpeed(4)).toBe(0.5);
+        expect(nextReplaySpeed(3)).toBe(0.5);
     });
 });

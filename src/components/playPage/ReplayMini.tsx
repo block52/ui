@@ -17,7 +17,8 @@ interface ReplayMiniProps {
 /**
  * Mini replay (ui#1033): the last hand, replaying in a small window in the
  * table's top-left corner while you keep playing. It is the normal replay page
- * in a frame (`mini=1` hides its top bar; its controls show on hover). Expand
+ * in a frame (`mini=1`: no background or top bar, so only the table shows;
+ * its icon controls show on hover). Expand
  * opens it in its own tab and closes this; × closes it.
  */
 export const ReplayMini: React.FC<ReplayMiniProps> = ({ tableId, handNumber, phone, onClose }) => {
@@ -37,12 +38,11 @@ export const ReplayMini: React.FC<ReplayMiniProps> = ({ tableId, handNumber, pho
                 style={{ width: MINI_REPLAY_PAGE.width, height: MINI_REPLAY_PAGE.height, transform: frame.transform }}
             />
             <div className={styles.bar}>
-                <span className={styles.label}>Hand #{handNumber}</span>
                 <button type="button" onClick={expand} title="Open in a new tab" aria-label="Open the replay in a new tab">
-                    <FaExpandAlt size={11} />
+                    <FaExpandAlt size={12} />
                 </button>
                 <button type="button" onClick={onClose} title="Close" aria-label="Close the replay">
-                    <FaTimes size={11} />
+                    <FaTimes size={12} />
                 </button>
             </div>
         </div>

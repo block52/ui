@@ -177,6 +177,7 @@ import { useReplayMode } from "../../hooks/game/useReplayMode";
 import { useMiniReplay } from "../../hooks/game/useMiniReplay";
 import { isMiniReplay } from "../../utils/miniReplay";
 import { ReplayMini, ReplayIcon } from "./ReplayMini";
+import { MiniReplayControls } from "./MiniReplayControls";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 
 // Table Layout Configuration
@@ -790,7 +791,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Mini replay (ui#1033): the pill opens the last hand in a small window on the
     // table; the framed page (mini=1) plays it with its controls on hover.
     const [miniReplayHand, setMiniReplayHand] = useState<number | null>(null);
-    useMiniReplay(isReplayMode && isMiniReplay(window.location.search), replay.steps.length, replay.transport.play);
+    const isMiniReplayPage = isReplayMode && isMiniReplay(window.location.search);
+    useMiniReplay(isMiniReplayPage, replay.steps.length, replay.transport.play);
     const replayStepLabel = useMemo(() => describeReplayStep(gameState), [gameState]);
     const indexerApi = useIndexerApi();
 
@@ -1479,7 +1481,21 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 />
             )}
             {/* Replay transport (ui#816): hand selector, play / pause / step / scrub, Go Live */}
-            {isReplayMode && hasValue(replayHandNumber) && (
+            {isMiniReplayPage && hasValue(replayHandNumber) && (
+                <MiniReplayControls
+                    stepCount={replay.steps.length}
+                    position={replay.transport.position}
+                    isPlaying={replay.transport.isPlaying}
+                    speed={replay.transport.speed}
+                    onTogglePlay={replay.transport.togglePlay}
+                    onStepBack={replay.transport.stepBack}
+                    onStepForward={replay.transport.stepForward}
+                    onSpeed={replay.transport.setSpeed}
+                    onPrevHand={() => setReplayHand(replayHandNumber - 1)}
+                    onNextHand={() => setReplayHand(replayHandNumber + 1)}
+                />
+            )}
+            {isReplayMode && !isMiniReplayPage && hasValue(replayHandNumber) && (
                 <ReplayTransport
                     handNumber={replayHandNumber}
                     latestHand={replay.latestHand}
