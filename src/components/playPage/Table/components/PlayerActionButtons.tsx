@@ -78,7 +78,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
 }) => {
     const { t } = useLanguage();
     const isCompact = isMobile || isMobileLandscape || isCompactMobile;
-    const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-20 left-4";
+    const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-[18px] left-[56px]"; // desktop: beside the chat pill (36px at left 10px), on its baseline
     // Compact phones: panels sit above the on-demand action bar's zone, clear of
     // the home-indicator safe area; the bar style is for content that can never
     // coexist with the action bar (waiting/spectating).

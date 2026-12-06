@@ -1,7 +1,7 @@
 import type React from "react";
 
-/** Where the desktop side column sits (PlayerActionButtons: `bottom-20` is 80px, `gap-2` is 8px). */
-const SIDE_COLUMN_BOTTOM = 80;
+/** Where the desktop side column sits: beside the chat pill, on its baseline (PlayerActionButtons `bottom-[18px]`; `gap-2` is 8px). */
+const SIDE_COLUMN_BOTTOM = 18;
 const SIDE_COLUMN_GAP = 8;
 /** The chat pill in the bottom-left corner: 18px up, 36px tall, then the 8px gap to the panel. */
 const CHAT_PILL_BOTTOM = 18;

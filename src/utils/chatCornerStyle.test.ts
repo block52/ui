@@ -8,22 +8,22 @@ describe("chatLiftAboveSideColumn", () => {
     });
 
     it("lifts the panel just above a one-line waiting box", () => {
-        // Column top: 80 + 47 + 8 = 135; the panel otherwise ends at 18 + 36 + 8 = 62.
-        expect(chatLiftAboveSideColumn(47)).toBe(73);
+        // Column top: 18 + 47 + 8 = 73; the panel otherwise ends at 18 + 36 + 8 = 62.
+        expect(chatLiftAboveSideColumn(47)).toBe(11);
     });
 
     it("grows with the column", () => {
-        expect(chatLiftAboveSideColumn(120)).toBe(146);
+        expect(chatLiftAboveSideColumn(120)).toBe(84);
     });
 
     it("rounds up so the panel never touches the column", () => {
-        expect(chatLiftAboveSideColumn(47.4)).toBe(74);
+        expect(chatLiftAboveSideColumn(47.4)).toBe(12);
     });
 });
 
 describe("chatCornerStyle", () => {
     it("pins the pill to the corner and sets the lift", () => {
-        expect(chatCornerStyle(47)).toEqual({ "--b52-chat-bottom": "18px", "--b52-chat-lift": "73px" });
+        expect(chatCornerStyle(47)).toEqual({ "--b52-chat-bottom": "18px", "--b52-chat-lift": "11px" });
         expect(chatCornerStyle(0)).toEqual({ "--b52-chat-bottom": "18px", "--b52-chat-lift": "0px" });
     });
 });
