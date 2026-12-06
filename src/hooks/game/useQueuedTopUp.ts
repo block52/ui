@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseMicroToBigInt } from "@block52/poker-ui-core/constants/currency";
 import { queuedTopUpMicro } from "../../utils/topUpUtils";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 export interface UseQueuedTopUpArgs {
     /** The engine offers TOP_UP right now (seated and out of the hand). */
@@ -26,7 +27,7 @@ export const useQueuedTopUp = ({ canTopUpNow, stack, maxBuyIn, wallet, topUp, on
     const sending = useRef(false);
 
     useEffect(() => {
-        if (!canTopUpNow || queued === null || sending.current) return; // guards-ok: bigint state, null = nothing queued
+        if (!canTopUpNow || isNullish(queued) || sending.current) return;
         const amount = queuedTopUpMicro(queued, parseMicroToBigInt(stack), parseMicroToBigInt(maxBuyIn), parseMicroToBigInt(wallet));
         setQueued(null);
         if (amount <= 0n) return;
