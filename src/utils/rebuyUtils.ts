@@ -8,13 +8,19 @@
  * button on an unpaid finish and shows the chain's own refusal if the window
  * has closed (mirroring how the modal already surfaces chain errors).
  *
- * Hiding the button when rebuys are off, or the window has closed, is a refinement
- * that turns on once the state DTO carries `reentries` / `rebuyUntilLevel` — the
- * SDK does not yet (ships with poker-vm#2827/#2854). Until then `rebuyOffered`
- * keys only on the finish being an unpaid (busted) one on a directed tournament
- * table, and the chain gates the rest.
+ * The button is hidden when the tournament's options say rebuys are off
+ * (`reentries === 0`); otherwise it shows on a busted finish and the chain gates
+ * the window. `rebuysAllowedFrom` reads `reentries` off the tournament options
+ * (SDK 1.28.0, poker-vm#2809); the options are typed loosely because
+ * poker-ui-core's TournamentOptionsDTO has not been republished with the field.
  */
-import { hasValue } from "@block52/ui-sdk/helpers";
+import { hasValue, isNumber } from "@block52/ui-sdk/helpers";
+
+/** Whether the tournament allows rebuys, from its options' `reentries` (> 0 = on). undefined when the field is absent, so the chain decides. */
+export function rebuysAllowedFrom(options: { reentries?: number } | null | undefined): boolean | undefined {
+    if (!hasValue(options) || !isNumber(options.reentries)) return undefined;
+    return options.reentries > 0;
+}
 
 export interface RebuyEligibilityInput {
     /** The tournament id to register the rebuy against; absent on a non-directed table. */

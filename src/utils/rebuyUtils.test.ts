@@ -1,4 +1,17 @@
-import { rebuyOffered } from "./rebuyUtils";
+import { rebuyOffered, rebuysAllowedFrom } from "./rebuyUtils";
+
+describe("rebuysAllowedFrom", () => {
+    it("is true when reentries > 0, false when 0", () => {
+        expect(rebuysAllowedFrom({ reentries: 2 })).toBe(true);
+        expect(rebuysAllowedFrom({ reentries: 0 })).toBe(false);
+    });
+
+    it("is undefined (chain decides) when the field or options are absent", () => {
+        expect(rebuysAllowedFrom({})).toBeUndefined();
+        expect(rebuysAllowedFrom(undefined)).toBeUndefined();
+        expect(rebuysAllowedFrom(null)).toBeUndefined();
+    });
+});
 
 describe("rebuyOffered", () => {
     const base = { tournamentId: "0xtour", payout: "0" as string, rebuysAllowed: undefined as boolean | undefined };

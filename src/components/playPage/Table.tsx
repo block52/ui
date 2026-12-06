@@ -127,6 +127,7 @@ import { useLastHandResultCapture } from "../../hooks/game/useLastHandResultCapt
 import { leaveTable } from "../../hooks/playerActions/leaveTable";
 import { claimWinnings } from "../../hooks/playerActions/claimWinnings";
 import { getTournamentTxClient } from "../../utils/tournamentTx";
+import { rebuysAllowedFrom } from "../../utils/rebuyUtils";
 
 // 5. Winner Info
 import { useWinnerInfo } from "../../hooks/game/useWinnerInfo"; // Provides winner information for animations
@@ -1949,6 +1950,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                 handleLeaveTableConfirm={handleLeaveTableConfirm}
                 handleClaimWinnings={handleClaimWinnings}
                 handleRebuy={hasValue(tournamentIdForRebuy) ? handleRebuy : undefined}
+                rebuysAllowed={rebuysAllowedFrom(tournamentRecord?.options)}
                 currentPlayerStack={currentPlayerData?.stack || "0"}
                 isInActiveHand={isGameInProgress && currentUserSeat > 0}
                 rebalanceNotice={tableRebalanceNotice}
