@@ -76,9 +76,10 @@
     pointer-events: auto;
     width: 300px;
     max-width: calc(100vw - 20px);
-    height: 380px;
-    /* Never taller than the space between the pill and the header. */
-    max-height: min(60vh, calc(100vh - var(--b52-chat-bottom, 215px) - 170px));
+    /* Tall enough to see a good run of chat and stickers (ui#1035): about half
+       the screen, never taller than the space between the pill and the header. */
+    height: 58vh;
+    max-height: calc(100vh - var(--b52-chat-bottom, 215px) - 150px);
     display: flex;
     flex-direction: column;
     border-radius: 12px;
@@ -415,10 +416,11 @@
     min-height: 0;
     overflow-y: auto;
     display: grid;
-    /* 76px stickers (the size they pop up above the seat): 3 across at the
-       default width, more when the player widens the panel. */
-    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-    gap: 4px;
+    /* Small stickers, four across (ui#1035); more when the player widens the
+       panel. They still pop up full size above the seat. */
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 2px;
+    overscroll-behavior: contain;
     align-content: start;
     scrollbar-width: thin;
     scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
@@ -452,6 +454,9 @@
 /* A sticker cell: the sticker plus a small star in its corner (#17). */
 .b52-chat__quick-cell {
     position: relative;
+    /* Off-screen stickers skip layout and paint, so scrolling stays smooth (ui#1035). */
+    content-visibility: auto;
+    contain-intrinsic-size: auto 66px;
 }
 
 .b52-chat__fav-toggle {
@@ -956,4 +961,35 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
+}
+
+/* See-through (ui#1035): the open chat must not hide the table. The panel is a
+   light tint with no blur, so the players and whose turn it is show through;
+   text gets a shadow to stay readable. Wins over every skin's panel background. */
+.b52-chat .b52-chat__panel.b52-chat__panel {
+    background: color-mix(in srgb, var(--chat-bg) 34%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 12px 34px -18px rgba(0, 0, 0, 0.6);
+}
+.b52-chat .b52-chat__panel .b52-chat__header {
+    background: color-mix(in srgb, var(--chat-bg) 55%, transparent);
+}
+.b52-chat .b52-chat__panel .b52-chat__quick-pack {
+    background: color-mix(in srgb, var(--chat-bg) 70%, transparent);
+}
+.b52-chat .b52-chat__panel .b52-chat__composer {
+    background: color-mix(in srgb, var(--chat-bg) 55%, transparent);
+}
+.b52-chat .b52-chat__panel .b52-chat__quick-btn {
+    opacity: 0.88;
+}
+.b52-chat .b52-chat__panel .b52-chat__quick-btn:hover,
+.b52-chat .b52-chat__panel .b52-chat__quick-btn:focus-visible {
+    opacity: 1;
+}
+.b52-chat .b52-chat__panel .b52-chat__messages,
+.b52-chat .b52-chat__panel .b52-chat__quick-hint,
+.b52-chat .b52-chat__panel .b52-chat__title {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }

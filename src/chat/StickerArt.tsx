@@ -31,7 +31,7 @@ export function ribbonLines(label: string): string[] {
  * with our own art in the middle and the phrase on an ink banner. Designer
  * artwork (`art`) still replaces it when the manifest has some.
  */
-export const StickerArt: React.FC<{ sticker: StickerDef; size?: number }> = ({ sticker: def, size = 64 }) => {
+const StickerArtDrawing: React.FC<{ sticker: StickerDef; size?: number }> = ({ sticker: def, size = 64 }) => {
     const { stickerStyle } = useChatSettings();
     const skin = tableSkinOf(useChatBrand());
     // Licensed originals, once cleared, replace our drawing everywhere.
@@ -61,6 +61,9 @@ export const StickerArt: React.FC<{ sticker: StickerDef; size?: number }> = ({ s
     if (stickerStyle !== "cartoon" && !sticker.art) return <MemeSticker sticker={sticker} style={stickerStyle} size={size} />;
     return <CartoonSticker sticker={sticker} size={size} />;
 };
+
+/** Memoised (ui#1035): Quick chat holds hundreds, and nothing about a sticker changes when the chat re-renders. */
+export const StickerArt = React.memo(StickerArtDrawing);
 
 /** The Chip Crew cartoon sticker (the "Chip Crew" style option). */
 export const CartoonSticker: React.FC<{ sticker: StickerDef; size?: number }> = ({ sticker, size = 64 }) => {
