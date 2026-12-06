@@ -146,3 +146,8 @@ html[data-mini-replay] .b52-winner-banner-track { top: 176px !important; left: 2
 html[data-mini-replay] .b52-winner-banner { gap: 12px; padding: 9px 24px; font-size: 24px; border-width: 2px; }
 html[data-mini-replay] .b52-winner-banner__trophy { font-size: 24px; }
 html[data-mini-replay] .b52-winner-banner__avatar { width: 40px; height: 40px; margin-left: -14px; }
+
+/* While the mini replay is open in the bottom-right corner (ui#1033), your hand-strength pill ("J high"), which
+   normally sits in that corner above the action bar, moves up above the mini so it's never hidden during your turn.
+   The mini is 400px wide and 312px tall (ReplayMini WIDTH, MINI_REPLAY_CROP) with 16px to the screen edge: 16 + 312 + 8. */
+body:has([data-testid="replay-mini"]) [data-part="hand-strength"] { bottom: 336px !important; }
