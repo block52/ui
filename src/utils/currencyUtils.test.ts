@@ -1,4 +1,4 @@
-import { toSmallestUnit, ethToWei } from "./currencyUtils";
+import { toSmallestUnit, ethToWei, plainAmount } from "./currencyUtils";
 
 describe("currencyUtils", () => {
     describe("toSmallestUnit", () => {
@@ -47,5 +47,19 @@ describe("currencyUtils", () => {
         it("should convert small ETH amounts", () => {
             expect(ethToWei(0.001)).toBe("1000000000000000");
         });
+    });
+});
+
+describe("plainAmount", () => {
+    it("keeps the digits of a small BTC amount", () => {
+        expect(plainAmount(0.0005342)).toBe("0.0005342");
+    });
+
+    it("never uses exponent form", () => {
+        expect(plainAmount(0.0000005)).toBe("0.0000005");
+    });
+
+    it("has no thousands separators", () => {
+        expect(plainAmount(1234.5)).toBe("1234.5");
     });
 });
