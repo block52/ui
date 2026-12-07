@@ -27,8 +27,9 @@ const KEY_MNEMONIC = "user_cosmos_mnemonic";
 const KEY_ADDRESS = "user_cosmos_address";
 const KEY_NETWORK = "selectedNetwork";
 // The specs drive the Traditional look (the old header, table and create modal);
-// Flagship is the site default (VITE_SITE_LOOK), so pick Traditional here.
-const KEY_SITE_LOOK = "site_look";
+// Flagship is the only look players get; Traditional opens only from a
+// ?look=traditional link, which writes this key (constants/storageKeys.ts).
+const KEY_SITE_LOOK = "site_look_link";
 
 /**
  * Extends Playwright's `test` so every test starts with a funded, network-selected
