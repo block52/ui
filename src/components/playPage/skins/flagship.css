@@ -993,8 +993,9 @@
     min-height: 0;
 }
 
-/* ---------- what a player just did ("Call", "Check", "Raise $60"): the concept's
-   white tag on top of their avatar, not a box under the plate ---------- */
+/* ---------- what a player just did ("Call", "Check", "Raise $60"): a tag on top of
+   their avatar, themed like the win pill — violet glass with the gradient edge and a soft
+   glow, not a white sticker ---------- */
 [data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.action-display-content) {
     top: auto;
     bottom: calc(100% + 46px);
@@ -1022,21 +1023,34 @@
 [data-skin="flagship"] .seat-banner-box:has(.action-display-content) {
     height: auto;
     min-height: 0;
-    padding: 3px 12px 4px;
-    border: 0 !important;
+    padding: 3px 11px 4px !important;
+    border: 1.5px solid transparent !important;
     border-radius: 999px;
-    background: var(--fs-fg) !important;
-    box-shadow: 0 6px 14px -6px #000;
+    background:
+        linear-gradient(rgba(var(--fs-glass-rgb), 0.94), rgba(var(--fs-glass-rgb), 0.94)) padding-box,
+        var(--fs-grad) border-box !important;
+    box-shadow: 0 0 16px rgba(var(--fs-vi-rgb), 0.45), 0 6px 14px rgba(0, 0, 0, 0.5);
     backdrop-filter: none;
 }
 [data-skin="flagship"] .seat-banner-box :is(.action-display-text, .action-display-amount) {
-    color: var(--fs-bg2) !important;
-    font-family: var(--fs-sans);
     font-weight: 700;
-    font-size: 13px;
     line-height: 1.2;
-    text-transform: capitalize;
     white-space: nowrap;
+}
+/* the word ("CHECK", "RAISE"): small mono caps */
+[data-skin="flagship"] .seat-banner-box .action-display-text {
+    color: rgba(255, 255, 255, 0.72) !important;
+    font-family: var(--fs-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+/* the amount ("$60"): white display face with a violet glow, like "+$7" */
+[data-skin="flagship"] .seat-banner-box .action-display-amount {
+    color: var(--fs-fg) !important;
+    font-family: var(--fs-disp);
+    font-size: 13px;
+    text-shadow: 0 0 10px rgba(var(--fs-vi-rgb), 0.7);
 }
 [data-skin="flagship"] .seat-banner-box .action-display-content {
     display: flex;
@@ -1616,4 +1630,27 @@
 }
 .fs-settings-body [role="radiogroup"] {
     margin-top: 6px;
+}
+
+/* ---------- WINS box: wide and tall enough for the whole hand ("Two Pair, Kings and Sevens"),
+   never cut off by the plate-sized box under it ---------- */
+[data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.seat-banner-winner) {
+    left: -26px;
+    right: -26px;
+    height: auto;
+    overflow: visible;
+}
+[data-skin="flagship"] [data-part="seat"] .seat-banner-box:has(.seat-banner-winner) {
+    height: auto;
+    min-height: 55px;
+    padding-bottom: 6px;
+}
+[data-skin="flagship"] .seat-banner-winner > span + span {
+    line-height: 1.15;
+    letter-spacing: 0.04em !important;
+}
+
+/* once a hand's winner shows, the all-in odds (100% / 0%) have nothing left to say: hide them */
+[data-skin="flagship"]:has(.seat-banner-winner) .equity-chip {
+    display: none;
 }
