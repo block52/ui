@@ -1891,8 +1891,10 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             )}
 
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
-                Hidden in replay mode (a read-only view of a past hand). */}
-            {!isReplayMode && <TableChatBox players={chatPlayers} />}
+                Hidden in replay mode (a read-only view of a past hand).
+                No table chat on phones for now (Dan, 12-07): the box covered your chips and
+                buttons. It comes back once the phone layout has a proper place for it. */}
+            {!isReplayMode && !isCompactMobile && <TableChatBox players={chatPlayers} />}
 
             {/* Layout Debug Panel */}
             <LayoutDebugInfo viewportMode={viewportMode} startIndex={startIndex} tableSize={tableSize} results={results} setStartIndex={setStartIndex} />

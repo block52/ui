@@ -1277,7 +1277,16 @@ export const PLAYER_UI_PADDING: Record<ViewportMode, { x: number; top: number; b
 };
 
 /** Room around the flagship phone table's seats ({@link getContentBounds}). */
-export const FLAGSHIP_PORTRAIT_PADDING = { x: 110, top: 90, bottom: 90 };
+export const FLAGSHIP_PORTRAIT_PADDING = { x: 120, top: 80, bottom: 80 };
+/** On the flagship phone table the top bar (44px) and the tool buttons under it
+ *  (to ~78px) sit over the stage: the table fits below them, never under them. */
+export const FLAGSHIP_PORTRAIT_TOP_RESERVE = 86;
+
+/** Screen px at the top of the table area that the table must stay clear of.
+ *  Only the flagship itself: Bad Beat, Maison 52 and Chip and a Chair place their own phone tables. */
+export function topReserve(): number {
+    return stageShape === "flagship" && isFlagshipPortrait() ? FLAGSHIP_PORTRAIT_TOP_RESERVE : 0;
+}
 /** Across a big screen the flagship seats' cards stick out sideways, so leave them room.
  *  The top seat's cards stand above its avatar, so the top gets extra room: the
  *  table sits a little lower, clear of the bar above it. */
@@ -1353,7 +1362,7 @@ export function calculateZoom(
     const side = sideColumnWidth(mode);
     const usableWidth = containerWidth - params.paddingH - side;
     // sideways, your plate and its clock sit at the very bottom: keep room for them
-    const usableHeight = containerHeight - bottomReserve(mode, params.footerOverlay) - params.paddingV;
+    const usableHeight = containerHeight - topReserve() - bottomReserve(mode, params.footerOverlay) - params.paddingV;
 
     const scaleByWidth = usableWidth / bounds.width;
     const scaleByHeight = usableHeight / bounds.height;
@@ -1385,7 +1394,8 @@ export function getTableOffset(
     // Center of the usable area within the container
     const usableCenterX = (containerWidth - sideColumnWidth(mode)) / 2;
     const lift = stageShape === "badbeat" && mode === "mobile-portrait" ? BADBEAT_PORTRAIT_LIFT : 0;
-    const usableCenterY = (containerHeight - bottomReserve(mode, params.footerOverlay)) / 2 - lift;
+    const top = topReserve();
+    const usableCenterY = top + (containerHeight - top - bottomReserve(mode, params.footerOverlay)) / 2 - lift;
 
     // Content center after scaling (transform-origin: 0 0).
     // Portrait needs no special case: the portrait stage is natively vertical

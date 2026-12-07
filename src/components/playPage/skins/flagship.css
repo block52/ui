@@ -564,7 +564,7 @@
     gap: 0;
 }
 [data-skin="flagship"] [data-part="seat"] [data-part="hole-cards"] .fs-card {
-    width: 38px !important;
+    width: 40px !important; /* 38px + 5% (Dan, 12-07) */
     height: auto !important;
     margin: 0 !important;
 }
@@ -576,17 +576,17 @@
     transform: rotate(-17deg);
 }
 [data-skin="flagship"] [data-part="seat"] [data-part="hole-cards"] .fs-card + .fs-card {
-    margin-left: -27px !important;
+    margin-left: -28px !important;
     transform: rotate(15deg) translateY(-2px);
 }
 /* tucked in behind the avatar: the circle covers the inner card's bottom corner */
 [data-skin="flagship"] [data-part="seat"][data-card-side="right"] [data-part="hole-cards"] {
     left: calc(50% + 11px);
-    top: -12px;
+    top: -15px;
 }
 [data-skin="flagship"] [data-part="seat"][data-card-side="left"] [data-part="hole-cards"] {
     right: calc(50% + 11px);
-    top: -12px;
+    top: -15px;
     flex-direction: row-reverse;
 }
 [data-skin="flagship"] [data-part="seat"][data-card-side="left"] [data-part="hole-cards"] .fs-card:first-child {
@@ -594,25 +594,25 @@
 }
 [data-skin="flagship"] [data-part="seat"][data-card-side="left"] [data-part="hole-cards"] .fs-card + .fs-card {
     margin-left: 0 !important;
-    margin-right: -27px !important;
+    margin-right: -28px !important;
     transform: rotate(-15deg) translateY(-2px);
 }
 [data-skin="flagship"] [data-part="seat"][data-card-side="up"] [data-part="hole-cards"] {
     left: 50%;
-    top: -36px;
+    top: -39px;
     transform: translateX(-50%);
 }
 /* shown at showdown: face up, bigger, centred over the avatar */
 [data-skin="flagship"] [data-part="seat"] [data-part="hole-cards"][data-shown] {
     left: 50% !important;
     right: auto !important;
-    top: -40px !important;
+    top: -44px !important;
     transform: translateX(-50%);
     flex-direction: row !important;
     z-index: 3;
 }
 [data-skin="flagship"] [data-part="seat"] [data-part="hole-cards"][data-shown] .fs-card {
-    width: 54px !important;
+    width: 57px !important; /* 54px + 5% */
 }
 [data-skin="flagship"] [data-part="seat"] [data-part="hole-cards"][data-shown] .fs-card + .fs-card {
     margin-left: -8px !important;
@@ -1616,4 +1616,10 @@
 }
 .fs-settings-body [role="radiogroup"] {
     margin-top: 6px;
+}
+
+/* phone: the table is smaller now (it fits under the buttons with the side seats on screen),
+   so lift the pot a little to keep it clear of the board cards */
+[data-skin="flagship"][data-orient="portrait"] .pot-stack {
+    bottom: 0;
 }
