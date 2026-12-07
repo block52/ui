@@ -1,0 +1,34 @@
+import { feltChord } from "./feltChord";
+
+// An 800 x 400 stadium: ends are half circles of radius 200 centred at x 300 and x 700, y 300.
+const felt = { left: 100, top: 100, width: 800, height: 400, radius: 250 };
+
+describe("feltChord", () => {
+    it("spans the whole felt, less the inset, through the middle", () => {
+        expect(feltChord(felt, 300, 300, 10)).toEqual({ left: 110, width: 780 });
+    });
+
+    it("narrows toward the top, following the rounded ends", () => {
+        // Band edge 120 above the centre: half-chord sqrt(200^2 - 120^2) = 160.
+        expect(feltChord(felt, 180, 200, 0)).toEqual({ left: 140, width: 720 });
+    });
+
+    it("measures at the band edge furthest from the centre, so its corners stay inside", () => {
+        expect(feltChord(felt, 180, 420, 0)).toEqual({ left: 140, width: 720 });
+    });
+
+    it("keeps the straight sides when the radius is less than half the height", () => {
+        expect(feltChord({ ...felt, radius: 100 }, 140, 160, 0)).toEqual({ left: 100 + 100 - 80, width: 760 });
+    });
+
+    it("follows the flat top between the rounded ends", () => {
+        expect(feltChord(felt, 100, 110, 0)).toEqual({ left: 300, width: 400 });
+    });
+
+    it("is null when the band isn't wholly on the felt, or with no room left", () => {
+        expect(feltChord(felt, 20, 60, 0)).toBeNull();
+        expect(feltChord(felt, 99, 101, 0)).toBeNull();
+        expect(feltChord(felt, 100, 110, 250)).toBeNull();
+        expect(feltChord({ ...felt, width: 0 }, 290, 310, 0)).toBeNull();
+    });
+});

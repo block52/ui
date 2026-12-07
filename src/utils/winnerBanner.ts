@@ -160,3 +160,34 @@ export function winnerBannerLane({ headerBottom, topSeatTop, toolsLeft, viewport
     const width = Math.max(0, Math.round(2 * right - viewportWidth));
     return { top, left: Math.round((viewportWidth - width) / 2), width };
 }
+
+/** What sits on the felt above and below the banner's gap, and the felt's sides (window px). */
+export interface FeltLaneInput {
+    /** Bottom of the lowest thing in the top player's spot: his plate, cards or bet. */
+    above: number;
+    /** Top of the pot (or the board when there is no pot). */
+    below: number;
+    feltLeft: number;
+    feltRight: number;
+}
+
+/** How far in from each side of the felt the banner track stops, as a share of the felt's width
+ *  (the measure already pulls the sides in clear of any player beside the gap). */
+const FELT_SIDE_INSET = 0.04;
+
+/**
+ * The banner's lane across the felt, in the gap between the top player's spot
+ * and the pot (Dan, 12-07): over empty felt, inside the rail, so it never runs
+ * over anyone's cards or stack. Null when the gap is too short for the pill.
+ */
+export function winnerBannerFeltLane({ above, below, feltLeft, feltRight }: FeltLaneInput): BannerLane | null {
+    const space = below - above;
+    const feltWidth = feltRight - feltLeft;
+    if (!(space >= BANNER_PILL_HEIGHT_PX + 2 * BANNER_CLEARANCE_PX) || !(feltWidth > 0)) return null;
+    const inset = Math.round(feltWidth * FELT_SIDE_INSET);
+    return {
+        top: Math.round(above + (space - BANNER_TRACK_HEIGHT_PX) / 2),
+        left: Math.round(feltLeft + inset),
+        width: Math.round(feltWidth - 2 * inset)
+    };
+}

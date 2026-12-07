@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
-import { type BannerLane, winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
-import { measureBannerLaneInput } from "../../../utils/winnerBannerLayout";
+import { feltChord } from "../../../utils/feltChord";
+import { type BannerLane, winnerBannerFeltLane, winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
+import { measureBannerLaneInput, measureFeltLaneInput } from "../../../utils/winnerBannerLayout";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
 import { NftAvatarImage } from "../../profile/NftAvatarImage";
 import { hasElements } from "@block52/ui-sdk/helpers";
@@ -10,6 +11,8 @@ import "./WinnerBanner.css";
 
 /** How long the last-pot banner takes to roll across, end to end (ms). */
 const BANNER_MS = 15000;
+/** How far inside the table's oval line the banner's window stops (px). */
+const FELT_LINE_GAP_PX = 6;
 
 /**
  * Last-pot winner banner (ui#848): a brief, non-intrusive readout of who won the
@@ -36,8 +39,11 @@ const WinnerBanner: React.FC = () => {
         if (!next) return; // no winners this frame — leave the current banner to time out
         setText(next);
         setTop(winnerBannerTop(document.querySelector(".sub-header")?.getBoundingClientRect().bottom ?? null));
-        const laneInput = measureBannerLaneInput(document);
-        setLane(laneInput ? winnerBannerLane(laneInput) : null);
+        // First choice: across the felt, between the top player's spot and the pot.
+        const feltInput = measureFeltLaneInput(document);
+        const feltLane = feltInput ? winnerBannerFeltLane(feltInput) : null;
+        const laneInput = feltLane ? null : measureBannerLaneInput(document);
+        setLane(feltLane ?? (laneInput ? winnerBannerLane(laneInput) : null));
         setWinnerAddress(hasElements(winnerInfo) && winnerInfo.length === 1 ? winnerInfo[0].address : null);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setText(null), BANNER_MS);
@@ -54,6 +60,23 @@ const WinnerBanner: React.FC = () => {
         const pill = pillRef.current;
         if (!text || !track || !pill || typeof pill.animate !== "function") return;
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        // Keep the roll inside the table's oval line: narrow the window to where the
+        // felt's edge crosses the banner's row, so the pill glides in and out behind it.
+        const felt = document.querySelector<HTMLElement>('[data-part="felt"]');
+        if (felt) {
+            const box = felt.getBoundingClientRect();
+            const row = track.getBoundingClientRect();
+            const chord = feltChord(
+                { left: box.left, top: box.top, width: box.width, height: box.height, radius: parseFloat(getComputedStyle(felt).borderTopLeftRadius) },
+                row.top + (row.height - pill.offsetHeight) / 2,
+                row.top + (row.height + pill.offsetHeight) / 2,
+                FELT_LINE_GAP_PX
+            );
+            if (chord) {
+                track.style.left = `${chord.left}px`;
+                track.style.width = `${chord.width}px`;
+            }
+        }
         const distance = winnerBannerRollDistance(track.clientWidth, pill.offsetWidth);
         // The tiny rotation stops Chrome snapping the layer to whole pixels (which
         // it does to keep text crisp): at this speed the pill moves ~1px a
