@@ -2,6 +2,7 @@ import React from "react";
 import { hasValue } from "@block52/ui-sdk/helpers";
 import { usePlayerActionDropBox } from "../../../hooks/player/usePlayerActionDropBox";
 import { WinAmountFloat } from "./WinAmountFloat";
+import { useResultReveal } from "../../../context/ResultRevealContext";
 import { useSeatJoinNotification } from "../../../hooks/notifications/useSeatJoinNotification";
 import { useGameStateContext } from "../../../context/GameStateContext";
 import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
@@ -61,6 +62,7 @@ const Badge: React.FC<BadgeProps> = React.memo(({
 
     // Get action display data for this player
     const actionDisplay = usePlayerActionDropBox(count);
+    const resultRevealed = useResultReveal();
 
     // Get seat join notification data for this player
     const seatJoinNotification = useSeatJoinNotification(count);
@@ -283,7 +285,7 @@ const Badge: React.FC<BadgeProps> = React.memo(({
             </div>
 
             {/* Floating "+amount" pill on a winning seat (ui#861) */}
-            {isWinner && <WinAmountFloat formattedAmount={winnerAmount} isTournament={isTournament} />}
+            {isWinner && resultRevealed && <WinAmountFloat formattedAmount={winnerAmount} isTournament={isTournament} />}
 
         </div>
     );
