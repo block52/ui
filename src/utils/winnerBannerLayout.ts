@@ -1,3 +1,4 @@
+import { hasElements, isEmpty } from "@block52/ui-sdk/helpers";
 import type { BannerLaneInput } from "./winnerBanner";
 
 /** The parts of a seat that sit highest on screen: its cards, its plate, or an empty-seat button. */
@@ -18,15 +19,15 @@ export function measureBannerLaneInput(doc: Document): BannerLaneInput | null {
     const bars = visibleRects(doc, '[data-part="fs-topbar"]');
     const tools = visibleRects(doc, '[data-part="fs-tools"]');
     const seats = visibleRects(doc, SEAT_PARTS).filter(r => r.top < viewportHeight / 2);
-    if (bars.length === 0 || seats.length === 0) return null;
+    if (isEmpty(bars) || isEmpty(seats)) return null;
     const headerBottom = Math.max(...bars.map(r => r.bottom), ...tools.map(r => r.bottom));
     const topSeatTop = Math.min(...seats.map(r => r.top));
     // The tools only matter if they reach down into the strip.
     const toolsInStrip = tools.filter(r => r.bottom > Math.max(...bars.map(b => b.bottom)));
     return {
-        headerBottom: toolsInStrip.length > 0 ? Math.max(...bars.map(r => r.bottom)) : headerBottom,
+        headerBottom: hasElements(toolsInStrip) ? Math.max(...bars.map(r => r.bottom)) : headerBottom,
         topSeatTop,
-        toolsLeft: toolsInStrip.length > 0 ? Math.min(...toolsInStrip.map(r => r.left)) : null,
+        toolsLeft: hasElements(toolsInStrip) ? Math.min(...toolsInStrip.map(r => r.left)) : null,
         viewportWidth
     };
 }
