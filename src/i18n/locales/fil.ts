@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "Tunog",
     "settingsMenu.play": "Laro",
     "settingsMenu.account": "Account",
+    "settingsMenu.blinds": "Blinds at payout",
     "club.radio": "Radyo",
     "club.radioLast": "(huli)",
     "club.volume": "Lakas ng tunog",

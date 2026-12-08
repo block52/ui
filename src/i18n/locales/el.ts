@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "Ήχος",
     "settingsMenu.play": "Παιχνίδι",
     "settingsMenu.account": "Λογαριασμός",
+    "settingsMenu.blinds": "Blinds & πληρωμές",
     "club.radio": "Ραδιόφωνο",
     "club.radioLast": "(τελευταίο)",
     "club.volume": "Ένταση",

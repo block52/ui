@@ -1,6 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import FlagshipBlindsToken from "./FlagshipBlindsToken";
+import BlindsAndPayouts from "./BlindsAndPayouts";
 import type { BlindLevelInfo } from "../../../../hooks/game/useBlindLevel";
 import type { SitAndGoPayoutsReturn } from "../../../../hooks/game/useSitAndGoPayouts";
 
@@ -37,31 +37,21 @@ const payouts = (): SitAndGoPayoutsReturn => ({
 
 const noPayouts: SitAndGoPayoutsReturn = { isSitAndGo: false, prizePool: null, places: [] };
 
-describe("FlagshipBlindsToken (Dan, 12-08)", () => {
+describe("BlindsAndPayouts, in the settings menu (Dan, 12-08)", () => {
     beforeEach(() => jest.clearAllMocks());
 
     it("shows nothing at a cash game", () => {
         mockUseBlindLevel.mockReturnValue(blinds({ isActive: false }));
         mockUsePayouts.mockReturnValue(noPayouts);
-        const { container } = render(<FlagshipBlindsToken />);
+        const { container } = render(<BlindsAndPayouts />);
         expect(container.firstChild).toBeNull();
-    });
-
-    it("shows the token at a sit-and-go, closed until tapped", () => {
-        mockUseBlindLevel.mockReturnValue(blinds());
-        mockUsePayouts.mockReturnValue(payouts());
-        render(<FlagshipBlindsToken />);
-        expect(screen.getByTestId("fs-blinds-token")).toBeInTheDocument();
-        expect(screen.queryByTestId("fs-blinds-panel")).not.toBeInTheDocument();
     });
 
     it("opens on the blind schedule, with a Payouts tab that lists the places", () => {
         mockUseBlindLevel.mockReturnValue(blinds());
         mockUsePayouts.mockReturnValue(payouts());
-        render(<FlagshipBlindsToken />);
+        render(<BlindsAndPayouts />);
 
-        fireEvent.click(screen.getByTestId("fs-blinds-token"));
-        expect(screen.getByTestId("fs-blinds-panel")).toBeInTheDocument();
         expect(screen.getByTestId("blinds-row-current")).toBeInTheDocument();
         expect(screen.getByTestId("fs-blinds-tab-blinds")).toHaveAttribute("aria-selected", "true");
 
@@ -72,30 +62,10 @@ describe("FlagshipBlindsToken (Dan, 12-08)", () => {
         expect(screen.getByTestId("fs-payout-place-2")).toHaveTextContent(/2nd\s*35%\s*\$18\.90/);
     });
 
-    it("closes on a second tap, a tap outside and Esc", () => {
-        mockUseBlindLevel.mockReturnValue(blinds());
-        mockUsePayouts.mockReturnValue(payouts());
-        render(<FlagshipBlindsToken />);
-        const token = screen.getByTestId("fs-blinds-token");
-
-        fireEvent.click(token);
-        fireEvent.click(token);
-        expect(screen.queryByTestId("fs-blinds-panel")).not.toBeInTheDocument();
-
-        fireEvent.click(token);
-        fireEvent.pointerDown(document.body);
-        expect(screen.queryByTestId("fs-blinds-panel")).not.toBeInTheDocument();
-
-        fireEvent.click(token);
-        fireEvent.keyDown(document, { key: "Escape" });
-        expect(screen.queryByTestId("fs-blinds-panel")).not.toBeInTheDocument();
-    });
-
     it("shows only the blinds, with no tabs, before the payouts are known", () => {
         mockUseBlindLevel.mockReturnValue(blinds());
         mockUsePayouts.mockReturnValue(noPayouts);
-        render(<FlagshipBlindsToken />);
-        fireEvent.click(screen.getByTestId("fs-blinds-token"));
+        render(<BlindsAndPayouts />);
         expect(screen.queryByTestId("fs-blinds-tab-payouts")).not.toBeInTheDocument();
         expect(screen.getByTestId("blinds-row-current")).toBeInTheDocument();
     });

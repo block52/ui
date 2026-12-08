@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "Hljóð",
     "settingsMenu.play": "Spilun",
     "settingsMenu.account": "Reikningur",
+    "settingsMenu.blinds": "Blindar og vinningar",
     "club.radio": "Útvarp",
     "club.radioLast": "(síðast)",
     "club.volume": "Hljóðstyrkur",

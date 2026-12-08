@@ -1683,12 +1683,6 @@
     text-overflow: ellipsis;
     min-width: 0;
 }
-.fs-topbar-stakes-row {
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-}
 .fs-topbar-stakes {
     flex-shrink: 0;
     font-family: "Geist Mono", ui-monospace, Menlo, monospace;

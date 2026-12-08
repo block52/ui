@@ -26,12 +26,15 @@ import { SETTINGS_SECTIONS, SETTINGS_SECTION_LABEL_KEYS, SettingsSection, settin
 import { ChoiceRow, ToggleRow } from "./TablePanel";
 import { PreferredSeatPicker } from "./PreferredSeatPicker";
 import { AUTO_REBUY_MODES, parseAutoRebuyMode } from "../../../../utils/autoRebuy";
+import BlindsAndPayouts, { useHasBlindsAndPayouts } from "./BlindsAndPayouts";
+import { FaLayerGroup } from "react-icons/fa";
 
 const WIDTH = 300;
 const HEIGHT = 440;
 
 const SECTION_ICONS: Record<SettingsSection, React.ReactNode> = {
     history: <LuHistory size={15} />,
+    blinds: <FaLayerGroup size={13} />,
     share: <FaShare size={13} />,
     look: <span className="text-[13px] leading-none">◐</span>,
     sound: <span className="text-[13px] leading-none">♪</span>,
@@ -92,6 +95,9 @@ export const TableSettingsMenu: React.FC<TableSettingsMenuProps> = props => {
     const [showQR, setShowQR] = useState(false);
     const [showTopUp, setShowTopUp] = useState(false);
     const settings = useGameSettings();
+    // Blinds & payouts: only at sit-and-gos and tournaments.
+    const hasBlinds = useHasBlindsAndPayouts();
+    const sections = SETTINGS_SECTIONS.filter(s => s !== "blinds" || hasBlinds);
     const sitOut = useSitOutIntent();
     const { topUp } = useTableTopUp(props.tableId, props.currentNetwork);
     const canTopUp = props.legalActions.some(a => a.action === NonPlayerActionType.TOP_UP);
@@ -152,6 +158,8 @@ export const TableSettingsMenu: React.FC<TableSettingsMenuProps> = props => {
                         </div>
                     </>
                 );
+            case "blinds":
+                return <BlindsAndPayouts />;
             case "share":
                 return (
                     <>
@@ -368,7 +376,7 @@ export const TableSettingsMenu: React.FC<TableSettingsMenuProps> = props => {
                         ) : (
                             <div className="fs-settings-list">
                                 <div className="fs-settings-title">{tk("settingsMenu.open")}</div>
-                                {SETTINGS_SECTIONS.map(s => (
+                                {sections.map(s => (
                                     <button key={s} className={rowClass} onClick={() => setSection(s)} data-section={s}>
                                         <span className="fs-settings-icon">{SECTION_ICONS[s]}</span>
                                         <span className="flex-1">{tk(SETTINGS_SECTION_LABEL_KEYS[s])}</span>
