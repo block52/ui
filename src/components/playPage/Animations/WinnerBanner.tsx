@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
-import { feltChord, feltLineBox, stadiumClipPath } from "../../../utils/feltChord";
+import { type BannerHole, feltChord, feltLineBox, holesClipPath, stadiumClipPath } from "../../../utils/feltChord";
 import { type BannerLane, winnerBannerFeltLane, winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
 import { measureBannerLaneInput, measureFeltLaneInput } from "../../../utils/winnerBannerLayout";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
@@ -38,6 +38,7 @@ const WinnerBanner: React.FC<WinnerBannerProps> = ({ active }) => {
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const trackRef = useRef<HTMLDivElement>(null);
     const pillRef = useRef<HTMLDivElement>(null);
+    const windowRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (!active) {
@@ -94,6 +95,26 @@ const WinnerBanner: React.FC<WinnerBannerProps> = ({ active }) => {
                 track.style.width = `${chord.width}px`;
             }
         }
+        // Behind every player (Dan, 12-08): the window inside the track has a hole
+        // wherever a player sits (one box around their avatar, plate and cards), so the
+        // pill passes under them.
+        const win = windowRef.current;
+        if (win) {
+            const box = track.getBoundingClientRect();
+            const holes: BannerHole[] = [];
+            const PAD = 3;
+            document.querySelectorAll<HTMLElement>('[data-part="seat"], [data-part="hero-seat"]').forEach(seat => {
+                let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+                seat.querySelectorAll<HTMLElement>('[data-part="seat-avatar"], .badge-container, [data-part="hole-cards"] .fs-card, [data-part="hole-cards"] .card').forEach(el => {
+                    const e = el.getBoundingClientRect();
+                    if (e.width === 0 || e.height === 0) return;
+                    l = Math.min(l, e.left); t = Math.min(t, e.top); r = Math.max(r, e.right); b = Math.max(b, e.bottom);
+                });
+                if (l === Infinity || b < box.top || t > box.bottom || r < box.left || l > box.right) return;
+                holes.push({ left: l - box.left - PAD, top: t - box.top - PAD, width: r - l + 2 * PAD, height: b - t + 2 * PAD });
+            });
+            win.style.clipPath = holes.length ? holesClipPath(box.width, box.height, holes) : "";
+        }
         const distance = winnerBannerRollDistance(track.clientWidth, pill.offsetWidth);
         // The tiny rotation stops Chrome snapping the layer to whole pixels (which
         // it does to keep text crisp): at this speed the pill moves ~1px a
@@ -119,6 +140,7 @@ const WinnerBanner: React.FC<WinnerBannerProps> = ({ active }) => {
         // pill slides out of its right edge and into its left, like a train
         // through a tunnel, clipped rather than faded.
         <div key={text} ref={trackRef} className="b52-winner-banner-track" style={lane ? { top: lane.top, left: lane.left, width: lane.width } : { top }} role="status" aria-live="polite">
+            <div ref={windowRef} className="b52-winner-banner-window">
             <div ref={pillRef} className="b52-winner-banner">
                 {avatarUrl && (
                     <NftAvatarImage
@@ -133,6 +155,7 @@ const WinnerBanner: React.FC<WinnerBannerProps> = ({ active }) => {
                     🏆
                 </span>
                 <span className="b52-winner-banner__text">{text}</span>
+            </div>
             </div>
         </div>,
         document.body
