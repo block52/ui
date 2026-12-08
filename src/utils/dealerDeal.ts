@@ -1,7 +1,7 @@
 /**
  * The Flagship's dealer-style board deal (Dan, 12-07): the flop drops as one
  * face-down pile on the first card's spot, is fanned out to its three spots,
- * then turned over from the third card back to the first. The turn and the
+ * then turned over left to right: first card, second, third (Dan, 12-08). The turn and the
  * river each drop face down on their spot and turn over.
  *
  * All times in ms from the moment the card is put on the board. The whole flop
@@ -13,7 +13,7 @@
 export const BOARD_CARD_PITCH_PX = 93;
 /** The flop's drop and fan, one animation: the pile lands by 30%, fans out 30%–62%. */
 export const FLOP_MOVE_MS = 1250;
-/** When the first flop card (the third one, on the right) starts to turn over. */
+/** When the first flop card (the one on the left) starts to turn over. */
 export const FLOP_FIRST_FLIP_MS = 820;
 /** Gap between one flop card turning and the next. */
 export const FLOP_FLIP_GAP_MS = 180;
@@ -42,8 +42,8 @@ export const dealerDealStyle = (slot: number): DealerDealStyle => {
         return {
             kind: "flop",
             fromX: -slot * BOARD_CARD_PITCH_PX,
-            // Third card first, then the second, then the first.
-            flipAtMs: FLOP_FIRST_FLIP_MS + (2 - slot) * FLOP_FLIP_GAP_MS,
+            // Left to right: the first card, then the second, then the third.
+            flipAtMs: FLOP_FIRST_FLIP_MS + slot * FLOP_FLIP_GAP_MS,
             pileTurnDeg: [-2, 1.5, -0.5][slot]
         };
     }

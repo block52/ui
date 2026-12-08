@@ -1639,7 +1639,7 @@
 
 /* ---------- the dealer's deal (utils/dealerDeal, Dan 12-07) ----------
    Flop: three cards drop as one face-down pile on the first spot, are fanned out to
-   their spots, then turn over from the third card back to the first.
+   their spots, then turn over left to right (first, second, third).
    Turn and river: drop face down on their spot, then turn over. */
 [data-skin="flagship"] .card.fs-deal {
     height: 119px;
