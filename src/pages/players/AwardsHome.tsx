@@ -9,7 +9,7 @@ import styles from "./PlayersHome.module.css";
 /** Player awards (Flagship look): the award cards under the flagship page heading. */
 const AwardsHome: React.FC = () => {
     const { t } = useLanguage();
-    const { awards, rankedPlayers, failedPlayers, loading, error, refetch } = usePlayerAwards();
+    const { awards, rankedPlayers, loading, error, refetch } = usePlayerAwards();
 
     useEffect(() => {
         document.title = "Player Awards - Block52";
@@ -42,14 +42,11 @@ const AwardsHome: React.FC = () => {
             ) : isEmpty(awards) ? (
                 <div className={styles.empty}>{t("awards.none")}</div>
             ) : (
-                <>
-                    {failedPlayers > 0 ? <p className={styles.warn}>{t("awards.partial", { n: failedPlayers.toLocaleString() })}</p> : null}
-                    <div className={styles.awards}>
-                        {awards.map(award => (
-                            <AwardCard key={award.id} award={award} />
-                        ))}
-                    </div>
-                </>
+                <div className={styles.awards}>
+                    {awards.map(award => (
+                        <AwardCard key={award.id} award={award} />
+                    ))}
+                </div>
             )}
 
             <p className={styles.note}>{t("awards.note", { decisions: MIN_AWARD_DECISIONS, money: MIN_AWARD_MONEY_ACTIONS, hands: MIN_AWARD_HANDS })}</p>
