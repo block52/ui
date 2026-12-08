@@ -5,6 +5,8 @@ import {
     getTableTransform,
     FLAGSHIP_PORTRAIT_DIMS,
     FLAGSHIP_PORTRAIT_PADDING,
+    FLAGSHIP_PORTRAIT_TOP_RESERVE,
+    topReserve,
     getContentBounds,
     FLAGSHIP_BET_HALF_H,
     FLAGSHIP_BET_HALF_W,
@@ -82,6 +84,32 @@ describe("flagship stage shape", () => {
         const flagship = getContentBounds(6);
         expect(flagship.width).toBeGreaterThan(FLAGSHIP_PORTRAIT_DIMS.tableWidth + 2 * FLAGSHIP_PORTRAIT_PADDING.x - 120);
         expect(flagship.width).not.toBe(standard.width);
+    });
+
+    it("fits the flagship phone table below the top bar and its tools", () => {
+        setViewport(390, 844);
+        setStageShape("flagship");
+        clearLayoutCache();
+        expect(topReserve()).toBe(FLAGSHIP_PORTRAIT_TOP_RESERVE);
+        const t = getTableTransform(calculateZoom(6, 390, 790), 6, 390, 790);
+        const zoom = parseFloat(/scale\(([\d.]+)\)/.exec(t)![1]);
+        const ty = parseFloat(/translate\([^,]+,\s*(-?[\d.]+)px\)/.exec(t)![1]);
+        const bounds = getContentBounds(6);
+        // the top of the seat ring (with its padding) starts under the reserved strip
+        expect(ty + (bounds.centerY - bounds.height / 2) * zoom).toBeGreaterThanOrEqual(FLAGSHIP_PORTRAIT_TOP_RESERVE - 0.5);
+        // the side seats stay on screen
+        expect(bounds.width * zoom).toBeLessThanOrEqual(390 + 0.5);
+    });
+
+    it("reserves no top strip off the phone or on the other skins", () => {
+        setViewport(1440, 900);
+        setStageShape("flagship");
+        expect(topReserve()).toBe(0);
+        setViewport(390, 844);
+        for (const shape of ["standard", "badbeat", "maison", "chipchair"] as const) {
+            setStageShape(shape);
+            expect(topReserve()).toBe(0);
+        }
     });
 
     it("spaces the flagship seats evenly, mirrored left to right", () => {

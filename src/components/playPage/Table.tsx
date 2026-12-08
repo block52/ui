@@ -1889,12 +1889,14 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             )}
 
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
-                Hidden in replay mode (a read-only view of a past hand). */}
+                Hidden in replay mode (a read-only view of a past hand).
+                No table chat on phones for now (Dan, 12-07): the box covered your chips and
+                buttons. It comes back once the phone layout has a proper place for it. */}
             {/* Desktop: the chat pill sits in the bottom-left corner, under the turn/status
                 column (PlayerActionButtons) beside it on the same line (ui#1032). The open
                 panel is lifted to clear that column. */}
-            {!isReplayMode && (
-                <div style={isCompactMobile ? undefined : chatCornerStyle(sideColumnHeight)}>
+            {!isReplayMode && !isCompactMobile && (
+                <div style={chatCornerStyle(sideColumnHeight)}>
                     <TableChatBox players={chatPlayers} />
                 </div>
             )}
