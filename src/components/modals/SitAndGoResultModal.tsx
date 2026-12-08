@@ -18,13 +18,18 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import { useSitAndGoPlayerResults } from "../../hooks/game/useSitAndGoPlayerResults";
 import { useFetchSngClaimSignature } from "../../hooks/game/useFetchSngClaimSignature";
 import { useClaimSngWinNFT } from "../../hooks/wallet/useClaimSngWinNFT";
 import useUserWalletConnect from "../../hooks/wallet/useUserWalletConnect";
-import { formatUSDCToSimpleDollars } from "../../utils/numberUtils";
-import { isNullish } from "../../utils/guards";
+import { formatUSDCToSimpleDollars } from "@block52/poker-ui-core/utils/numberUtils";
+import type { ResultDTO } from "@block52/poker-vm-sdk";
+import { useGameStateContext } from "../../context/GameStateContext";
+import { hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import { finisherResult } from "@block52/poker-ui-core/utils/tournamentResult";
+import { tournamentIdOf } from "@block52/poker-ui-core/utils/tournamentBlinds";
+import { rebuyOffered } from "../../utils/rebuyUtils";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 
 type ClaimState =
@@ -70,11 +75,35 @@ interface SitAndGoResultModalProps {
      * waits, so the player sees the hand play out before "You finished 2nd".
      */
     held: boolean;
+    /**
+     * The results of the multi-table tournament this table belongs to, from the
+     * tournament record. On a directed table the table state carries no results
+     * (the director owns the placings), and the prize is paid straight to the
+     * wallet, so there is nothing to collect, claim or leave.
+     */
+    tournamentResults?: ResultDTO[];
+    /** How many players the multi-table tournament started with, for "2nd out of 27". */
+    tournamentSize?: number;
+    /**
+     * Buys the busted player back in (poker-vm#2809): fires the chain register
+     * for this tournament, the same action a late entrant uses. Resolves true
+     * when the chain accepts. Omitted when the table isn't a rebuy tournament.
+     */
+    onRebuy?: () => Promise<boolean>;
+    /**
+     * Whether the tournament allows rebuys, when known from its options
+     * (`reentries > 0`). Undefined until the SDK carries it; then the button
+     * shows on a busted finish and the chain gates the window (ui#1021).
+     */
+    rebuysAllowed?: boolean;
 }
 
-export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableId, onLeave, onClaim, held }) => {
+export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableId, onLeave, onClaim, held, tournamentResults, tournamentSize, onRebuy, rebuysAllowed }) => {
     const navigate = useNavigate();
     const { isSitAndGo, getPlayerResult } = useSitAndGoPlayerResults();
+    const { gameState } = useGameStateContext();
+    const tournamentId = tournamentIdOf(gameState);
+    const directed = hasValue(tournamentId);
 
     // Read the user address fresh on mount only. The active wallet
     // never changes mid-session for a given table view.
@@ -84,9 +113,11 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     );
 
     const playerResult = useMemo(() => {
-        if (!isSitAndGo || isNullish(userAddress)) return null;
+        if (isNullish(userAddress)) return null;
+        if (directed) return finisherResult(tournamentResults, userAddress);
+        if (!isSitAndGo) return null;
         return getPlayerResult(userAddress);
-    }, [isSitAndGo, getPlayerResult, userAddress]);
+    }, [directed, tournamentResults, isSitAndGo, getPlayerResult, userAddress]);
 
     // Seed dismissed state from localStorage so a page refresh after
     // the user explicitly closed the modal doesn't re-pop it.
@@ -120,6 +151,10 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     // Synchronous guard so a double-click can't fire two collections before
     // React re-renders the disabled button. (ui#737)
     const collectingRef = useRef(false);
+    // Rebuy progress (poker-vm#2809): "error" carries the chain's own refusal
+    // (e.g. the rebuy window has closed), shown under the button.
+    const [rebuyState, setRebuyState] = useState<{ kind: "idle" | "busy" | "error"; message?: string }>({ kind: "idle" });
+    const rebuyingRef = useRef(false);
 
     // Flip to "done" once wagmi's useWaitForTransactionReceipt fires.
     useEffect(() => {
@@ -143,6 +178,7 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
 
     const { place, payout, isWinner } = playerResult;
     const isPaid = payout !== "0";
+    const showRebuy = hasValue(onRebuy) && rebuyOffered({ tournamentId, payout, rebuysAllowed });
 
     const handleLeaveClick = async () => {
         // Persist dismissal first so a slow chain leave doesn't leave
@@ -158,6 +194,26 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     const handleDismiss = () => {
         localStorage.setItem(dismissKey(tableId, userAddress), "true");
         setDismissed(true);
+    };
+
+    const handleRebuyClick = async () => {
+        if (isNullish(onRebuy) || rebuyingRef.current || rebuyState.kind === "busy") return;
+        rebuyingRef.current = true;
+        setRebuyState({ kind: "busy" });
+        try {
+            const accepted = await onRebuy();
+            // On success the player is seated again; dismiss so the result modal
+            // clears and the table shows them back in. On refusal, show why.
+            if (accepted) {
+                handleDismiss();
+            } else {
+                setRebuyState({ kind: "error", message: "Rebuy was not accepted. The rebuy window may have closed." });
+            }
+        } catch (e) {
+            setRebuyState({ kind: "error", message: e instanceof Error ? e.message : "Rebuy failed. Please try again." });
+        } finally {
+            rebuyingRef.current = false;
+        }
     };
 
     const handleClaimWinningsClick = async () => {
@@ -182,8 +238,9 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     // a stuck "Paid" (ui#737). Mirrors TexasHODL/ui: "Spectate table" (closes
     // the modal so they keep watching) for 3rd place and below, plus
     // "Return to lobby".
-    const prizeCollected = prizeClaim.kind === "done";
-    const canSpectate = place > 2;
+    // A directed table pays the prize straight to the wallet: it is collected from the start.
+    const prizeCollected = directed || prizeClaim.kind === "done";
+    const canSpectate = directed || place > 2;
     const handleReturnToLobby = () => {
         handleDismiss();
         navigate("/");
@@ -210,11 +267,12 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     // Copy: paid finishers get the celebratory variant (with payout
     // line). Unpaid finishers get a softer message with no dollar
     // amount. Winners get a small celebratory swap.
+    const outOf = directed && hasValue(tournamentSize) ? ` out of ${tournamentSize}` : "";
     const heading = isWinner
         ? "🏆 You won the tournament!"
         : isPaid
-            ? `You finished ${ordinal(place)}!`
-            : `You busted out — finished ${ordinal(place)}.`;
+            ? `You finished ${ordinal(place)}${outOf}!`
+            : `You busted out — finished ${ordinal(place)}${outOf}.`;
 
     const subtext = isPaid
         ? null
@@ -247,10 +305,30 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
                         </p>
                     )}
 
+                    {showRebuy && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={handleRebuyClick}
+                                disabled={rebuyState.kind === "busy"}
+                                aria-busy={rebuyState.kind === "busy"}
+                                data-testid="sng-result-rebuy-btn"
+                                className="w-full py-3 px-4 mb-3 rounded-lg border border-amber-400/50 bg-amber-500/10 text-amber-200 text-sm font-semibold hover:bg-amber-500/20 hover:border-amber-400/70 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                                {rebuyState.kind === "busy" ? "Rebuying…" : "Rebuy"}
+                            </button>
+                            {rebuyState.kind === "error" && (
+                                <p className="text-xs text-red-400 text-center mb-3" data-testid="sng-result-rebuy-error">
+                                    {rebuyState.message}
+                                </p>
+                            )}
+                        </>
+                    )}
+
                     {isPaid && (
                         <div className="bg-green-500/10 border border-green-500/30 rounded-lg p-4 mb-6 text-center">
                             <div className="text-xs text-green-300 font-semibold mb-1">
-                                {prizeCollected ? "WINNINGS COLLECTED" : "YOUR PAYOUT"}
+                                {directed ? "WINNINGS PAID TO YOUR WALLET" : prizeCollected ? "WINNINGS COLLECTED" : "YOUR PAYOUT"}
                             </div>
                             <div
                                 className="text-3xl text-white font-bold"
@@ -276,9 +354,11 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
 
                     {prizeCollected && (
                         <>
-                            <p className="text-sm text-green-300 text-center mb-3" role="status" data-testid="sng-result-prize-collected">
-                                Your winnings have been collected.
-                            </p>
+                            {isPaid && (
+                                <p className="text-sm text-green-300 text-center mb-3" role="status" data-testid="sng-result-prize-collected">
+                                    {directed ? "Your winnings were paid to your wallet." : "Your winnings have been collected."}
+                                </p>
+                            )}
                             {canSpectate && (
                                 <button
                                     type="button"
@@ -306,7 +386,7 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
                         </p>
                     )}
 
-                    {isPaid && (
+                    {isPaid && !directed && (
                         <button
                             onClick={handleClaimClick}
                             disabled={
@@ -349,7 +429,7 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
 
                     {/* Paid finishers collect (above), then spectate / return to lobby —
                         no Leave. Unpaid finishers have no prize, so keep a dismiss. */}
-                    {!isPaid && (
+                    {!isPaid && !directed && (
                         <button
                             onClick={handleLeaveClick}
                             data-testid="sng-result-leave-btn"

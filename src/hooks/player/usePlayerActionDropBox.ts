@@ -2,10 +2,11 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { useGameEvents } from "../game/useGameEvents";
 import { ActionDTO, PlayerActionType, NonPlayerActionType } from "@block52/poker-vm-sdk";
-import { formatDisplayAmount, formatForSitAndGo, formatUSDCToSimpleDollars } from "../../utils/numberUtils";
-import { getStreetCommitTotalForAction } from "../../utils/raiseUtils";
-import { isTournamentFormat } from "../../utils/gameFormatUtils";
-import { isBlank } from "../../utils/guards";
+import { formatDisplayAmount, formatForSitAndGo, formatUSDCToSimpleDollars } from "@block52/poker-ui-core/utils/numberUtils";
+import { getStreetCommitTotalForAction } from "@block52/poker-ui-core/utils/raiseUtils";
+import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { isBlank, isEmpty } from "@block52/ui-sdk/helpers";
+import { useClosingBetPresentation } from "./useClosingBetPresentation";
 
 export interface PlayerActionDisplay {
   action: string;
@@ -42,6 +43,7 @@ const ACTION_DISPLAY_MAP: Record<string, string> = {
   [PlayerActionType.MUCK]: "MUCK",
   [NonPlayerActionType.SIT_OUT]: "SITTING OUT",
   [NonPlayerActionType.SIT_IN]: "SIT IN",
+  [NonPlayerActionType.TIME_BANK]: "TIME BANK",
 
   // Non-player actions - we'll filter these out mostly
   "join": "JOINED",
@@ -53,8 +55,13 @@ const ACTION_DISPLAY_MAP: Record<string, string> = {
   "winner": "WINNER"
 };
 
-// Actions that should NOT trigger the display (too frequent/not relevant)
-const FILTERED_ACTIONS = ["join", "deal", "new-hand"];
+// Actions that should NOT trigger the display (too frequent/not relevant).
+// A time-bank use is not a move: the seat's countdown must stay on screen, and
+// the alarm clock on the pill already shows the bank is armed (ui#944).
+const FILTERED_ACTIONS: string[] = ["join", "deal", "new-hand", NonPlayerActionType.TIME_BANK];
+
+/** Whether a recorded action shows the action badge on its seat. */
+export const showsActionBadge = (action: string): boolean => !FILTERED_ACTIONS.includes(action.toLowerCase());
 
 // Format an action's amount for the badge under a player's avatar.
 // Tournaments carry raw whole chips on the wire (e.g. "5" → " 5"); cash carries
@@ -135,11 +142,14 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
 
   // Newest actions committed this frame (index-ordered; last is globally newest).
   const playerActedEvents = useGameEvents("playerActed");
+  const closing = useClosingBetPresentation();
+  const forced = closing.phase === "off" ? undefined : closing.actionBySeat.get(seatIndex);
 
   const [displayState, setDisplayState] = useState<PlayerActionDisplay>(HIDDEN);
 
   // All pending choreography timers, cleared on a new action / unmount.
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const heldClosingLabel = useRef(false);
   const clearTimers = () => {
     timersRef.current.forEach(clearTimeout);
     timersRef.current = [];
@@ -147,14 +157,36 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
 
   // The globally-newest, non-filtered action on this commit (or null).
   const latestAction = useMemo(() => {
-    if (playerActedEvents.length === 0) return null;
+    if (isEmpty(playerActedEvents)) return null;
     const newest = playerActedEvents[playerActedEvents.length - 1].action;
-    if (FILTERED_ACTIONS.includes(newest.action.toLowerCase())) return null;
+    if (!showsActionBadge(newest.action)) return null;
     return newest;
   }, [playerActedEvents]);
 
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    // The bet that closed the street stays labelled while its chips are in
+    // front of the seat, including on later runout beats that emit no new action.
+    if (forced) {
+      heldClosingLabel.current = true;
+      clearTimers();
+      const badge = getActionBadgeDisplay(forced, gameState?.previousActions ?? [], isTournament);
+      setDisplayState({
+        action: badge.action,
+        amount: badge.amount,
+        isVisible: true,
+        isTextHiding: false,
+        isAnimatingOut: false
+      });
+      return;
+    }
+
+    if (heldClosingLabel.current) {
+      heldClosingLabel.current = false;
+      clearTimers();
+      setDisplayState(HIDDEN);
+    }
+
     // No new action this commit (duplicate frame, no-op frame, or filtered): do
     // not disturb an in-progress badge — it follows its own timeout.
     if (!latestAction) return;
@@ -193,7 +225,7 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
     // previousActions is safe as a dep: a commit without new actions yields no
     // playerActed events, so latestAction is null and the effect early-returns
     // before it could disturb an in-progress badge.
-  }, [latestAction, seatIndex, isTournament, gameState?.previousActions]);
+  }, [latestAction, seatIndex, isTournament, gameState?.previousActions, forced]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Cleanup timeouts on unmount

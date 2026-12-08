@@ -1,8 +1,8 @@
 import React from "react";
-import { formatDisplayAmount, formatSliderInputValue, parseSliderInput } from "../../utils/numberUtils";
-import { hasValue } from "../../utils/guards";
+import { formatDisplayAmount, formatSliderInputValue, parseSliderInput } from "@block52/poker-ui-core/utils/numberUtils";
+import { hasValue } from "@block52/ui-sdk/helpers";
 import type { RaiseSliderProps } from "./types";
-import { amountAtStep, sliderStepCount, stepForAmount } from "../../utils/raiseSlider";
+import { amountAtStep, sliderStepCount, stepForAmount } from "@block52/poker-ui-core/utils/raiseSlider";
 import styles from "./RaiseSlider.module.css";
 
 export const RaiseSlider: React.FC<RaiseSliderProps> = ({
@@ -41,6 +41,7 @@ export const RaiseSlider: React.FC<RaiseSliderProps> = ({
 
     return (
         <div
+            data-part="raise-slider"
             className={`flex items-center bg-[#0f172a40] backdrop-blur-sm rounded-lg border border-[#3a546d]/50 shadow-inner ${
                 isMobileLandscape ? "gap-1 px-1 py-0.5 h-8" : "space-x-2 lg:space-x-4 p-2 lg:p-3"
             }`}

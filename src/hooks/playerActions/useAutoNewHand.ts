@@ -2,14 +2,14 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import { NonPlayerActionType } from "@block52/poker-vm-sdk";
 import type { NetworkEndpoints } from "../../context/NetworkContext";
 import { startNewHand } from "./startNewHand";
-import { getLatestGameState } from "./transportAction";
+import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
 import { useGameEventsContext } from "../../context/gameState/GameEventsContext";
 import { getAutoNewHandEnabled } from "../../utils/urlParams";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
-import { isNullish } from "../../utils/guards";
+import { isNullish, hasValue } from "@block52/ui-sdk/helpers";
 import type { SubmitActionRequest, SubmitError } from "../../submit/types";
 import { MAX_AUTO_REARMS, shouldRearmAfterFailure } from "./autoActionRearm";
-import { autoDealDecision } from "../../utils/autoDealDeferral";
+import { autoDealDecision } from "@block52/poker-ui-core/utils/autoDealDeferral";
 
 /**
  * Hook to automatically trigger a new hand when the current hand ends.
@@ -35,7 +35,7 @@ import { autoDealDecision } from "../../utils/autoDealDeferral";
  *
  * Because dealing a new hand is an action SUBMISSION, its trigger inputs
  * (`hasNewHandAction` / `isUsersTurn`) are derived from the LOGICAL track
- * (getLatestGameState — the freshest ingested snapshot), NOT the paced rendered
+ * (this table's freshest ingested snapshot), NOT the paced rendered
  * state. This is the plan's two-track invariant: submission decisions must never
  * read paced state, or a delayed rendered snapshot would submit against a stale
  * action index. The committed bus item (useGameEventsContext) is used only as the
@@ -93,9 +93,11 @@ export function useAutoNewHand(
     );
 
     // Reactive tick: re-run the deal check on every committed bus item. The item
-    // itself is NOT read for the decision — getLatestGameState() (logical track)
-    // is — it is only the signal that a new frame has arrived.
+    // itself is NOT read for the decision — this table's logical track is — it
+    // is only the signal that a new frame has arrived.
     const { latestItem, isPlayingSuspense } = useGameEventsContext();
+    // This table's logical track (ui#834), not another mounted table's.
+    const track = useLogicalTrack();
 
     // ui#873: when this deal opportunity started waiting for a run-out to
     // finish rendering (epoch ms), the timer that re-checks it, and the tick
@@ -104,7 +106,7 @@ export function useAutoNewHand(
     const deferTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [deferToken, setDeferToken] = useState<number>(0);
     const clearDeferTimer = useCallback(() => {
-        if (deferTimerRef.current !== null) {
+        if (hasValue(deferTimerRef.current)) {
             clearTimeout(deferTimerRef.current);
             deferTimerRef.current = null;
         }
@@ -163,7 +165,7 @@ export function useAutoNewHand(
         // `latestItem` is the reactive tick only; the decision reads the LOGICAL
         // track so the deal is never delayed by rendered pacing.
         void latestItem;
-        const snapshot = getLatestGameState();
+        const snapshot = track.get();
         const localPlayer = snapshot?.players?.find(player => player.address?.toLowerCase() === localAddress);
         const hasNewHandAction = !!localPlayer?.legalActions?.some(action => action.action === NonPlayerActionType.NEW_HAND);
         const isUsersTurn = !!localPlayer && snapshot?.nextToAct === localPlayer.seat;
@@ -179,7 +181,7 @@ export function useAutoNewHand(
             // screen, re-checking on a timer (the bus finishing a hold is not a
             // commit, so no tick would arrive).
             const now = Date.now();
-            if (deferredSinceRef.current === null) {
+            if (isNullish(deferredSinceRef.current)) {
                 deferredSinceRef.current = now;
             }
             const decision = autoDealDecision({ suspenseActive: isPlayingSuspense(), waitedMs: now - deferredSinceRef.current });
@@ -207,7 +209,7 @@ export function useAutoNewHand(
 
         // A deferred deal that no longer applies (auto-new-hand switched off,
         // or the turn moved on while waiting) must not leave the indicator up.
-        if (!shouldAutoNewHand && deferredSinceRef.current !== null && !hasTriggeredRef.current) {
+        if (!shouldAutoNewHand && hasValue(deferredSinceRef.current) && !hasTriggeredRef.current) {
             deferredSinceRef.current = null;
             clearDeferTimer();
             setIsDealingNewHand(false);
@@ -222,7 +224,7 @@ export function useAutoNewHand(
             clearDeferTimer();
             setIsDealingNewHand(false);
         }
-    }, [latestItem, localAddress, triggerAutoNewHand, rearmToken, deferToken, isPlayingSuspense, clearDeferTimer]);
+    }, [latestItem, localAddress, triggerAutoNewHand, rearmToken, track, deferToken, isPlayingSuspense, clearDeferTimer]);
 
     return { isDealingNewHand };
 }

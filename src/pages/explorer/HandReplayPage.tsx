@@ -1,15 +1,16 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { truncateMiddle } from "../../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import { useParams, Link } from "react-router-dom";
 import { FaCopy, FaCheck } from "react-icons/fa";
 import { AnimatedBackground } from "../../components/common/AnimatedBackground";
 import { ExplorerHeader } from "../../components/explorer/ExplorerHeader";
 import { getCardImageUrl } from "../../utils/cardImages";
-import { hasElements } from "../../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import type { HandDetail, HandListItem, HandListResponse } from "./types";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 import { useIndexerStatus } from "../../hooks/player/useIndexerStatus";
 import { describeHandLoadError } from "../../utils/handHistory";
+import { tableUrl } from "@block52/poker-ui-core/utils/tableUrl";
 
 export default function HandReplayPage() {
     const { gameId, handNumber } = useParams<{ gameId: string; handNumber: string }>();
@@ -139,12 +140,12 @@ export default function HandReplayPage() {
                     <div className="text-center py-12">
                         <div className="bg-red-900/30 rounded-lg p-6 border border-red-700 inline-block">
                             <p className="text-lg text-red-300 max-w-xl">
-                                {loadError !== null && handNumber ? describeHandLoadError(loadError, handNumber, indexerStatus) : error}
+                                {hasValue(loadError) && handNumber ? describeHandLoadError(loadError, handNumber, indexerStatus) : error}
                             </p>
                             {gameId && handNumber && (
                                 <p className="mt-3 text-sm text-gray-300">
                                     The table replay reads the hand from the chain instead:{" "}
-                                    <Link to={`/table/${gameId}?hand=${handNumber}`} className="text-blue-300 hover:underline">
+                                    <Link to={`${tableUrl(gameId ?? "")}?hand=${handNumber}`} className="text-blue-300 hover:underline">
                                         open hand #{handNumber} on the table
                                     </Link>
                                 </p>

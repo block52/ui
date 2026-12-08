@@ -7,13 +7,10 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatedBackground } from "../common/AnimatedBackground";
-import { hasElements } from "../../utils/guards";
+import { hasElements } from "@block52/ui-sdk/helpers";
 
-export interface ValidationError {
-    missingFields: string[];
-    message: string;
-    rawData?: unknown;
-}
+import type { ValidationError } from "@block52/poker-ui-core/types/gameUi";
+export type { ValidationError };
 
 interface TableErrorPageProps {
     error: ValidationError;
@@ -28,6 +25,8 @@ function TableErrorPage({ error, tableId, onRetry }: TableErrorPageProps): React
     // Extract for TypeScript inference
     const missingFields: string[] = error.missingFields;
     const hasMissingFields = hasElements(missingFields);
+    // rawData is unknown: a null payload is still shown, so only undefined hides the toggle.
+    const hasRawData = error.rawData !== undefined; // guards-ok
 
     const handleBackToLobby = () => {
         navigate("/tables");
@@ -94,7 +93,7 @@ function TableErrorPage({ error, tableId, onRetry }: TableErrorPageProps): React
                         </div>
 
                         {/* Raw Data Toggle */}
-                        {error.rawData !== undefined && (
+                        {hasRawData && (
                             <div>
                                 <button
                                     onClick={() => setShowRawData(!showRawData)}

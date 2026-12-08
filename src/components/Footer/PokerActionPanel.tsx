@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { NonPlayerActionType, PlayerActionType, PlayerStatus, TexasHoldemRound } from "@block52/poker-vm-sdk";
-import { hasContent, hasElements, isNullish } from "../../utils/guards";
-import { parseMicroToBigInt, microBigIntToUsdc, usdcToMicroBigInt } from "../../constants/currency";
+import { PlayerActionType, PlayerStatus, TexasHoldemRound } from "@block52/poker-vm-sdk";
+import { hasContent, hasElements, hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import { parseMicroToBigInt, microBigIntToUsdc, usdcToMicroBigInt } from "@block52/poker-ui-core/constants/currency";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
-import { isTournamentFormat } from "../../utils/gameFormatUtils";
+import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import {
     getActionFlags,
+    playerMoveInFlight,
     getFormattedMaxBetAmount,
     getInitialRaiseAmount,
     getTotalPotMicro,
@@ -15,8 +16,8 @@ import {
     isShortShoveRaise,
     shouldShowShowdownBar,
     validRaiseAmount
-} from "../../utils/pockerActionUtils";
-import { formatDisplayAmount } from "../../utils/numberUtils";
+} from "@block52/poker-ui-core/utils/pockerActionUtils";
+import { formatDisplayAmount } from "@block52/poker-ui-core/utils/numberUtils";
 
 // Import hooks
 import { useTableState, useNextToActInfo } from "../../hooks";
@@ -26,6 +27,10 @@ import { useGameStateContext } from "../../context/GameStateContext";
 import { isConnectionLive } from "../../context/gameState/connection";
 import { useActionSubmit } from "../../context/ActionSubmitContext";
 import { useGameSettings } from "../../context/GameSettingsContext";
+import { useTableStyle } from "../../context/TableStyleContext";
+import { isThreeTableStyle } from "../../utils/tableStyle";
+import { BadBeatPanelHeader, BadBeatWaitingHeader } from "./BadBeatPanelHeader";
+import { usePlayerSeatInfo } from "../../hooks/player/usePlayerSeatInfo";
 import { dealCardsWithEntropy } from "../../hooks/playerActions/dealCards";
 import { useAutoDeal } from "../../hooks/playerActions/useAutoDeal";
 import { useAutoPostBlinds } from "../../hooks/playerActions/useAutoPostBlinds";
@@ -33,7 +38,7 @@ import { useAutoNewHand } from "../../hooks/playerActions/useAutoNewHand";
 import { useAutoFold } from "../../hooks/playerActions/useAutoFold";
 import { useCallClock } from "../../hooks/playerActions/useCallClock";
 import { clockCallOpportunity } from "../../utils/turnClock";
-import { getLatestGameState } from "../../hooks/playerActions/transportAction";
+import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
 import { useGameEventsContext } from "../../context/gameState/GameEventsContext";
 import { toast } from "react-toastify";
 import { usePreAction } from "../../hooks/playerActions/usePreAction";
@@ -54,11 +59,11 @@ import { raiseHand } from "../../hooks/playerActions/raiseHand";
 import { postSmallBlind } from "../../hooks/playerActions/postSmallBlind";
 import { postBigBlind } from "../../hooks/playerActions/postBigBlind";
 import { startNewHand } from "../../hooks/playerActions/startNewHand";
-import type { PlayerActionResult } from "../../types";
+import type { PlayerActionResult } from "@block52/poker-ui-core/types";
 
 // Import utils
-import { getActionByType } from "../../utils/actionUtils";
-import { getRaiseToAmount } from "../../utils/raiseUtils";
+import { getActionByType } from "@block52/poker-ui-core/utils/actionUtils";
+import { getRaiseToAmount } from "@block52/poker-ui-core/utils/raiseUtils";
 import { getViewportMode } from "../../config/stageGeometry";
 
 // Import sub-components
@@ -69,15 +74,17 @@ import { BlindButtonGroup } from "./BlindButtonGroup";
 import { MainActionButtons } from "./MainActionButtons";
 import { RaiseBetControls } from "./RaiseBetControls";
 import { PreActionControls } from "./PreActionControls";
-import { allowsBlindMultiples } from "../../utils/preflopPresets";
-import { isCheckFreeForPlayer, hasVoluntarilyCommittedThisRound, amountToCallMicroForPlayer } from "../../utils/chipUtils";
-import { shouldShowPreActions, shouldClearPreAction, resolvePreAction, preActionButtons, PreAction } from "../../utils/preActions";
+import { allowsBlindMultiples } from "@block52/poker-ui-core/utils/preflopPresets";
+import { isCheckFreeForPlayer, hasVoluntarilyCommittedThisRound, amountToCallMicroForPlayer } from "@block52/poker-ui-core/utils/chipUtils";
+import { shouldShowPreActions, shouldClearPreAction, resolvePreAction, preActionButtons, PreAction, ResolvedPreAction } from "@block52/poker-ui-core/utils/preActions";
 
 // Import types
 import type { PokerActionPanelProps } from "./types";
-import { hasFoldedOrMucked } from "../../utils/playerStatus";
+import { hasFoldedOrMucked } from "@block52/poker-ui-core/utils/playerStatus";
+import { useLanguage } from "../../i18n/useLanguage";
 
 export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, network, onTransactionSubmitted }) => {
+    const { t } = useLanguage();
     // The ActionSubmitController owns dedupe, serialization, the safe transport
     // retry, the confirmation gate (busy stays until the chain advances a signal
     // — ui#364/#440), the 8s escape-hatch, and centralized error toasts.
@@ -158,7 +165,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
     }, [legalActions, optimisticActionName]);
 
     useEffect(() => {
-        if (optimisticActionName && optimisticActionTurnIndex !== null && actionTurnIndex !== optimisticActionTurnIndex) {
+        if (optimisticActionName && hasValue(optimisticActionTurnIndex) && actionTurnIndex !== optimisticActionTurnIndex) {
             setOptimisticActionName(null);
             setOptimisticActionTurnIndex(null);
         }
@@ -250,19 +257,20 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
     // for them. Keeps a dropped connection from locking the table. Setting /
     // ?callclock=false.
     //
-    // A submission decision, so it reads the LOGICAL track (getLatestGameState),
+    // A submission decision, so it reads this table's LOGICAL track,
     // never the paced rendered one: a showdown hold or a backlog would anchor
     // the deadline on an older action and fire early. `latestItem` is only the
     // tick that says a new frame arrived.
     const { latestItem } = useGameEventsContext();
+    const track = useLogicalTrack();
     const clockCall = useMemo(() => {
         void latestItem;
-        return clockCallOpportunity(getLatestGameState(), userAddress, isTournament);
-    }, [latestItem, userAddress, isTournament]);
+        return clockCallOpportunity(track.get(), userAddress, isTournament);
+    }, [latestItem, userAddress, track, isTournament]);
     const stalledSeat = clockCall?.seat;
     // Only a toast: no balance changed and the player did nothing, so the
     // transaction popup and balance refetch (onTransactionSubmitted) stay quiet.
-    const handleClockCalled = useCallback(() => toast.info(`Called the clock on seat ${stalledSeat}`), [stalledSeat]);
+    const handleClockCalled = useCallback(() => toast.info(t("action.calledClock", { seat: String(stalledSeat) })), [stalledSeat]);
     useCallClock(tableId, network, clockCall, submit, isSubmitBusy, isConnectionLive(connection), handleClockCalled, callClockEnabled);
 
     // Pre-select "Check/Fold" (ui#388): before it's the player's turn, if checking
@@ -313,7 +321,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
     const { isDealingNewHand } = useAutoNewHand(tableId, network, submit, submitLastError, onTransactionSubmitted, autoNewHandEnabled);
 
     // Show deal button if player has the deal action
-    const controlsPending = optimisticActionName !== null;
+    const controlsPending = hasValue(optimisticActionName);
     const shouldShowDealButton = hasDealAction && isUsersTurn && !controlsPending;
     const hideOtherButtons = shouldShowDealButton;
 
@@ -344,6 +352,8 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
     const formattedBigBlindAmount = useMemo(() => formatDisplayAmount(toDisplay(bigBlindMicro), isTournament), [toDisplay, bigBlindMicro, isTournament]);
     const bigBlindUsdc = useMemo(() => toDisplay(bigBlindMicro), [toDisplay, bigBlindMicro]);
     const formattedCallAmount = useMemo(() => formatDisplayAmount(callAmount, isTournament), [callAmount, isTournament]);
+    const badBeat = isThreeTableStyle(useTableStyle());
+    const { currentUserSeat } = usePlayerSeatInfo();
 
     // ---- Pre-action bar (ui#388) ------------------------------------------------
     const preActionCallLabel = useMemo(() => formatDisplayAmount(toDisplay(preActionCallMicro), isTournament), [toDisplay, preActionCallMicro, isTournament]);
@@ -362,7 +372,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
     // street, AND there is at least one applicable button (hidden when committed with
     // nothing owed). See utils/preActions.
     const showPreActions =
-        shouldShowPreActions({ enabled: preSelectCheck, isUsersTurn, playerStatus, round: gameState?.round }) && preActionBtns.length > 0;
+        shouldShowPreActions({ enabled: preSelectCheck, isUsersTurn, playerStatus, round: gameState?.round }) && hasElements(preActionBtns);
 
     // Scope an armed pre-action to the current round.
     useEffect(() => {
@@ -373,7 +383,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
     // Clear when leaving the hand, or when the armed selection no longer fits the current
     // button set (the situation changed), or when a "Call {amount}" pick's size changed.
     useEffect(() => {
-        if (preAction == null) return;
+        if (isNullish(preAction)) return;
         const left = shouldClearPreAction({ action: preAction, isUsersTurn, playerStatus });
         const amountChanged = preAction === "call-exact" && preActionCallMicro !== armedCallMicro;
         const stale = !isUsersTurn && (!preActionBtns.includes(preAction) || amountChanged);
@@ -396,6 +406,16 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
         setPreAction(null);
         setArmedCallMicro(null);
     }, []);
+    // A fired pre-action holds the controls pending like a clicked button does,
+    // until the move lands or fails — otherwise clearing the armed intent while
+    // it confirms flashes the whole betting bar for that moment.
+    const markPreActionPending = useCallback(
+        (actionName: ResolvedPreAction) => {
+            setOptimisticActionName(actionName);
+            setOptimisticActionTurnIndex(actionTurnIndex);
+        },
+        [actionTurnIndex]
+    );
     usePreAction(
         tableId,
         network,
@@ -407,7 +427,8 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
         isSubmitBusy,
         onTransactionSubmitted,
         clearPreAction,
-        preActionCallGuard
+        preActionCallGuard,
+        markPreActionPending
     );
 
     // All-in as a FE label (poker-vm#2351/#2353). The engine never advertises an
@@ -573,6 +594,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
             }`}
         >
             <div
+                data-part="action-panel"
                 className={`flex flex-col w-full justify-center rounded-lg relative z-10 ${
                     isMobileLandscape ? "mx-1 space-y-0.5 max-w-full" : "lg:w-[570px] mx-4 lg:mx-0 space-y-2 lg:space-y-3 max-w-full"
                 }`}
@@ -580,6 +602,17 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
                 {/* Pre-action bar (ui#388) — shown when it's not your turn: Check/Fold,
                     Check | Call {amount}, and Call Any. Arm one and it fires on your turn
                     with no betting bar. */}
+                {/* Bad Beat: "Your turn · $10 to call" and the pot odds (ui#36) */}
+                {badBeat && isUsersTurn && (
+                    <BadBeatPanelHeader
+                        toCall={callAmount}
+                        pot={toDisplay(totalPotMicro)}
+                        callLabel={formattedCallAmount}
+                        potLabel={formatDisplayAmount(toDisplay(totalPotMicro), isTournament)}
+                    />
+                )}
+                {badBeat && !isUsersTurn && <BadBeatWaitingHeader nextToAct={gameState?.nextToAct ?? 0} mySeat={currentUserSeat} />}
+
                 {showPreActions && (
                     <PreActionControls
                         buttons={preActionBtns}
@@ -606,7 +639,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
                     <div className="flex justify-center mb-2 lg:mb-3">
                         <ActionButton
                             action="new-hand"
-                            label="START NEW HAND"
+                            label={t("action.startNewHand")}
                             loading={loadingAction === "new-hand"}
                             onClick={handleNewHandAction}
                             variant="primary"
@@ -621,7 +654,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
                     <div className="flex justify-center mb-2 lg:mb-3">
                         <ActionButton
                             action="new-hand"
-                            label={`Dealing hand #${(gameState?.handNumber ?? 0) + 1}`}
+                            label={t("action.dealingHand", { hand: (gameState?.handNumber ?? 0) + 1 })}
                             loading={true}
                             disabled={true}
                             onClick={() => {}}
@@ -692,7 +725,7 @@ export const PokerActionPanel: React.FC<PokerActionPanelProps> = ({ tableId, net
                                     raiseAmount={raiseAmount}
                                     isRaiseAmountInvalid={isRaiseAmountInvalid}
                                     playerStatus={userPlayer?.status || PlayerStatus.SEATED}
-                                    loading={loadingAction}
+                                    loading={playerMoveInFlight(loadingAction)}
                                     isAllIn={maxIsAllIn && raiseAmount >= (hasBetAction ? maxBet : maxRaise)}
                                     isMobileLandscape={isMobileLandscape}
                                     currentRound={gameState?.round || TexasHoldemRound.ANTE}

@@ -7,8 +7,11 @@
     "packages/*"
   ],
   "dependencies": {
-    "@block52/poker-vm-sdk": "1.21.0",
+    "@block52/poker-vm-sdk": "1.28.0",
+    "@block52/ui-sdk": "https://github.com/block52/ui-sdk/releases/download/v0.2.0/block52-ui-sdk-0.2.0.tgz",
     "@metamask/sdk": "^0.34.0",
+    "@noble/curves": "^1.9.7",
+    "@noble/hashes": "^1.8.0",
     "@reown/appkit": "1.6.7",
     "@reown/appkit-adapter-ethers": "1.6.7",
     "@reown/appkit-adapter-wagmi": "1.6.7",
@@ -42,6 +45,7 @@
     "swr": "^2.3.7",
     "tailwind-scrollbar-hide": "^1.1.7",
     "tailwindcss": "^3.4.14",
+    "three": "0.128.0",
     "unstorage": "^1.17.0",
     "util": "^0.12.5",
     "uuid": "^13.0.0",
@@ -96,6 +100,7 @@
     "@testing-library/user-event": "^14.5.2",
     "@types/crypto-js": "^4.2.2",
     "@types/jest": "^30.0.0",
+    "@types/three": "0.128.0",
     "@vitejs/plugin-react": "^6.0.1",
     "autoprefixer": "^10.4.20",
     "eslint": "^10.1.0",

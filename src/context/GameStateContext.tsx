@@ -2,14 +2,14 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from "react"
 import { useNetwork, NETWORK_PRESETS } from "./NetworkContext";
 import type { TexasHoldemStateDTO, GameFormat, GameVariant } from "@block52/poker-vm-sdk";
 import { createAuthPayload } from "../utils/cosmos/signing";
-import { setLatestGameState } from "../hooks/playerActions/transportAction";
-import { ClassifiedMessage } from "../bus/ingest";
-import { parseFrame } from "../bus/frame";
-import { GameMessageBus } from "../bus/GameMessageBus";
-import { type GameStreamItem } from "../bus/types";
+import { createLogicalTrack, type LogicalTrack } from "../hooks/playerActions/transportAction";
+import { ClassifiedMessage } from "@block52/poker-ui-core/bus/ingest";
+import { parseFrame } from "@block52/poker-ui-core/bus/frame";
+import { GameMessageBus } from "@block52/poker-ui-core/bus/GameMessageBus";
+import { type GameStreamItem } from "@block52/poker-ui-core/bus/types";
 import { viteEnv } from "../utils/viteEnv";
-import { toGameFormat, toGameVariant } from "../utils/gameFormatUtils";
-import { hasElements } from "../utils/guards";
+import { toGameFormat, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { hasElements, hasValue, isNullish, isString } from "@block52/ui-sdk/helpers";
 import type { ValidationError } from "../components/playPage/TableErrorPage";
 import { CosmosApi } from "../apis/Api";
 import { useCometRpcApiFactory } from "./CosmosApiContext";
@@ -23,8 +23,13 @@ import { GameUIProvider, useGameUI, PendingAction } from "./gameState/GameUICont
 import { ReplayProvider, useReplay } from "./gameState/ReplayContext";
 import { GameActionsProvider, useGameActions } from "./gameState/GameActionsContext";
 import { GameEventsProvider } from "./gameState/GameEventsContext";
+import { LogicalTrackProvider } from "./gameState/LogicalTrackContext";
 import { IDLE_CONNECTION, isConnectionLive, type ConnectionState } from "./gameState/connection";
-import { RECONNECT_MAX_ATTEMPTS, reconnectDelayMs } from "../utils/reconnectBackoff";
+import { RECONNECT_MAX_ATTEMPTS, reconnectDelayMs } from "@block52/poker-ui-core/utils/reconnectBackoff";
+import { AUTH_RENEWAL_CHECK_MS, isAuthRenewalDue, isOwnHandMasked } from "../utils/wsAuth";
+import { registerChatSender, registerLocalAddress, pushChatMessage } from "../chat/chatBus";
+import { getCosmosAddressSync } from "../utils/cosmosAccountUtils";
+import { prefersReducedMotion } from "../utils/motion";
 
 // Feature toggle for REST fallback (debug only - disabled by default per Commandment 7)
 const ENABLE_REST_FALLBACK = false;
@@ -63,7 +68,6 @@ export interface GameStateContextType {
     replayActionIndex: number | null;
     subscribeToTable: (tableId: string) => void;
     unsubscribeFromTable: () => void;
-    sendAction: (action: string, amount?: string) => Promise<void>;
     /** actionIndex null = the hand's final state (showdown or last action). */
     loadHistoricalState: (tableId: string, handNumber: number, actionIndex: number | null) => Promise<void>;
     /** One step of a hand replay (ui#816): the public state at a block height. */
@@ -115,15 +119,43 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
     const reconnectAttemptRef = useRef(0);
     const reconnectTimerRef = useRef<NodeJS.Timeout | null>(null);
     const isReplayModeRef = useRef(false);
+    /** When the live socket's credentials were last signed (ui#953). */
+    const authSignedAtRef = useRef(0);
+    /** Whether the latest committed frame had our own cards masked (ui#953). */
+    const ownHandMaskedRef = useRef(false);
+
+    // This table's LOGICAL track (ui#834) — one per provider, so with several
+    // tables mounted each table's submissions read only its own state.
+    const trackRef = useRef<LogicalTrack | null>(null);
+    if (isNullish(trackRef.current)) {
+        trackRef.current = createLogicalTrack();
+    }
+    const track = trackRef.current;
 
     // WS Action Bus. Created eagerly in render so it exists before any child
-    // effect calls subscribeToTable. The logical track (setLatestGameState) is
-    // fed by the bus at ingest time; committed items drive the RENDER track via
-    // applyRenderTrack below.
+    // effect calls subscribeToTable. The logical track is fed by the bus at
+    // ingest time; committed items drive the RENDER track via applyRenderTrack
+    // below.
     const busRef = useRef<GameMessageBus | null>(null);
-    if (busRef.current === null) {
-        busRef.current = new GameMessageBus({ setLatestGameState });
+    if (isNullish(busRef.current)) {
+        busRef.current = new GameMessageBus({ setLatestGameState: track.set, getLocalAddress: getCosmosAddressSync, getReducedMotion: prefersReducedMotion });
     }
+
+    // Table chat (block52-chat#1) rides the SAME socket as the game: register a
+    // sender that puts a {type:"chat"} frame on the current wire (refs read at
+    // call time, so it survives reconnects and table switches), and tell the chat
+    // which address is ours so our own bubbles appear above our seat.
+    useEffect(() => {
+        registerLocalAddress(getCosmosAddressSync() || undefined);
+        registerChatSender(({ text, sticker, throwId, to }) => {
+            const ws = wsRef.current;
+            const gameId = currentTableIdRef.current;
+            if (ws && ws.readyState === WebSocket.OPEN && gameId) {
+                ws.send(JSON.stringify({ type: "chat", gameId, message: text, sticker, throw: throwId, to, from: getCosmosAddressSync() || undefined, ts: Date.now() }));
+            }
+        });
+        return () => registerChatSender(null);
+    }, []);
 
     // Stable bridge from the render layer to the bus's animation-ack API (Phase 5).
     // Exposed via GameEventsContext so animating hooks can report choreography
@@ -137,7 +169,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
     const isPlayingSuspense = useCallback((): boolean => busRef.current?.isPlayingSuspense() ?? false, []);
 
     // Apply a classified message to the RENDER track (React state). Contains no
-    // setLatestGameState calls — the logical track is updated by the bus at
+    // logical-track writes — the logical track is updated by the bus at
     // ingest. setState dispatchers are stable, so this callback never changes
     // identity.
     const applyRenderTrack = useCallback((classified: ClassifiedMessage, rawMessage?: { gameId?: string; event?: string }) => {
@@ -299,6 +331,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
             ws.onopen = async () => {
                 if (!isCurrent()) return;
                 // Create authenticated subscription message with signature
+                authSignedAtRef.current = Date.now();
                 const authPayload = await createAuthPayload();
                 if (!isCurrent() || ws.readyState !== WebSocket.OPEN) return;
 
@@ -372,6 +405,18 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
                 // logical track at ingest, and drives the render track through
                 // committed items (applyRenderTrack, wired via subscribe).
                 for (const message of messages) {
+                    // Table chat (block52-chat#1) shares this socket but is NOT game
+                    // state: divert it to the chat bus, never into the game pipeline.
+                    // Our own messages come back from the relay too; they were
+                    // already echoed locally, so skip them.
+                    const chat = message as { type?: string; from?: string; message?: string; sticker?: string; throw?: string; to?: string; ts?: number };
+                    if (chat?.type === "chat") {
+                        const me = getCosmosAddressSync()?.toLowerCase();
+                        if (isString(chat.message) && chat.from?.toLowerCase() !== me) {
+                            pushChatMessage({ from: chat.from, text: chat.message, sticker: chat.sticker, throwId: chat.throw, to: chat.to, ts: chat.ts ?? Date.now(), mine: false });
+                        }
+                        continue;
+                    }
                     busRef.current?.ingest(message, tableId);
                 }
             };
@@ -455,6 +500,46 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
         [openSocket]
     );
 
+    /**
+     * Sign again on the open socket when its credentials are due (ui#953). The
+     * relay overwrites what it stored on a subscribe and answers with a snapshot,
+     * an ordinary state frame on the same socket. So no bus reset and no
+     * reconnecting state: the table never notices.
+     */
+    const renewAuthIfDue = useCallback(async () => {
+        const ws = wsRef.current;
+        const tableId = currentTableIdRef.current;
+        if (isNullish(ws) || ws.readyState !== WebSocket.OPEN || !hasValue(tableId) || isReplayModeRef.current) return;
+
+        const nowMs = Date.now();
+        const ownHandMasked = ownHandMaskedRef.current;
+        if (!isAuthRenewalDue({ nowMs, signedAtMs: authSignedAtRef.current, ownHandMasked })) return;
+        authSignedAtRef.current = nowMs;
+
+        if (ownHandMasked) {
+            console.warn(`[GameStateContext] own cards arrived masked on ${tableId}; signing again`);
+        }
+        const authPayload = await createAuthPayload();
+        // No signature, no subscribe: one without would overwrite the relay's
+        // stored credentials, and they may still be good.
+        if (isNullish(authPayload) || wsRef.current !== ws || ws.readyState !== WebSocket.OPEN || currentTableIdRef.current !== tableId) return;
+        ws.send(JSON.stringify({ type: "subscribe", gameId: tableId, ...authPayload }));
+    }, []);
+
+    // The renewal clock (ui#953). A no-op until a socket is open and due.
+    useEffect(() => {
+        const timer = setInterval(() => void renewAuthIfDue(), AUTH_RENEWAL_CHECK_MS);
+        return () => clearInterval(timer);
+    }, [renewAuthIfDue]);
+
+    // The safety net (ui#953): our own cards masked means the relay's authenticated
+    // query failed, whatever the signature's age. The ref lets the clock above keep
+    // retrying on a quiet table, where no further frame would bring us back here.
+    useEffect(() => {
+        ownHandMaskedRef.current = isOwnHandMasked(gameState, localStorage.getItem(STORAGE_KEYS.cosmosAddress));
+        void renewAuthIfDue();
+    }, [gameState, renewAuthIfDue]);
+
     // Wake-ups (ui#613): a tab coming back from the background (mobile
     // browsers drop sockets there, often without a prompt onclose) or the
     // browser coming back online reconnects immediately with a fresh attempt
@@ -469,8 +554,12 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
             // may be half-dead or have missed frames, and a quiet table (it is
             // someone's turn) sends nothing to prove otherwise, so re-subscribe
             // for a fresh snapshot instead of staying offline (ui#867). Any other
-            // open socket is live or already waiting on its first frame.
-            if (state === WebSocket.OPEN && connectionRef.current.status !== "offline") return;
+            // open socket is live or already waiting on its first frame, but it may
+            // have spent long enough in the background to need signing (ui#953).
+            if (state === WebSocket.OPEN && connectionRef.current.status !== "offline") {
+                void renewAuthIfDue();
+                return;
+            }
             console.warn(`[GameStateContext] ${reason}: socket not live; reconnecting now`);
             if (reconnectTimerRef.current) {
                 clearTimeout(reconnectTimerRef.current);
@@ -494,7 +583,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
             window.removeEventListener("online", onOnline);
             window.removeEventListener("offline", onOffline);
         };
-    }, [openSocket]);
+    }, [openSocket, renewAuthIfDue]);
 
     const unsubscribeFromTable = useCallback(() => {
         // An intentional close: no reconnect, no timers left behind.
@@ -508,7 +597,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
         setLatestStreamItem(null);
         setGameState(undefined);
         setIsOptimistic(false);
-        setLatestGameState(undefined, { optimistic: false });
+        track.set(undefined, { optimistic: false });
         setGameFormat(undefined);
         setGameVariant(undefined);
         setGameName(undefined);
@@ -516,38 +605,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
         setError(null);
         setValidationError(null);
         setPendingAction(null);
-    }, [closeSocket]);
-
-    // Send action through WebSocket for immediate broadcast
-    const sendAction = useCallback(
-        async (action: string, amount?: string): Promise<void> => {
-            if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
-                throw new Error("WebSocket not connected");
-            }
-
-            if (!currentTableIdRef.current) {
-                throw new Error("Not subscribed to a table");
-            }
-
-            // Get Cosmos player address
-            const playerAddress = localStorage.getItem(STORAGE_KEYS.cosmosAddress);
-
-            if (!playerAddress) {
-                throw new Error("No Block52 wallet address found. Please connect your wallet.");
-            }
-
-            const actionMessage = {
-                type: "action",
-                gameId: currentTableIdRef.current,
-                playerAddress: playerAddress,
-                action: action,
-                amount: amount
-            };
-
-            wsRef.current.send(JSON.stringify(actionMessage));
-        },
-        []
-    );
+    }, [closeSocket, track]);
 
     // Read-only replay for share links (no WebSocket, no actions):
     //   actionIndex = K    → GameStateAt (pokerchain#160): the current hand only, with
@@ -599,7 +657,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
             };
 
             try {
-                if (actionIndex !== null) {
+                if (hasValue(actionIndex)) {
                     const response = (await restApi.getGameStateAt(tableId, handNumber, actionIndex)) as { game_state?: string };
                     if (!response || !response.game_state) {
                         throw new Error(`No game state found for hand ${handNumber} at action ${actionIndex}`);
@@ -617,7 +675,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
                         parseGameStateJson(parseAbciStringResponse(await rpc.abciQuery(GAME_STATE_PUBLIC_PATH, request, height)));
                     try {
                         const endHeight = parseTxSearchHeight(await rpc.txSearch(handEndedQuery(tableId, handNumber)));
-                        if (endHeight === null) {
+                        if (isNullish(endHeight)) {
                             // Not ended on this node: it may be the hand being played now.
                             const now = await stateAt(0);
                             if (now.state.handNumber === handNumber) {
@@ -627,7 +685,7 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
                             // Started but never ended: a duplicate new-hand in the same block
                             // replaces it before any play, so there is nothing to show.
                             const startHeight = parseTxSearchHeight(await rpc.txSearch(handStartedQuery(tableId, handNumber)));
-                            if (startHeight !== null) {
+                            if (hasValue(startHeight)) {
                                 const atStart = await stateAt(startHeight);
                                 if (atStart.state.handNumber === handNumber) {
                                     await apply(atStart);
@@ -738,35 +796,36 @@ export const GameStateProvider: React.FC<GameStateProviderProps> = ({ children }
     }, []);
 
     return (
-        <GameActionsProvider
-            subscribeToTable={subscribeToTable}
-            unsubscribeFromTable={unsubscribeFromTable}
-            sendAction={sendAction}
-            loadHistoricalState={loadHistoricalState}
-            loadHistoricalStateAtHeight={loadHistoricalStateAtHeight}
-        >
-            <GameMetaProvider gameFormat={gameFormat} gameVariant={gameVariant} gameName={gameName}>
-                <ReplayProvider
-                    isReplayMode={isReplayMode}
-                    replayHandNumber={replayHandNumber}
-                    replayActionIndex={replayActionIndex}
-                >
-                    <GameUIProvider
-                        isLoading={isLoading}
-                        error={error}
-                        validationError={validationError}
-                        pendingAction={pendingAction}
-                        connection={connection}
+        <LogicalTrackProvider value={track}>
+            <GameActionsProvider
+                subscribeToTable={subscribeToTable}
+                unsubscribeFromTable={unsubscribeFromTable}
+                loadHistoricalState={loadHistoricalState}
+                loadHistoricalStateAtHeight={loadHistoricalStateAtHeight}
+            >
+                <GameMetaProvider gameFormat={gameFormat} gameVariant={gameVariant} gameName={gameName}>
+                    <ReplayProvider
+                        isReplayMode={isReplayMode}
+                        replayHandNumber={replayHandNumber}
+                        replayActionIndex={replayActionIndex}
                     >
-                        <GameEventsProvider latestItem={latestStreamItem} ackAnimation={ackAnimation} isPlayingSuspense={isPlayingSuspense}>
-                            <GameDataProvider gameState={gameState} isOptimistic={isOptimistic}>
-                                {children}
-                            </GameDataProvider>
-                        </GameEventsProvider>
-                    </GameUIProvider>
-                </ReplayProvider>
-            </GameMetaProvider>
-        </GameActionsProvider>
+                        <GameUIProvider
+                            isLoading={isLoading}
+                            error={error}
+                            validationError={validationError}
+                            pendingAction={pendingAction}
+                            connection={connection}
+                        >
+                            <GameEventsProvider latestItem={latestStreamItem} ackAnimation={ackAnimation} isPlayingSuspense={isPlayingSuspense}>
+                                <GameDataProvider gameState={gameState} isOptimistic={isOptimistic}>
+                                    {children}
+                                </GameDataProvider>
+                            </GameEventsProvider>
+                        </GameUIProvider>
+                    </ReplayProvider>
+                </GameMetaProvider>
+            </GameActionsProvider>
+        </LogicalTrackProvider>
     );
 };
 
@@ -782,7 +841,7 @@ export const useGameStateContext = (): GameStateContextType => {
     const { gameFormat, gameVariant, gameName } = useGameMeta();
     const { isLoading, error, validationError, pendingAction, connection } = useGameUI();
     const { isReplayMode, replayHandNumber, replayActionIndex } = useReplay();
-    const { subscribeToTable, unsubscribeFromTable, sendAction, loadHistoricalState, loadHistoricalStateAtHeight } = useGameActions();
+    const { subscribeToTable, unsubscribeFromTable, loadHistoricalState, loadHistoricalStateAtHeight } = useGameActions();
 
     return useMemo(
         () => ({
@@ -800,7 +859,6 @@ export const useGameStateContext = (): GameStateContextType => {
             replayActionIndex,
             subscribeToTable,
             unsubscribeFromTable,
-            sendAction,
             loadHistoricalState,
             loadHistoricalStateAtHeight
         }),
@@ -819,7 +877,6 @@ export const useGameStateContext = (): GameStateContextType => {
             replayActionIndex,
             subscribeToTable,
             unsubscribeFromTable,
-            sendAction,
             loadHistoricalState,
             loadHistoricalStateAtHeight
         ]

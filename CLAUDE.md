@@ -298,19 +298,19 @@ export const PlayerSeat: React.FC<Props> = ({ player }) => {
 
 // ✅ CORRECT - import tested helpers and guards
 import { truncateHash } from "../utils/formatUtils";
-import { hasElements } from "../utils/guards";
+import { hasElements } from "@block52/ui-sdk/helpers";
 export const PlayerSeat: React.FC<Props> = ({ player }) => {
     const label = truncateHash(player.address);
     if (hasElements(player.holeCards)) { ... }
 };
 ```
 
-Before writing a null/empty/length check or a conversion by hand, look for an
-existing helper. If one is missing, add it to `src/utils/` **with a colocated
-`*.test.ts`** rather than inlining the logic. Reuse beats re-implementation:
-grep `src/utils/` first.
+Before writing a null/empty/length check, a `typeof` check or a conversion by
+hand, look for an existing helper. If one is missing, add it to `src/utils/`
+**with a colocated `*.test.ts`** rather than inlining the logic. Reuse beats
+re-implementation: grep `src/utils/` first.
 
-Most common: `src/utils/guards.ts` for null/empty checks.
+Most common: the guards from `@block52/ui-sdk/helpers` for null/empty and `typeof` checks.
 
 ```typescript
 // ❌ WRONG - inline checks scattered everywhere
@@ -318,20 +318,28 @@ if (arr && arr.length > 0) { ... }
 if (value !== null && value !== undefined) { ... }
 
 // ✅ CORRECT - use the tested guards
-import { hasElements, hasValue } from "../utils/guards";
+import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 if (hasElements(arr)) { ... }
 if (hasValue(value)) { ... }
 ```
 
 Available guards: `hasValue` / `isNullish` (null-or-undefined), `hasElements` /
-`isEmpty` / `safeLength` (arrays), `hasContent` / `isBlank` (strings). For type
-conversions, see Commandment 12 (`utils/typeConversions`).
+`isEmpty` / `safeLength` (arrays), `hasContent` / `isBlank` (strings), `isRecord`
+(an `unknown` JSON reply or caught error whose fields you want to read, instead
+of casting it or checking `typeof x === "object"`; unlike that check, it rejects
+arrays), `isString` / `isNumber` / `isBoolean` (instead of a
+`typeof x === "string"` check). For type conversions, see Commandment 12
+(`utils/typeConversions`).
 
 **Checked in CI.** The `Guards` job runs `yarn check:guards`, which fails a PR
-whose added lines contain a hand-written null/empty/length check, and names the
-guard to use. Run it before opening a PR. Existing code isn't checked, only the
-lines you add. When a raw check is genuinely needed (a `typeof` check, a
-number compared with 0), end the line with `// guards-ok`.
+whose added lines contain a hand-written null/empty/length check or a `typeof`
+check for a string, number, boolean or object, and names the guard to use. Run it
+before opening a PR. Existing code isn't checked, only the lines you add. When a
+raw check is genuinely needed (`null` and `undefined` meaning different things, a
+number compared with 0, an object check that must accept arrays), end the line
+with `// guards-ok`. `typeof` checks for `function`, `undefined` and `bigint`
+aren't flagged: `typeof window === "undefined"` is the safe way to test for a
+global.
 
 ---
 
@@ -913,3 +921,25 @@ When making changes:
 ---
 
 Last Updated: 2026-10-19
+
+## Complex PRs need an explainer video (MANDATORY)
+
+When you open or substantially update a pull request that is **complex**, make a short animated explainer and embed it at the top of the PR body, under the `Fixes #…` line. The tool, the style guide and the steps are in [block52/pr-explainers](https://github.com/block52/pr-explainers) (`README.md`, `STYLE.md`).
+
+**A PR is complex when any of these is true:**
+
+- It changes more than one layer (engine, chain, SDK, UI, indexer) or needs a matching PR in another repo.
+- It changes consensus behaviour, game rules, payouts, the bridge, or anything else that moves money.
+- It adds or changes a protocol, a message flow, a state machine, or a wire format.
+- It needs a chain halt to release.
+- The reason for the change cannot be seen from the diff: a reviewer would need a diagram or a paragraph of background to follow it.
+
+**Do not make one for** one-line fixes, docs-only changes, dependency or version bumps, engine pins with no behaviour of their own, renames, or test-only changes. If a reviewer would understand the change from the diff and two sentences, skip it.
+
+**Rules:**
+
+- Follow `STYLE.md` in pr-explainers; do not restyle per video. 30 to 90 seconds, captions on screen.
+- Every number, name and claim on screen must be one verified for the PR.
+- Media goes on this repo's `pr-screenshots` branch under `explainers/`, never on a working branch or `main`. Embed the GIF and link the MP4.
+- In a public repo, never show an unfixed vulnerability or how to exploit one.
+- The video does not replace the written PR body, the tests, or UI screenshots.

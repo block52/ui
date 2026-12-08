@@ -1,11 +1,12 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { TexasHoldemRound } from "@block52/poker-vm-sdk";
-import { microToUsdc, usdcToMicroBigInt, parseUsdcToMicro } from "../../constants/currency";
+import { microToUsdc, usdcToMicroBigInt, parseUsdcToMicro } from "@block52/poker-ui-core/constants/currency";
 import { calculateMinTopUp, calculateMaxTopUp } from "../../utils/topUpUtils";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { Modal, LoadingSpinner } from "../common";
 import styles from "./TopUpModal.module.css";
 import type { TopUpModalProps } from "./types";
+import { hasValue } from "@block52/ui-sdk/helpers";
 
 const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyIn, walletBalance, onClose, onTopUp }) => {
     const [topUpError, setTopUpError] = useState("");
@@ -17,7 +18,7 @@ const TopUpModal: React.FC<TopUpModalProps> = ({ currentStack, minBuyIn, maxBuyI
     // to the player so they don't expect chips to land mid-hand.
     const { gameState } = useGameStateContext();
     const handInProgress =
-        gameState?.round !== undefined &&
+        hasValue(gameState?.round) &&
         gameState.round !== TexasHoldemRound.ANTE &&
         gameState.round !== TexasHoldemRound.END;
 

@@ -9,19 +9,27 @@
  */
 
 import React, { useState } from "react";
-import { FaCopy, FaShare, FaQrcode, FaRedo } from "react-icons/fa";
+import { FaCopy, FaShare, FaQrcode, FaRedo, FaLayerGroup } from "react-icons/fa";
 import { RxExit } from "react-icons/rx";
 import { QRCodeSVG } from "qrcode.react";
 import { Modal } from "../../../common/Modal";
 import { NetworkSelector } from "../../../NetworkSelector";
 import { ProfileAvatarButton } from "../../../profile";
-import { formatGameFormatDisplay, formatTableGameDisplay, isSitAndGoFormat } from "../../../../utils/gameFormatUtils";
+import { formatGameFormatDisplay, formatTableGameDisplay, isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { displayGameFormat } from "../../../../utils/createGameType";
 import { buildHandShareUrl, buildShareOnXUrl } from "../../../../utils/handReplay";
 import { GameFormat, GameOptionsDTO, GameVariant, PlayerDTO } from "@block52/poker-vm-sdk";
 import { useBlindLevel } from "../../../../hooks/game/useBlindLevel";
 import { formatBlindCountdown } from "../../../../utils/blindStructure";
+import { formatBlindsWithAnte } from "@block52/poker-ui-core/utils/anteRule";
 import styles from "./TableHeader.module.css";
+import { hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import { useTableHeaderSlot } from "../../../../context/TableHeaderSlotContext";
+import { useLanguage } from "../../../../i18n/useLanguage";
+import { tableTitle } from "../../../../utils/tableTitle";
+import { tableUrl } from "@block52/poker-ui-core/utils/tableUrl";
+import BlindsButton from "../../BlindsButton";
+import { playersLabel, type TournamentRunners } from "@block52/poker-ui-core/utils/tournamentResult";
 
 // Re-exported for existing importers (e.g. MobileTableHeader); the formatter
 // itself now lives in utils/blindStructure so the Blinds panel can share it.
@@ -32,6 +40,8 @@ export interface TableHeaderProps {
     tableId: string;
     /** Optional ENS-style table name (poker-vm#337); falls back to the truncated tableId when absent. */
     tableName?: string;
+    /** Table radio button, shown beside the provably fair shield (block52-club#46). */
+    radioSlot?: React.ReactNode;
     isMobileLandscape: boolean;
 
     // Game data
@@ -39,6 +49,8 @@ export interface TableHeaderProps {
     gameVariant: GameVariant | undefined;
     gameOptions: GameOptionsDTO | null;
     tableActivePlayers: PlayerDTO[];
+    /** Runners left out of the field, on a multi-table tournament table (replaces the seat count). */
+    runners?: TournamentRunners;
 
     // Wallet data
     publicKey: string | null;
@@ -76,11 +88,13 @@ export interface TableHeaderProps {
 export const TableHeader: React.FC<TableHeaderProps> = ({
     tableId,
     tableName,
+    radioSlot,
     isMobileLandscape,
     gameFormat,
     gameVariant,
     gameOptions,
     tableActivePlayers,
+    runners,
     publicKey,
     formattedAddress,
     isBalanceLoading,
@@ -100,6 +114,8 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
     handleOpenReplay,
     replayHand = null,
 }) => {
+    const headerSlot = useTableHeaderSlot();
+    const { t } = useLanguage();
     // Owned here rather than passed down from Table. The hook ticks once a
     // second to drive the blind countdown, and TableHeader is its only consumer
     // — calling it in Table meant that tick re-rendered the entire play-page
@@ -108,7 +124,7 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
     const blindLevel = useBlindLevel();
 
     const [showQR, setShowQR] = useState(false);
-    const tableUrl = `${window.location.origin}/table/${tableId}`;
+    const shareUrl = `${window.location.origin}${tableUrl(tableId)}`;
 
     // Hidden in mobile landscape
     if (isMobileLandscape) {
@@ -119,6 +135,7 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
         <div className="flex-shrink-0">
             {/*//! MAIN HEADER - CASINO STYLE */}
             <div
+                data-part="header"
                 className={`w-full h-[50px] sm:h-[65px] text-center flex items-center justify-between px-2 sm:px-4 z-[100] relative border-b-2 ${styles.headerRoot}`}
             >
                 {/* Subtle animated background */}
@@ -132,11 +149,11 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                 {/* Left Section - Table button and Network selector */}
                 <div className="flex items-center space-x-2 sm:space-x-4 z-[9999] relative">
                     <span
-                        className="text-white text-sm sm:text-[24px] cursor-pointer hover:text-[#ffffff] transition-colors duration-300 font-bold"
+                        className="text-white text-sm sm:text-[24px] cursor-pointer hover:text-[#ffffff] transition-colors duration-300 font-bold whitespace-nowrap"
                         onClick={handleLobbyClick}
                     >
                         {/* Named tables (poker-vm#337) show their name; unnamed fall back to the truncated id. */}
-                        {tableName ? tableName : `Table ${tableId ? tableId.slice(-5) : ""}`}
+                        {tableTitle(tableId, tableName)}
                     </span>
                     <NetworkSelector />
                     {/* Copy Table Link Button */}
@@ -146,8 +163,8 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                         title="Copy table link to clipboard"
                     >
                         <FaCopy size={12} />
-                        <span className="hidden sm:inline">Copy Table Link</span>
-                        <span className="sm:hidden">Copy Link</span>
+                        <span className="hidden 2xl:inline">{t("table.copyLink")}</span>
+                        <span className="hidden max-sm:inline">{t("table.copyLinkShort")}</span>
                     </button>
                     {/* QR Code Button */}
                     <button
@@ -156,42 +173,47 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                         title="Show QR code for table link"
                     >
                         <FaQrcode size={12} />
-                        <span className="hidden sm:inline">Share via QR Code</span>
+                        <span className="hidden 2xl:inline">{t("table.shareQr")}</span>
                     </button>
                     {/* Replay (ui#816): the previous hand, in a new tab, with media controls */}
                     {handleOpenReplay && (
                         <button
                             onClick={handleOpenReplay}
-                            disabled={replayHand === null}
+                            disabled={isNullish(replayHand)}
                             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 hover:opacity-80 border disabled:opacity-40 disabled:cursor-not-allowed ${styles.copyTableButton}`}
-                            title={replayHand === null ? "No completed hand to replay yet" : `Replay hand #${replayHand} in a new tab`}
+                            title={isNullish(replayHand) ? "No completed hand to replay yet" : `Replay hand #${replayHand} in a new tab`}
                             data-testid="open-replay"
                         >
                             <FaRedo size={12} />
-                            <span className="hidden sm:inline">Replay</span>
+                            <span className="hidden 2xl:inline">{t("table.replay")}</span>
                         </button>
                     )}
                     {/* Game Format & Variant Display - Desktop Only */}
                     {gameOptions && (
-                        <div className={`hidden md:flex items-center ml-4 px-3 py-1 rounded-lg ${styles.gameFormatContainer}`}>
+                        <div className={`hidden md:flex items-center ml-2 px-3 py-1 rounded-lg whitespace-nowrap ${styles.gameFormatContainer}`}>
                             <span className={`text-sm font-semibold ${styles.brandText}`}>
                                 {gameFormat ? `${displayGameFormat(gameFormat, gameOptions.scheduledStartTime, formatGameFormatDisplay)} • ` : ""}
                                 {formatTableGameDisplay(gameVariant, gameOptions.bettingLimit)}
                                 {gameOptions.minPlayers && gameOptions.maxPlayers && (
                                     <span className={`ml-1 ${styles.secondaryText}`}>
-                                        ({tableActivePlayers.length}/{gameOptions.maxPlayers} Players)
+                                        {runners ? `(${playersLabel(tableActivePlayers.length, gameOptions.maxPlayers, runners)})` : t("felt.playerCount", { current: tableActivePlayers.length, max: gameOptions.maxPlayers })}
                                     </span>
                                 )}
                             </span>
                         </div>
                     )}
+                    {/* Blind schedule (ui#794): a modal, opened from here, to the right of the tournament details */}
+                    <BlindsButton className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-all duration-200 hover:opacity-80 border ${styles.copyTableButton}`}>
+                        <FaLayerGroup size={12} />
+                        <span>Blinds</span>
+                    </BlindsButton>
                 </div>
 
                 {/* Right Section - Wallet info */}
                 <div className="flex items-center z-10 min-w-0">
                     <div className={`flex items-center rounded-lg py-1 px-1 sm:px-2 mr-1 sm:mr-3 min-w-0 ${styles.walletInfo}`}>
                         {isBalanceLoading ? (
-                            <span className="text-xs sm:text-sm">Loading...</span>
+                            <span className="text-xs sm:text-sm">{t("table.loading")}</span>
                         ) : (
                             <>
                                 {/* Address */}
@@ -258,8 +280,8 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                     <div className="flex flex-col">
                         <div className="flex items-center space-x-1 sm:space-x-2">
                             {blindLevel.isActive ? (
-                                <span className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
-                                    {blindLevel.level !== undefined && `Level ${blindLevel.level + 1} `}{blindLevel.currentBlindsFormatted} Next {blindLevel.nextBlindsFormatted}
+                                <span data-part="status-blinds" className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
+                                    {hasValue(blindLevel.level) && `Level ${blindLevel.level + 1} `}{formatBlindsWithAnte(blindLevel.currentBlindsFormatted, blindLevel.currentAnteFormatted)} Next {blindLevel.nextBlindsFormatted}
                                     {blindLevel.hasTimer && (
                                         <>
                                             {" ("}
@@ -271,33 +293,36 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                                     )}
                                 </span>
                             ) : (
-                                <span className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
+                                <span data-part="status-blinds" className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
                                     {`$${formattedValues.smallBlindFormatted} / $${formattedValues.bigBlindFormatted}`}
                                 </span>
                             )}
 
-                            <span className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
-                                Hand #{handNumber}
+                            <span data-part="status-hand" className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
+                                {t("table.handNumber", { hand: handNumber })}
                             </span>
-                            <span className={`hidden sm:inline-block text-[15px] font-semibold ${styles.secondaryText}`}>
-                                <span className="ml-2">Actions #{actionCount}</span>
+                            <span data-part="status-fair" className="contents">
+                            {radioSlot}
                             </span>
-                            <span className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
-                                <span className="sm:ml-2">Next to act: Seat {nextToAct}</span>
+                            <span data-part="status-actions" className={`hidden sm:inline-block text-[15px] font-semibold ${styles.secondaryText}`}>
+                                <span className="ml-2">{t("felt.actionCount", { count: actionCount })}</span>
+                            </span>
+                            <span data-part="status-next" className={`text-[10px] sm:text-[15px] font-semibold ${styles.secondaryText}`}>
+                                <span className="sm:ml-2">{t("felt.nextToAct", { seat: String(nextToAct) })}</span>
                             </span>
                             <button
                                 onClick={handleShareHand}
                                 className={`flex items-center gap-1 text-[10px] sm:text-[15px] font-semibold transition-colors duration-200 hover:opacity-80 ${styles.secondaryText}`}
-                                title="Share this hand"
+                                title={t("table.shareHand")}
                             >
                                 <FaShare size={10} />
-                                <span className="hidden sm:inline">Share</span>
+                                <span className="hidden sm:inline">{t("table.share")}</span>
                             </button>
                             <a
                                 href={buildShareOnXUrl(buildHandShareUrl(window.location.origin, tableId, handNumber))}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                title="Share on X"
+                                title={t("table.shareX")}
                                 className={`transition-colors duration-200 hover:opacity-80 ${styles.secondaryText}`}
                             >
                                 <svg className="w-3 h-3 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -308,6 +333,10 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                     </div>
                 </div>
 
+                {/* Header slot (ui#55): the multi-tabling pill bar sits here, in the
+                    row's free middle, so it never covers a header control. */}
+                {headerSlot && <div data-part="header-slot" className="flex flex-1 min-w-0 items-center justify-end z-20 px-2">{headerSlot}</div>}
+
                 {/* Right Section */}
                 <div className="flex items-center z-10 mr-1 sm:mr-3">
                     {/* Panel tab controls removed — the floating panel's own tab bar
@@ -316,14 +345,14 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
                         for SNG, where the roster is frozen once play starts
                         (poker-vm#2343) and leave/claim is handled by the SNG
                         modals (block52/ui#465). */}
-                    {currentPlayerData && !(gameFormat && isSitAndGoFormat(gameFormat)) && (
+                    {currentPlayerData && !(gameFormat && isTournamentFormat(gameFormat)) && (
                         <span
                             className={`text-xs sm:text-[16px] cursor-pointer flex items-center gap-0.5 transition-colors duration-300 ml-2 sm:ml-3 ${styles.leaveTableButton}`}
                             onClick={handleLeaveTableClick}
-                            title="Leave Table"
+                            title={t("table.leave")}
                         >
-                            <span className="hidden sm:inline">Leave Table</span>
-                            <span className="sm:hidden">Leave</span>
+                            <span className="hidden sm:inline">{t("table.leave")}</span>
+                            <span className="sm:hidden">{t("table.leaveShort")}</span>
                             <RxExit size={12} />
                         </span>
                     )}
@@ -334,7 +363,7 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
             <Modal
                 isOpen={showQR}
                 onClose={() => setShowQR(false)}
-                title="Scan to Join Table"
+                title={t("table.scanToJoin")}
                 titleIcon={<FaQrcode size={16} />}
                 widthClass="w-80"
                 patternId="hexagons-qr"
@@ -342,13 +371,13 @@ export const TableHeader: React.FC<TableHeaderProps> = ({
             >
                 <div className="flex flex-col items-center gap-4">
                     <div className="bg-white p-4 rounded-xl">
-                        <QRCodeSVG value={tableUrl} size={240} />
+                        <QRCodeSVG value={shareUrl} size={240} />
                     </div>
                     <button
                         onClick={() => setShowQR(false)}
                         className="w-full py-2 rounded-lg bg-gray-700 text-white text-sm font-semibold hover:bg-gray-600 transition-colors"
                     >
-                        Close
+                        {t("table.close")}
                     </button>
                 </div>
             </Modal>

@@ -12,6 +12,7 @@
  */
 
 import React, { useState } from "react";
+import { TABLE_STYLE_LABELS, TableStyle } from "../../../../utils/tableStyle";
 import { FaBars, FaCopy, FaQrcode, FaRedo, FaShare, FaTimes } from "react-icons/fa";
 import { IoSettingsOutline } from "react-icons/io5";
 import { LuHistory } from "react-icons/lu";
@@ -21,7 +22,7 @@ import { Modal } from "../../../common/Modal";
 import { NetworkSelector } from "../../../NetworkSelector";
 import { ProfileAvatarButton } from "../../../profile";
 import { TopUpModal } from "../../../modals";
-import { formatGameFormatDisplay, isSitAndGoFormat } from "../../../../utils/gameFormatUtils";
+import { formatGameFormatDisplay, isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { displayGameFormat } from "../../../../utils/createGameType";
 import { buildHandShareUrl, buildShareOnXUrl } from "../../../../utils/handReplay";
 import { GameFormat, GameOptionsDTO, LegalActionDTO, NonPlayerActionType, PlayerDTO } from "@block52/poker-vm-sdk";
@@ -33,18 +34,31 @@ import type { NetworkEndpoints } from "../../../../context/NetworkContext";
 import { formatBlindCountdown } from "./TableHeader";
 import type { TablePanelTab } from "./TablePanel";
 import styles from "./TableHeader.module.css";
+import { hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import { useTableHeaderSlot } from "../../../../context/TableHeaderSlotContext";
+import { useTableStyle } from "../../../../context/TableStyleContext";
+import { usesFlagshipLayout } from "../../../../utils/tableStyle";
+import { useLanguage } from "../../../../i18n/useLanguage";
+import { tableTitle } from "../../../../utils/tableTitle";
+import { tableUrl } from "@block52/poker-ui-core/utils/tableUrl";
+import BlindsButton from "../../BlindsButton";
+import { playersLabel, type TournamentRunners } from "@block52/poker-ui-core/utils/tournamentResult";
 
-export type TableStyleOption = "modern" | "classic" | "nouns";
+
 
 export interface MobileTableHeaderProps {
     tableId: string;
     tableName?: string;
+    /** Table radio button, shown beside the provably fair shield (block52-club#46). */
+    radioSlot?: React.ReactNode;
     currentNetwork: NetworkEndpoints;
 
     // Game data
     gameFormat: GameFormat | null;
     gameOptions: GameOptionsDTO | null;
     tableActivePlayers: PlayerDTO[];
+    /** Runners left out of the field, on a multi-table tournament table (replaces the seat count). */
+    runners?: TournamentRunners;
 
     // Wallet data
     publicKey: string | null;
@@ -71,7 +85,7 @@ export interface MobileTableHeaderProps {
     walletBalance: string;
 
     // Table style (the fixed bottom-left selector is hidden on mobile)
-    tableStyle: TableStyleOption;
+    tableStyle: TableStyle;
     onCycleTableStyle: () => void;
 
     // Opens the History / Settings panel, which is hidden on phones until asked for
@@ -89,11 +103,6 @@ export interface MobileTableHeaderProps {
     handleShareHand: () => void;
 }
 
-const TABLE_STYLE_LABELS: Record<TableStyleOption, string> = {
-    modern: "Modern",
-    classic: "Classic",
-    nouns: "Nouns"
-};
 
 /** Shared row styling: every drawer item is a ≥44px tap target. */
 const menuRowClass =
@@ -102,10 +111,12 @@ const menuRowClass =
 export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
     tableId,
     tableName,
+    radioSlot,
     currentNetwork,
     gameFormat,
     gameOptions,
     tableActivePlayers,
+    runners,
     publicKey,
     formattedAddress,
     isBalanceLoading,
@@ -132,13 +143,16 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
     handleLeaveTableClick,
     handleShareHand
 }) => {
+    const { t } = useLanguage();
     const blindLevel = useBlindLevel();
     const [menuOpen, setMenuOpen] = useState(false);
+    const headerSlot = useTableHeaderSlot();
+    const flagship = usesFlagshipLayout(useTableStyle());
     const [showQR, setShowQR] = useState(false);
     const [showTopUp, setShowTopUp] = useState(false);
-    const tableUrl = `${window.location.origin}/table/${tableId}`;
+    const shareUrl = `${window.location.origin}${tableUrl(tableId)}`;
 
-    const isSNG = gameFormat !== null && isSitAndGoFormat(gameFormat);
+    const isSNG = hasValue(gameFormat) && isTournamentFormat(gameFormat);
     const canTopUp = legalActions.some(a => a.action === NonPlayerActionType.TOP_UP);
     const showTopUpEntry = isCurrentUserSeated && !isSNG;
     const { topUp } = useTableTopUp(tableId, currentNetwork);
@@ -165,6 +179,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                 in landscape, under the notch on one side — the safe-area paddings
                 keep the row's content clear of both. */}
             <div
+                data-part="header"
                 className={`w-full min-h-[44px] flex items-center justify-between pl-3 relative z-[100] border-b-2 ${styles.headerRoot}`}
                 style={{
                     paddingTop: "env(safe-area-inset-top)",
@@ -173,21 +188,23 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                 }}
             >
                 <button
+                    data-part="header-title"
                     className="text-white text-sm font-bold cursor-pointer truncate min-w-0 flex-1 min-h-[44px] text-left"
                     onClick={handleLobbyClick}
                 >
-                    {tableName ? tableName : `Table ${tableId ? tableId.slice(-5) : ""}`}
+                    {tableTitle(tableId, tableName)}
                 </button>
-                <div className="flex items-center flex-shrink-0">
+                <div className="flex items-center flex-shrink-0" data-part="header-actions">
                     {/* Balance — money on the table, wanted at a glance; tap to refresh */}
                     <button
+                        data-part="header-balance"
                         onClick={fetchAccountBalance}
                         disabled={isBalanceLoading}
                         className="min-h-[44px] flex items-center px-2 disabled:opacity-50"
                         title="Refresh balance"
                     >
                         {isBalanceLoading ? (
-                            <span className="text-xs text-gray-300">Loading...</span>
+                            <span className="text-xs text-gray-300">{t("table.loading")}</span>
                         ) : (
                             <span className="text-white font-medium text-xs whitespace-nowrap">
                                 ${balanceFormatted}
@@ -196,6 +213,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                         )}
                     </button>
                     <button
+                        data-part="header-menu"
                         onClick={() => setMenuOpen(true)}
                         className="w-11 h-11 flex items-center justify-center text-white hover:opacity-80"
                         title="Menu"
@@ -208,13 +226,15 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
 
             {/* Status strip — text only, no controls. No action count on mobile. */}
             <div
+                data-part="header-status"
                 className={`w-full flex items-center justify-center gap-3 px-2 h-[22px] sub-header z-[1] ${styles.subHeaderRoot}`}
                 style={{ paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
             >
                 <span className={`text-[11px] font-semibold whitespace-nowrap ${styles.secondaryText}`}>
                     {blindLevel.isActive ? (
-                        <>
-                            {blindLevel.level !== undefined && `L${blindLevel.level + 1} `}
+                        // Tapping the blinds opens the blind schedule (ui#794).
+                        <BlindsButton className="whitespace-nowrap underline decoration-dotted underline-offset-2">
+                            {hasValue(blindLevel.level) && `L${blindLevel.level + 1} `}
                             {blindLevel.currentBlindsFormatted}
                             {blindLevel.hasTimer && (
                                 <>
@@ -225,20 +245,34 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                                     {")"}
                                 </>
                             )}
-                        </>
+                        </BlindsButton>
                     ) : (
                         `$${formattedValues.smallBlindFormatted} / $${formattedValues.bigBlindFormatted}`
                     )}
                 </span>
                 <span className={`text-[11px] font-semibold whitespace-nowrap ${styles.secondaryText}`}>Hand #{handNumber}</span>
+                {radioSlot}
                 <span className={`text-[11px] font-semibold whitespace-nowrap ${styles.secondaryText}`}>Next: Seat {nextToAct}</span>
             </div>
+
+            {/* Header slot (ui#55): the multi-tabling pill bar gets its own slim
+                row on phones — the status strip above is too short for it. */}
+            {headerSlot && (
+                <div
+                    data-part="header-tables"
+                    className={`w-full flex items-center justify-center px-2 py-1 ${styles.subHeaderRoot}`}
+                    style={{ paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
+                >
+                    {headerSlot}
+                </div>
+            )}
 
             {/* Hamburger drawer */}
             {menuOpen && (
                 <>
                     <div className="fixed inset-0 z-[1999] bg-black/60" onClick={() => setMenuOpen(false)} />
                     <div
+                        data-part="menu-drawer"
                         className={`fixed top-0 right-0 bottom-0 z-[2000] w-[290px] max-w-[85vw] flex flex-col overflow-y-auto border-l-2 ${styles.headerRoot}`}
                         style={{
                             // Leave Table (the drawer's last row) must clear the home
@@ -249,7 +283,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                         }}
                     >
                         <div className="flex items-center justify-between pl-4 min-h-[44px] border-b border-white/10">
-                            <span className="text-white text-sm font-bold">Table menu</span>
+                            <span className="text-white text-sm font-bold">{t("table.menu")}</span>
                             <button
                                 onClick={() => setMenuOpen(false)}
                                 className="w-11 h-11 flex items-center justify-center text-white hover:opacity-80"
@@ -259,6 +293,14 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                             </button>
                         </div>
 
+                        {/* Flagship: the status strip is hidden, so the hand and whose turn live here */}
+                        {flagship && (
+                            <div className="px-4 py-2 border-b border-white/10 flex items-center gap-3" data-part="menu-hand">
+                                <span className={`text-xs font-semibold ${styles.secondaryText}`}>Hand #{handNumber}</span>
+                                <span className={`text-xs ${styles.secondaryText}`}>Next: Seat {nextToAct}</span>
+                            </div>
+                        )}
+
                         {/* Game info (read-only) */}
                         {gameOptions && (
                             <div className="px-4 py-2 border-b border-white/10">
@@ -266,7 +308,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                                     {gameFormat ? `${displayGameFormat(gameFormat, gameOptions.scheduledStartTime, formatGameFormatDisplay)} • ` : ""}
                                     Texas Hold'em
                                     <span className={`ml-1 ${styles.secondaryText}`}>
-                                        ({tableActivePlayers.length}/{gameOptions.maxPlayers} Players)
+                                        {runners ? `(${playersLabel(tableActivePlayers.length, gameOptions.maxPlayers, runners)})` : t("felt.playerCount", { current: tableActivePlayers.length, max: gameOptions.maxPlayers })}
                                     </span>
                                 </span>
                             </div>
@@ -274,7 +316,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
 
                         {/* Network */}
                         <div className="px-4 py-2 flex items-center gap-3 border-b border-white/10">
-                            <span className="text-xs text-gray-400">Network</span>
+                            <span className="text-xs text-gray-400">{t("table.network")}</span>
                             <NetworkSelector />
                         </div>
 
@@ -285,27 +327,27 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                         </button>
                         <div className={`${menuRowClass} cursor-default`}>
                             <ProfileAvatarButton title="Open avatar picker" className="min-w-[44px] min-h-[44px] flex items-center justify-center" />
-                            <span>Avatar / NFT badge</span>
+                            <span>{t("table.avatar")}</span>
                         </div>
 
                         {/* Sharing */}
                         <button className={menuRowClass} onClick={closeMenuAnd(handleCopyTableLink)}>
                             <FaCopy size={14} />
-                            <span>Copy Table Link</span>
+                            <span>{t("table.copyLink")}</span>
                         </button>
                         <button className={menuRowClass} onClick={closeMenuAnd(() => setShowQR(true))}>
                             <FaQrcode size={14} />
-                            <span>Share via QR Code</span>
+                            <span>{t("table.shareQr")}</span>
                         </button>
                         {handleOpenReplay && (
-                            <button className={menuRowClass} onClick={closeMenuAnd(handleOpenReplay)} disabled={replayHand === null} data-testid="open-replay">
+                            <button className={menuRowClass} onClick={closeMenuAnd(handleOpenReplay)} disabled={isNullish(replayHand)} data-testid="open-replay">
                                 <FaRedo size={14} />
-                                <span>{replayHand === null ? "Replay (no completed hand yet)" : `Replay hand #${replayHand}`}</span>
+                                <span>{isNullish(replayHand) ? "Replay (no completed hand yet)" : `Replay hand #${replayHand}`}</span>
                             </button>
                         )}
                         <button className={menuRowClass} onClick={closeMenuAnd(handleShareHand)}>
                             <FaShare size={14} />
-                            <span>Share this hand</span>
+                            <span>{t("table.shareHand")}</span>
                         </button>
                         <a
                             href={buildShareOnXUrl(buildHandShareUrl(window.location.origin, tableId, handNumber))}
@@ -316,7 +358,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
                             </svg>
-                            <span>Share on X</span>
+                            <span>{t("table.shareX")}</span>
                         </a>
 
                         {/* History / Settings panel. On phones the floating panel would
@@ -324,11 +366,11 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                             carries its own close button (ui#752 follow-up). */}
                         <button className={menuRowClass} onClick={closeMenuAnd(() => onOpenPanel("history"))}>
                             <LuHistory size={16} />
-                            <span>Hand history</span>
+                            <span>{t("table.handHistory")}</span>
                         </button>
                         <button className={menuRowClass} onClick={closeMenuAnd(() => onOpenPanel("settings"))}>
                             <IoSettingsOutline size={16} />
-                            <span>Settings</span>
+                            <span>{t("panel.settings")}</span>
                         </button>
 
                         {/* Top-up — disabled while in the current hand, same rule as the
@@ -340,13 +382,13 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                                 title={canTopUp ? "Add chips for the next hand" : "You can top up between hands — not while you're in the current hand."}
                             >
                                 <span>💰</span>
-                                <span>Top-Up Chips</span>
+                                <span>{t("table.topUp")}</span>
                             </button>
                         )}
 
                         {/* Table style — replaces the fixed bottom-left selector on mobile */}
-                        <button className={menuRowClass} onClick={onCycleTableStyle}>
-                            <span className="text-xs text-gray-400">Style</span>
+                        <button className={`${menuRowClass} table-style-menu-row`} onClick={onCycleTableStyle}>
+                            <span className="text-xs text-gray-400">{t("table.style")}</span>
                             <span>{TABLE_STYLE_LABELS[tableStyle]}</span>
                         </button>
 
@@ -362,7 +404,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                             role="switch"
                             aria-checked={seatAtBottom}
                         >
-                            <span className="text-xs text-gray-400">Seat</span>
+                            <span className="text-xs text-gray-400">{t("table.seat")}</span>
                             <span className={seatAtBottom ? "text-amber-300" : undefined}>
                                 {seatAtBottom ? "✓ " : ""}Seat me at 6 o&apos;clock
                             </span>
@@ -376,15 +418,15 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                         {canSitOut && (
                             <>
                                 <button className={menuRowClass} onClick={toggleNextHand} role="switch" aria-checked={nextHandChecked}>
-                                    <span className="text-xs text-gray-400">Sit out</span>
+                                    <span className="text-xs text-gray-400">{t("table.sitOut")}</span>
                                     <span className={nextHandChecked ? "text-amber-300" : undefined}>
-                                        {nextHandChecked ? "☑ " : "☐ "}Next hand
+                                        {nextHandChecked ? "☑ " : "☐ "}{t("table.nextHand")}
                                     </span>
                                 </button>
                                 <button className={menuRowClass} onClick={toggleNextBb} role="switch" aria-checked={nextBbQueued}>
-                                    <span className="text-xs text-gray-400">Sit out</span>
+                                    <span className="text-xs text-gray-400">{t("table.sitOut")}</span>
                                     <span className={nextBbQueued ? "text-amber-300" : undefined}>
-                                        {nextBbQueued ? "☑ " : "☐ "}Next big blind
+                                        {nextBbQueued ? "☑ " : "☐ "}{t("table.nextBigBlind")}
                                     </span>
                                 </button>
                             </>
@@ -397,7 +439,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                             <div className={`${menuRowClass} cursor-default hover:bg-transparent`}>
                                 <span className="animate-pulse w-2 h-2 rounded-full bg-blue-400 shrink-0" />
                                 <span className="text-blue-300 text-xs">
-                                    {isTableFull ? "Spectating — the table is full" : "Spectating — tap an open seat to join"}
+                                    {isTableFull ? t("table.spectatingFull") : t("table.spectatingTap")}
                                 </span>
                             </div>
                         )}
@@ -411,7 +453,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                                 onClick={closeMenuAnd(handleLeaveTableClick)}
                             >
                                 <RxExit size={16} />
-                                <span className="font-semibold">Leave Table</span>
+                                <span className="font-semibold">{t("table.leave")}</span>
                             </button>
                         )}
                     </div>
@@ -422,7 +464,7 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
             <Modal
                 isOpen={showQR}
                 onClose={() => setShowQR(false)}
-                title="Scan to Join Table"
+                title={t("table.scanToJoin")}
                 titleIcon={<FaQrcode size={16} />}
                 widthClass="w-80"
                 patternId="hexagons-qr-mobile"
@@ -430,13 +472,13 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
             >
                 <div className="flex flex-col items-center gap-4">
                     <div className="bg-white p-4 rounded-xl">
-                        <QRCodeSVG value={tableUrl} size={240} />
+                        <QRCodeSVG value={shareUrl} size={240} />
                     </div>
                     <button
                         onClick={() => setShowQR(false)}
                         className="w-full py-2 rounded-lg bg-gray-700 text-white text-sm font-semibold hover:bg-gray-600 transition-colors"
                     >
-                        Close
+                        {t("table.close")}
                     </button>
                 </div>
             </Modal>

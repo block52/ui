@@ -17,14 +17,13 @@ import { sitInAndWait } from "./sitInAndWait";
 import { sitOut, SIT_OUT_METHOD_NEXT_HAND, SIT_OUT_METHOD_NEXT_BB } from "./sitOut";
 import type { SitOutMethod } from "./sitOut";
 import { startNewHand } from "./startNewHand";
-import { useOptimisticAction, OptimisticAction } from "./useOptimisticAction";
-import type { OptimisticActionType } from "./useOptimisticAction";
 import { useAutoDeal } from "./useAutoDeal";
 import { useAutoPostBlinds } from "./useAutoPostBlinds";
 import { useAutoNewHand } from "./useAutoNewHand";
 import { useAutoFold } from "./useAutoFold";
 import { useCallClock } from "./useCallClock";
 import { callClock } from "./callClock";
+import { timeBank } from "./timeBank";
 import { useAutoMuck } from "./useAutoMuck";
 import { useAutoSitOutNextBB } from "./useAutoSitOutNextBB";
 import { usePreAction } from "./usePreAction";
@@ -51,17 +50,16 @@ export {
     SIT_OUT_METHOD_NEXT_HAND,
     SIT_OUT_METHOD_NEXT_BB,
     startNewHand,
-    useOptimisticAction,
-    OptimisticAction,
     useAutoDeal,
     useAutoPostBlinds,
     useAutoNewHand,
     useAutoFold,
     useCallClock,
     callClock,
+    timeBank,
     useAutoMuck,
     useAutoSitOutNextBB,
     usePreAction
 };
 
-export type { OptimisticActionType, SitInMethod, SitOutMethod };
+export type { SitInMethod, SitOutMethod };

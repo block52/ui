@@ -1,0 +1,1119 @@
+/*
+ * Chip and a Chair — a full table skin (table style "chipchair",
+ * Dzeezbtc/ui#40), drawn from the concept's demo (design/concepts/07-chip-and-a-chair).
+ *
+ * The table root carries data-skin="flagship" and data-look="chipchair": the
+ * flagship sheet supplies the shared plumbing (the clean top bar with "+ Table",
+ * the balance, and verify / radio / settings under it, the even seats, bets in
+ * front, banners and clocks), and everything you see is redrawn here in the
+ * concept's sticker look: ink outlines with hard shadows, a yellow rail round a
+ * green dotted felt, white cards with pink dotted backs, sticker plates with a
+ * square tile, Dela Gothic One over DM Sans. The round, overly phone table and
+ * the blue "You" bar are the concept's portrait; a big screen and a phone held
+ * sideways put the "You" panel and the actions in a column on the right
+ * (ChipChairDock). Same controls, same behaviour.
+ */
+@import url("https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap");
+
+/* ---------- palette ---------- */
+[data-look="chipchair"] {
+    --cc-paper: #fbfbf8;
+    --cc-ink: #0e0e10;
+    --cc-muted: #55555e;
+    --cc-yel: #ffd23f;
+    --cc-pink: #ff6fb5;
+    --cc-blue: #3d7bff;
+    --cc-grn: #22c55e;
+    --cc-red: #ff4d3d;
+    --cc-lav: #b9a2ff;
+    --cc-sky: #7fd4ff;
+    --cc-b: 3px solid var(--cc-ink);
+    --cc-sh: 4px 4px 0 var(--cc-ink);
+    --cc-sh-sm: 2px 2px 0 var(--cc-ink);
+    --cc-disp: "Dela Gothic One", ui-sans-serif, system-ui, sans-serif;
+    --cc-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    /* the flagship's palette, in the concept's colours, for the parts it draws */
+    --fs-bg: #fbfbf8;
+    --fs-bg-rgb: 251, 251, 248;
+    --fs-bg2: #ffffff;
+    --fs-bg3-rgb: 255, 255, 255;
+    --fs-glass-rgb: 255, 255, 255;
+    --fs-glass: #ffffff;
+    --fs-panel: #ffffff;
+    --fs-panel2: #ffffff;
+    --fs-line: rgba(14, 14, 16, 0.25);
+    --fs-line2: #0e0e10;
+    --fs-fg: #0e0e10;
+    --fs-muted: #55555e;
+    --fs-faint: #8a8a93;
+    --fs-vi: #3d7bff;
+    --fs-vi-rgb: 61, 123, 255;
+    --fs-vi-soft: #7fd4ff;
+    --fs-vi-mid: #3d7bff;
+    --fs-mag: #ff6fb5;
+    --fs-mag-rgb: 255, 111, 181;
+    --fs-blue: #3d7bff;
+    --fs-blue-rgb: 61, 123, 255;
+    --fs-cyan: #7fd4ff;
+    --fs-cyan2: #7fd4ff;
+    --fs-cyan-rgb: 127, 212, 255;
+    --fs-hot: #ff6fb5;
+    --fs-hot-rgb: 255, 111, 181;
+    --fs-gold: #ffd23f;
+    --fs-good: #22c55e;
+    --fs-grad: #ffd23f;
+    --fs-disp: "Dela Gothic One", ui-sans-serif, system-ui, sans-serif;
+    --fs-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+    --fs-mono: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+}
+[data-skin="flagship"][data-look="chipchair"] {
+    font-family: var(--cc-sans);
+    background: var(--cc-paper);
+    color: var(--cc-ink);
+}
+
+/* ---------- room: plain paper ---------- */
+[data-skin="flagship"][data-look="chipchair"] .flagship-background {
+    background: var(--cc-paper);
+}
+
+/* ---------- the table: a yellow rail round a green dotted felt, ink outlines, a hard shadow ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="rail"],
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="rail"] {
+    border: var(--cc-b) !important;
+    border-radius: 9999px !important;
+    background: var(--cc-yel) !important;
+    box-shadow: 8px 8px 0 var(--cc-ink) !important;
+    transform: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="rail"]::before,
+[data-skin="flagship"][data-look="chipchair"] [data-part="rail"]::after {
+    content: none !important;
+    display: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="felt"],
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="felt"] {
+    border: var(--cc-b) !important;
+    border-radius: 9999px !important;
+    background-color: var(--cc-grn) !important;
+    background-image: radial-gradient(rgba(14, 14, 16, 0.14) 1.5px, transparent 1.9px) !important;
+    background-size: 16px 16px !important;
+    box-shadow: inset 0 0 0 0 transparent !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="felt"]::before {
+    display: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="felt"]::after,
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="felt"]::after {
+    inset: 14% 9%;
+    border: 2.5px dashed rgba(0, 0, 0, 0.25);
+}
+/* the felt's name, big and faint */
+[data-skin="flagship"][data-look="chipchair"] .cc-logo {
+    position: absolute;
+    inset: 0;
+    transform: none;
+    opacity: 1;
+    pointer-events: none;
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-wordmark {
+    position: absolute;
+    left: 50%;
+    top: 74%;
+    transform: translate(-50%, -50%);
+    font-family: var(--cc-disp);
+    font-size: 40px;
+    color: rgba(0, 0, 0, 0.18);
+    white-space: nowrap;
+    text-transform: uppercase;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] .cc-wordmark {
+    top: 78%;
+    font-size: 30px;
+}
+
+/* ---------- cards: white, ink outline, big Dela ranks; backs pink with ink dots ---------- */
+[data-look="chipchair"] .fs-card {
+    border: 3px solid var(--cc-ink);
+    border-radius: 14% / 10%;
+    background: #fff;
+    color: var(--cc-ink);
+    font-family: var(--cc-disp);
+    box-shadow: 3px 3px 0 var(--cc-ink);
+}
+[data-look="chipchair"] .fs-card.fs-red {
+    color: var(--cc-red);
+}
+[data-look="chipchair"] .fs-card::after {
+    content: none;
+}
+[data-look="chipchair"] .fs-card .fs-r {
+    left: 10%;
+    top: 3%;
+    font-family: var(--cc-disp);
+    font-weight: 400;
+    font-size: 42cqw;
+    letter-spacing: -0.02em;
+}
+[data-look="chipchair"] .fs-card .fs-s {
+    left: 12%;
+    top: calc(6% + 42cqw);
+    font-size: 26cqw;
+    font-family: var(--cc-sans);
+}
+[data-look="chipchair"] .fs-card .fs-pip {
+    right: 8%;
+    bottom: 3%;
+    font-size: 50cqw;
+    font-family: var(--cc-sans);
+}
+[data-look="chipchair"] .fs-card.fs-back {
+    background-color: var(--cc-pink);
+    background-image: radial-gradient(var(--cc-ink) 1.4px, transparent 1.8px);
+    background-size: 7px 7px;
+    box-shadow: 2px 2px 0 var(--cc-ink);
+}
+[data-look="chipchair"] .fs-card.fs-back::after {
+    content: none;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="board-slot"] {
+    border: 2.5px dashed rgba(0, 0, 0, 0.22) !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.18);
+    box-shadow: none;
+}
+
+/* ---------- seats: the concept's sticker plate — a square tile with the seat, then the stack ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="seat-avatar"],
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [class*="avatarChip"] {
+    display: block !important;
+    position: absolute !important;
+    z-index: 6 !important;
+    top: 0 !important;
+    left: calc(50% - 75px + 8px) !important;
+    right: auto !important;
+    width: 38px !important;
+    height: 38px !important;
+    margin: 0 !important;
+    transform: none !important;
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] > div:last-child > div.absolute {
+    top: -8px !important;
+    z-index: 5;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] > div:last-child > div.h-\[55px\] {
+    height: 44px !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is([data-part="seat"], [data-part="hero-seat"]) .badge-container {
+    position: relative;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    justify-content: center;
+    gap: 0 !important;
+    width: max-content !important;
+    min-width: 128px !important;
+    margin: 0 auto;
+    padding: 5px 12px 5px 52px !important;
+    border-radius: 14px !important;
+    background: #fff !important;
+    border: var(--cc-b) !important;
+    box-shadow: var(--cc-sh) !important;
+    backdrop-filter: none;
+}
+/* the seat number sits on the tile, as the concept's initials */
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] .badge-number {
+    position: absolute !important;
+    z-index: 7;
+    left: 6px;
+    top: 50%;
+    width: 36px !important;
+    height: 36px !important;
+    transform: translateY(-50%);
+    display: grid !important;
+    place-items: center;
+    padding: 0 !important;
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 10px !important;
+    background: var(--cc-tile, var(--cc-lav)) !important;
+    box-shadow: none !important;
+    font-family: var(--cc-disp) !important;
+    font-weight: 400 !important;
+    font-size: 16px !important;
+    color: var(--cc-ink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="seat-avatar"] {
+    display: none !important;
+}
+[data-look="chipchair"] [data-testid$="seat-1"] { --cc-tile: var(--cc-yel); }
+[data-look="chipchair"] [data-testid$="seat-2"] { --cc-tile: var(--cc-pink); }
+[data-look="chipchair"] [data-testid$="seat-3"] { --cc-tile: var(--cc-sky); }
+[data-look="chipchair"] [data-testid$="seat-4"] { --cc-tile: var(--cc-lav); }
+[data-look="chipchair"] [data-testid$="seat-5"] { --cc-tile: var(--cc-grn); }
+[data-look="chipchair"] [data-testid$="seat-6"] { --cc-tile: var(--cc-red); }
+[data-look="chipchair"] [data-testid$="seat-7"] { --cc-tile: var(--cc-yel); }
+[data-look="chipchair"] [data-testid$="seat-8"] { --cc-tile: var(--cc-pink); }
+[data-look="chipchair"] [data-testid$="seat-9"] { --cc-tile: var(--cc-sky); }
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] .badge-number::before {
+    content: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] .badge-container::before {
+    content: "Seat";
+    font-family: var(--cc-sans);
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 1.1;
+    color: var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"] :is([data-part="seat"], [data-part="hero-seat"]) .badge-value {
+    font-family: var(--cc-disp) !important;
+    font-weight: 400 !important;
+    font-style: normal;
+    font-size: 17px !important;
+    line-height: 1.15;
+    white-space: nowrap;
+    color: var(--cc-ink) !important;
+}
+
+/* their two face-down cards poke out of the plate's top corner, small and fanned */
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="hole-cards"] .fs-card {
+    width: 30px !important;
+    border-width: 2px;
+    box-shadow: 2px 2px 0 var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="hole-cards"] .fs-card + .fs-card {
+    margin-left: -20px !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"][data-card-side="left"] [data-part="hole-cards"] .fs-card + .fs-card {
+    margin-right: -20px !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"][data-card-side="right"] [data-part="hole-cards"] {
+    left: calc(50% + 46px);
+    top: -26px;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"][data-card-side="left"] [data-part="hole-cards"] {
+    right: calc(50% + 46px);
+    top: -26px;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"][data-card-side="up"] [data-part="hole-cards"] {
+    left: calc(50% + 46px);
+    top: -26px;
+    transform: none;
+}
+/* shown at showdown: they flip over and grow, side by side over the plate */
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="hole-cards"][data-shown] {
+    top: -64px !important;
+    z-index: 8;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="hole-cards"][data-shown] .fs-card {
+    width: 48px !important;
+    box-shadow: 3px 3px 0 var(--cc-ink);
+    animation: cc-show-flip 0.6s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="hole-cards"][data-shown] .fs-card + .fs-card {
+    margin-left: -6px !important;
+    animation-delay: 0.12s;
+}
+@keyframes cc-show-flip {
+    0% {
+        transform: perspective(300px) rotateY(90deg) scale(0.7);
+    }
+    100% {
+        transform: perspective(300px) rotateY(0deg) scale(1);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-skin="flagship"][data-look="chipchair"] [data-part="seat"] [data-part="hole-cards"][data-shown] .fs-card {
+        animation: none;
+    }
+}
+
+/* ---------- you: a sky-blue sticker plate with "You's here" on top ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] .badge-container {
+    min-width: 0 !important;
+    width: max-content !important;
+    padding: 6px 16px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    background: var(--cc-sky) !important;
+    overflow: visible;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] :is(.badge-number, .badge-leading) {
+    display: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] .seat-banner-box {
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: 2px 2px 0 var(--cc-ink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="turn-clock-seconds"] {
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] .badge-value::before {
+    content: "You ·";
+    margin-right: 8px;
+    font-family: var(--cc-sans);
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] .badge-container::after {
+    content: "You're here";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform: translate(-50%, -125%) rotate(-3deg);
+    padding: 2px 10px;
+    border: 2.5px solid var(--cc-ink);
+    border-radius: 8px;
+    background: var(--cc-pink);
+    font-family: var(--cc-sans);
+    font-weight: 900;
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--cc-ink);
+    box-shadow: 2px 2px 0 var(--cc-ink);
+}
+/* your big cards: at your seat upright (the concept's portrait); in the column on a big screen */
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card {
+    opacity: 1;
+    width: 92px !important;
+    box-shadow: 5px 5px 0 var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="hero-seat"] [data-part="hole-cards"] {
+    display: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="hero-seat"] .badge-container::after {
+    content: none;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="hero-seat"] .time-bank-clock {
+    display: none !important;
+}
+
+/* ---------- dealer: a white "D" disc, ink outline ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat-dealer"] {
+    background: #fff !important;
+    border: 2.5px solid var(--cc-ink) !important;
+    box-shadow: var(--cc-sh-sm) !important;
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat-dealer"]::after {
+    content: none !important;
+}
+
+/* ---------- pot and bets: sticker pills ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="pot"],
+[data-skin="flagship"][data-look="chipchair"] .pot-display {
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: 3px 3px 0 var(--cc-ink) !important;
+    color: var(--cc-ink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="pot"] :is(.fs-pot-name, .fs-pot-value) {
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="pot"] .fs-pot-name {
+    font-family: var(--cc-sans);
+    font-weight: 800;
+}
+[data-skin="flagship"][data-look="chipchair"] .chip-position [class*="bg-[#00000054]"] {
+    background: transparent !important;
+}
+[data-skin="flagship"][data-look="chipchair"] .chip-position [class*="bg-[#00000054]"] > span[class*="text-[#dbd3d3]"] {
+    margin-left: 4px;
+    padding: 0 8px;
+    border: 2.5px solid var(--cc-ink);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 2px 2px 0 var(--cc-ink);
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp);
+    font-weight: 400 !important;
+    font-size: 16px;
+    line-height: 1.5;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.pot-pill-label, .chip-caption) {
+    color: var(--cc-ink) !important;
+    background: none !important;
+    border: 0 !important;
+}
+
+/* ---------- the "Sticker chips" (BadBeatChip, look "chipchair") ----------
+ * Chip and a Chair's own set: a flat chip in its colour with a thick ink edge
+ * and a hard ink shadow, six chunky blocks round the rim (white; ink on the
+ * white chip), and a white face in the middle with the value in Dela Gothic
+ * and a tiny chair under it. Stacks look hand-piled: each chip a touch off
+ * centre and turned (the highest value stays at the bottom, flatChipStack).
+ */
+[data-look="chipchair"] .bb-chip {
+    display: grid;
+    place-items: center;
+    border: max(1.5px, calc(var(--chip, 30px) * 0.07)) solid var(--cc-ink, #0e0e10);
+    background:
+        radial-gradient(circle closest-side, transparent 0 64%, var(--cc-ink, #0e0e10) 64% 70%, transparent 70%),
+        radial-gradient(circle closest-side, var(--c) 0 70%, transparent 70%),
+        repeating-conic-gradient(from -15deg, var(--slash) 0 30deg, var(--c) 30deg 60deg);
+    box-shadow: max(1.5px, calc(var(--chip, 30px) * 0.06)) max(1.5px, calc(var(--chip, 30px) * 0.06)) 0 var(--cc-ink, #0e0e10);
+}
+[data-look="chipchair"] .bb-chip::after {
+    content: none;
+}
+[data-look="chipchair"] .bb-chip-face {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: 60%;
+    height: 60%;
+    border-radius: 50%;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M3 1l.6 4.5H8M3.6 5.5L3 9M8 5.5l.5 3.5' fill='none' stroke='%230e0e10' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center 88% / 28% no-repeat,
+        #fff;
+    color: var(--cc-ink, #0e0e10);
+    font-family: "Dela Gothic One", ui-sans-serif, system-ui, sans-serif;
+    font-size: calc(var(--chip, 30px) * 0.24);
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+[data-look="chipchair"] .bb-chip-face b {
+    font-weight: 400;
+    transform: translateY(-14%);
+}
+[data-look="chipchair"] .bb-chip-face[data-len="3"] {
+    font-size: calc(var(--chip, 30px) * 0.18);
+}
+[data-look="chipchair"] .bb-chip-face[data-len="4"] {
+    font-size: calc(var(--chip, 30px) * 0.145);
+}
+/* hand-piled: every chip a touch off centre and turned */
+[data-look="chipchair"] .bb-chip:nth-child(3n + 1) {
+    translate: 1px 0;
+    rotate: -7deg;
+}
+[data-look="chipchair"] .bb-chip:nth-child(3n + 2) {
+    translate: -1.5px 0;
+    rotate: 5deg;
+}
+[data-look="chipchair"] .bb-chip:nth-child(3n) {
+    translate: 0.5px 0;
+    rotate: -2deg;
+}
+
+/* ---------- what a player just did: a blue sticker tag ---------- */
+[data-skin="flagship"][data-look="chipchair"] .seat-banner-box:has(.action-display-content) {
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 8px !important;
+    background: var(--cc-sky) !important;
+    box-shadow: 2px 2px 0 var(--cc-ink) !important;
+    transform: rotate(-4deg);
+}
+[data-skin="flagship"][data-look="chipchair"] .seat-banner-box :is(.action-display-text, .action-display-amount) {
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-sans) !important;
+    font-weight: 800 !important;
+    text-transform: none;
+}
+
+/* ---------- whose turn on the table: the clock in red and yellow stripes ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="turn-clock-fill"] {
+    background: repeating-linear-gradient(-45deg, var(--cc-red) 0 7px, var(--cc-yel) 7px 14px) !important;
+}
+/* the dock says whose turn it is and your hand */
+[data-skin="flagship"][data-look="chipchair"] [data-part="turn-status"],
+[data-skin="flagship"][data-look="chipchair"] [data-part="hand-strength"] {
+    display: none !important;
+}
+
+/* ---------- top bar: back, the game, "+ Table", balance; verify / radio / settings under it, as stickers ---------- */
+[data-look="chipchair"] .fs-topbar {
+    background: #fff !important;
+    border-bottom: var(--cc-b) !important;
+    color: var(--cc-ink);
+}
+[data-look="chipchair"] .fs-topbar-game {
+    font-family: var(--cc-disp) !important;
+    font-weight: 400 !important;
+    text-transform: uppercase;
+    color: var(--cc-ink) !important;
+}
+[data-look="chipchair"] .fs-topbar-stakes {
+    padding: 1px 8px;
+    border: 2.5px solid var(--cc-ink);
+    border-radius: 8px;
+    background: var(--cc-yel);
+    box-shadow: 2px 2px 0 var(--cc-ink);
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-sans) !important;
+    font-weight: 800;
+}
+[data-look="chipchair"] .fs-topbar-back,
+[data-look="chipchair"] .fs-topbar-balance,
+[data-look="chipchair"] .fs-topbar-tools > button {
+    border: var(--cc-b) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    box-shadow: var(--cc-sh) !important;
+    color: var(--cc-ink) !important;
+}
+[data-look="chipchair"] .fs-topbar-balance {
+    font-family: var(--cc-disp) !important;
+}
+[data-look="chipchair"] .fs-topbar-tools > button[aria-expanded="true"],
+[data-look="chipchair"] .fs-topbar-tools > button[data-playing] {
+    background: var(--cc-yel) !important;
+}
+[data-look="chipchair"] .fs-topbar-slot button,
+[data-look="chipchair"] .fs-topbar :is(button, a):has(> svg + span, > span):not(.fs-topbar-back):not(.fs-topbar-balance) {
+    border-color: var(--cc-ink);
+}
+
+[data-look="chipchair"] :is([data-part="header-slot"] button, .b52-mt-add, .b52-mt-add:hover) {
+    height: 34px !important;
+    padding: 4px 14px !important;
+    border: var(--cc-b) !important;
+    border-radius: 12px !important;
+    background: var(--cc-pink) !important;
+    box-shadow: var(--cc-sh) !important;
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp) !important;
+    font-weight: 400 !important;
+    text-transform: uppercase;
+}
+
+/* ---------- the action panel: sticker buttons ---------- */
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise, .btn-deal, .btn-small-blind, .btn-big-blind) {
+    border: var(--cc-b) !important;
+    border-radius: 14px !important;
+    box-shadow: var(--cc-sh) !important;
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp) !important;
+    font-weight: 400 !important;
+    font-size: 19px !important;
+    text-transform: uppercase;
+    transform: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) * {
+    color: var(--cc-ink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) :is(span, small) {
+    font-family: var(--cc-sans) !important;
+    font-weight: 800 !important;
+    font-size: 14px !important;
+    text-transform: none;
+}
+[data-skin="flagship"][data-look="chipchair"] .btn-fold {
+    background: #fff !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-check, .btn-call, .btn-small-blind, .btn-big-blind) {
+    background: var(--cc-grn) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-raise, .btn-deal) {
+    background: var(--cc-yel) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise):active {
+    transform: translate(2px, 2px) !important;
+    box-shadow: 2px 2px 0 var(--cc-ink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-pot, .btn-all-in) {
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: 3px 3px 0 var(--cc-ink) !important;
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-sans) !important;
+    font-weight: 800 !important;
+}
+[data-skin="flagship"][data-look="chipchair"] .btn-all-in {
+    background: var(--cc-pink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] :is(.btn-pot, .btn-all-in):disabled {
+    opacity: 0.45;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] :is(button, input:not([type="range"])) {
+    border: 2.5px solid var(--cc-ink) !important;
+    border-radius: 10px !important;
+    background: #fff !important;
+    box-shadow: 3px 3px 0 var(--cc-ink) !important;
+    color: var(--cc-ink) !important;
+    font-family: var(--cc-disp) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] input[type="range"]::-webkit-slider-thumb {
+    background: var(--cc-yel) !important;
+    border: 2.5px solid var(--cc-ink) !important;
+    box-shadow: 2px 2px 0 var(--cc-ink) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] input[type="range"] {
+    accent-color: var(--cc-yel);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] .btn-slider {
+    background: var(--cc-yel) !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="action-panel"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="action-panel"]:not(:has(button, input)) {
+    display: none !important;
+}
+
+/* ---------- "Seat me" and "Top up chips": stickers on the left ---------- */
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat-at-bottom"],
+[data-skin="flagship"][data-look="chipchair"] [data-part="top-up"] {
+    border: var(--cc-b) !important;
+    border-radius: 12px !important;
+    background: #fff !important;
+    box-shadow: var(--cc-sh) !important;
+    color: var(--cc-ink) !important;
+    width: max-content !important;
+    max-width: 100%;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="seat-at-bottom"] span {
+    color: var(--cc-ink) !important;
+    font-weight: 800;
+}
+
+/* =====================================================================
+ * The "You" panel (ChipChairDock) and the action panel
+ * ===================================================================== */
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] {
+    position: fixed;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background: #fff;
+    color: var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-you"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 18px;
+    background: var(--cc-sky);
+    border-bottom: var(--cc-b);
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-you-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-tile {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: var(--cc-b);
+    border-radius: 10px;
+    background: var(--cc-yel);
+    font-family: var(--cc-disp);
+    font-size: 15px;
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-you-name {
+    font-weight: 800;
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-you-stack {
+    margin-left: auto;
+    font-family: var(--cc-disp);
+    font-weight: 400;
+    font-size: 26px;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-hero-cards"] {
+    display: flex;
+    gap: 12px;
+    padding-block: 4px;
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-hero-card {
+    width: 96px;
+    box-shadow: 5px 5px 0 var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-hero-card:first-child {
+    transform: rotate(-5deg);
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-hero-card + .cc-hero-card {
+    transform: rotate(4deg);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"][data-folded] [data-part="cc-hero-cards"] {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-strength,
+[data-skin="flagship"][data-look="chipchair"] .cc-status {
+    padding: 5px 14px;
+    border: var(--cc-b);
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 3px 3px 0 var(--cc-ink);
+    font-weight: 800;
+    white-space: nowrap;
+}
+[data-skin="flagship"][data-look="chipchair"] .cc-status span {
+    font-weight: 500;
+    color: var(--cc-muted);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"][data-mine] .cc-status {
+    background: var(--cc-yel);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-log"] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 18px;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-log"] * {
+    color: var(--cc-ink) !important;
+    opacity: 1 !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-log"] h3 {
+    display: none;
+    margin: 0 0 6px;
+    font-family: var(--cc-disp);
+    font-weight: 400;
+    font-size: 15px;
+    text-transform: uppercase;
+    color: var(--cc-muted);
+}
+
+/* the time bank: a goofy alarm clock sticker that wobbles when it's yours to use */
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    padding: 4px;
+    border: var(--cc-b);
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: var(--cc-sh);
+    transform: rotate(-8deg);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock-icon {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock::before {
+    content: none;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock .tbc-hand-minute {
+    stroke: var(--cc-red);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock .tbc-body {
+    fill: var(--cc-yel);
+    stroke: var(--cc-ink);
+    stroke-width: 2.2;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock .tbc-face {
+    fill: #fff;
+    stroke: var(--cc-ink);
+    stroke-width: 1.4;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock :is(.tbc-bell, .tbc-pin) {
+    fill: var(--cc-pink);
+    stroke: var(--cc-ink);
+    stroke-width: 1.6;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock :is(.tbc-hand, .tbc-leg, .tbc-hammer, .tbc-tick) {
+    stroke: var(--cc-ink);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock-seconds {
+    position: absolute;
+    top: auto;
+    left: auto;
+    right: -12px;
+    bottom: -8px;
+    min-width: 0;
+    line-height: 1.4;
+    padding: 0 6px;
+    border: 2.5px solid var(--cc-ink);
+    border-radius: 8px;
+    background: var(--cc-pink);
+    box-shadow: 2px 2px 0 var(--cc-ink);
+    font-family: var(--cc-disp);
+    font-size: 12px;
+    color: var(--cc-ink);
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock-ready {
+    animation: cc-wobble 1.2s ease-in-out infinite;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock-running {
+    animation: cc-ring 0.18s linear infinite;
+    background: var(--cc-yel);
+}
+@keyframes cc-wobble {
+    0%,
+    100% {
+        transform: rotate(-8deg);
+    }
+    50% {
+        transform: rotate(8deg) scale(1.06);
+    }
+}
+@keyframes cc-ring {
+    0%,
+    100% {
+        transform: rotate(-6deg);
+    }
+    50% {
+        transform: rotate(6deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-skin="flagship"][data-look="chipchair"] [data-part="cc-dock"] .time-bank-clock {
+        animation: none !important;
+    }
+}
+
+/* ----- a big screen: the column on the right (stageGeometry CHIPCHAIR_COLUMN.desktop) ----- */
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="cc-dock"] {
+    top: 130px;
+    right: 0;
+    bottom: 0;
+    width: 400px;
+    border-top: var(--cc-b);
+    border-left: var(--cc-b);
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="cc-you"] .time-bank-clock {
+    position: absolute;
+    left: 18px;
+    top: 70px;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="cc-you"] {
+    position: relative;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="footer"] {
+    z-index: 45 !important;
+    left: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 400px !important;
+    height: auto !important;
+    padding: 14px 18px calc(env(safe-area-inset-bottom) + 14px) !important;
+    background: #fff !important;
+    border-top: var(--cc-b) !important;
+    border-left: var(--cc-b) !important;
+    backdrop-filter: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="footer"] > div,
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="footer"] > div > div:not([data-part]) {
+    position: relative !important;
+    height: auto !important;
+    max-width: none !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    bottom: auto !important;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="action-panel"] {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+    width: 100% !important;
+    margin: 0 !important;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="action-panel"] > * {
+    margin: 0 !important;
+}
+/* the concept's order: bet sizes, slider + amount, then Fold / Call over a long Raise */
+[data-skin="flagship"][data-look="chipchair"] [data-part="action-panel"] > :has(> .btn-pot) {
+    order: 1;
+    display: grid !important;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px !important;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] {
+    order: 2;
+}
+[data-skin="flagship"][data-look="chipchair"] [data-part="action-panel"] > :has(> :is(.btn-fold, .btn-check, .btn-call)) {
+    order: 3;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px !important;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="action-panel"] > :has(> :is(.btn-fold, .btn-check, .btn-call)) .btn-raise {
+    grid-column: 1 / -1;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) :is(.btn-fold, .btn-check, .btn-call, .btn-raise) {
+    height: 56px !important;
+}
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) :is(.btn-pot, .btn-all-in) {
+    height: 34px !important;
+}
+/* the corner buttons stay clear of the column */
+[data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="side-actions"] {
+    right: calc(400px + 18px) !important;
+}
+
+/* ----- a phone held sideways: the same column, narrower (CHIPCHAIR_COLUMN.phone) ----- */
+@media (orientation: landscape) and (max-height: 500px) {
+    [data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="cc-dock"] {
+        top: 48px !important;
+        width: 290px !important;
+    }
+    /* verify / radio / settings sit along the top of the blue panel; you go under them */
+    [data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="cc-you"] {
+        padding-top: 44px;
+    }
+    [data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) .cc-status {
+        display: none;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] :is(span, p):not(:has(*)) {
+        display: none !important;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="cc-you"] {
+        gap: 6px;
+        padding: 8px 12px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="cc-you"] .time-bank-clock {
+        position: static !important;
+        width: 40px;
+        height: 40px;
+    }
+    [data-skin="flagship"][data-look="chipchair"] .cc-tile {
+        width: 30px;
+        height: 30px;
+        font-size: 12px;
+    }
+    [data-skin="flagship"][data-look="chipchair"] .cc-you-stack {
+        font-size: 19px;
+    }
+    [data-skin="flagship"][data-look="chipchair"] .cc-hero-card {
+        width: 46px;
+        box-shadow: 3px 3px 0 var(--cc-ink);
+    }
+    [data-skin="flagship"][data-look="chipchair"] :is(.cc-strength, .cc-status) {
+        padding: 2px 9px;
+        font-size: 12px;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="cc-log"] {
+        display: none;
+    }
+    [data-skin="flagship"][data-look="chipchair"]:not([data-orient="portrait"]) [data-part="footer"] {
+        width: 290px !important;
+        padding: 8px 10px !important;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="action-panel"] {
+        gap: 6px !important;
+    }
+    [data-skin="flagship"][data-look="chipchair"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) {
+        height: 40px !important;
+        font-size: 15px !important;
+    }
+    [data-skin="flagship"][data-look="chipchair"] :is(.btn-pot, .btn-all-in) {
+        height: 26px !important;
+        font-size: 10.5px !important;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="raise-slider"] :is(button, input:not([type="range"])) {
+        height: 30px !important;
+        font-size: 13px !important;
+    }
+    [data-skin="flagship"][data-look="chipchair"] [data-part="side-actions"] {
+        right: calc(290px + 8px) !important;
+    }
+}
+
+/* between hands, with no buttons to press, the dock shows "This hand" (upright and sideways phones too) */
+[data-skin="flagship"][data-look="chipchair"]:not(:has(:is(.btn-fold, .btn-check, .btn-call, .btn-deal))) [data-part="cc-log"] {
+    display: block;
+    padding: 6px 14px;
+}
+
+/* ----- an upright phone: the concept's blue "You" bar over the bet buttons (CHIPCHAIR_PORTRAIT_DOCK) ----- */
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="cc-dock"] {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(250px + env(safe-area-inset-bottom));
+    border-top: var(--cc-b);
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="cc-you"] {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] .cc-you-row {
+    width: auto;
+    gap: 8px;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] .cc-tile {
+    width: 32px;
+    height: 32px;
+    font-size: 12px;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] .cc-you-stack {
+    font-size: 21px;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="cc-hero-cards"],
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] .cc-status,
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="cc-log"] {
+    display: none;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="cc-you"] .time-bank-clock {
+    width: 44px;
+    height: 44px;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] .cc-strength {
+    margin-left: auto;
+    padding: 4px 10px;
+    font-size: 13px;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="footer"] {
+    z-index: 45 !important;
+    left: 0 !important;
+    right: 0;
+    bottom: 0 !important;
+    width: auto !important;
+    padding: 0 12px calc(env(safe-area-inset-bottom) + 10px) !important;
+    background: none !important;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="action-panel"] {
+    display: flex !important;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 !important;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="action-panel"] > :has(> :is(.btn-fold, .btn-check, .btn-call)) {
+    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 8px !important;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) {
+    height: 48px !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 0 4px !important;
+    gap: 4px !important;
+    font-size: 13px !important;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] :is(.btn-fold, .btn-check, .btn-call, .btn-raise) :is(span, small) {
+    font-size: 11px !important;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] :is(.btn-pot, .btn-all-in) {
+    height: 30px !important;
+    font-size: 12px !important;
+}
+[data-skin="flagship"][data-look="chipchair"][data-orient="portrait"] [data-part="raise-slider"] :is(button, input:not([type="range"])) {
+    height: 32px !important;
+}

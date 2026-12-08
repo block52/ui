@@ -89,6 +89,11 @@ Parses share-link params on `/table/{id}`:
 
 The share buttons copy the `?hand=N` form (`buildHandShareUrl`), which keeps working after the hand ends.
 
+### Provably Fair Verification
+
+#### `useHandVerification({ tableId, handNumber, holeCardsPerPlayer, phase, enabled })`
+The chain evidence for a finished hand and its verification (ui#972), behind the table's **Provably fair** tab and its *Verify this hand* window. It reads the `hand_started` tx (its new-hand message carries `seed=<hex>`, read from the REST tx), the `hand_ended` tx (its `hand_completed` event carries the board and the hands shown at showdown) and the public state at that block (the dealt-in seats, used only while it is still that hand's state), on the current node then the official history node. `utils/provablyFair.ts` recomputes the deck from the seed (the SDK's `Deck.shuffleFromSeed`, the chain's shuffle) and checks the board and every shown hand against the engine's deal order. A hand that is still running (`phase === "running"`) is never fetched: its seed would give every card away.
+
 ### Table Discovery & Configuration
 
 #### `useFindGames()`
@@ -193,11 +198,12 @@ Displays Sit & Go tournament results and prize distribution.
 const { results, prizes, isComplete } = useSitAndGoPlayerResults();
 ```
 
-> **Note:** Sit & Go joins go through the transport-aware `joinTable()`
-> (`hooks/playerActions/joinTable.ts`) like every other join, which resolves a
-> concrete empty seat and routes through the active transport (gateway by
-> default, ui#440). The old `useSitAndGoPlayerJoinRandomSeat` hook — chain-direct
-> with the seat-0 "random" sentinel — was removed.
+> **Note:** Sit & Go joins go through `joinTable()`
+> (`hooks/playerActions/joinTable.ts`) like every other join. At a Sit & Go or
+> tournament the seat is drawn at random from the empty seats
+> (`utils/seatDraw.ts`, ui#969) and redrawn if another join takes it first; a
+> requested seat is ignored. The old `useSitAndGoPlayerJoinRandomSeat` hook —
+> chain-direct with the seat-0 "random" sentinel — was removed.
 
 ### Winner Display
 
@@ -346,7 +352,7 @@ Available actions:
 - `callHand()` - Call current bet
 - `checkHand()` - Check (no bet)
 - `foldHand()` - Fold hand
-- `joinTable()` - Join table at specific seat
+- `joinTable()` - Join a table: the chosen seat at a cash table, a drawn seat at a Sit & Go
 - `leaveTable()` - Leave current table
 - `sitIn()` - Return from sitting out
 - `sitOut()` - Sit out from action
@@ -377,22 +383,6 @@ const {
 
 **Uses:** Game state + blockchain legal actions
 **Updates:** On every action and game state change
-
-#### `useOptimisticAction()`
-Implements optimistic UI updates for player actions.
-
-```typescript
-const {
-  executeAction,
-  isOptimistic,
-  revertAction
-} = useOptimisticAction();
-```
-
-**Pattern:**
-1. Update UI immediately (optimistic)
-2. Submit to blockchain
-3. Confirm or revert on response
 
 ---
 
@@ -614,9 +604,11 @@ processed strictly one at a time and annotated as they arrive, instead of every
 consumer reverse-engineering "what happened" by diffing consecutive snapshots. It
 runs on two tracks:
 
-- **Logical track** — every snapshot updates `setLatestGameState` immediately at
-  ingest (zero added latency). Action submission and submission decisions (e.g.
-  `useAutoNewHand`) read this track so they never act on a stale action index.
+- **Logical track** — every snapshot updates the table's `LogicalTrack` (the
+  bus's `setLatestGameState` option) immediately at ingest (zero added latency).
+  Each `GameStateProvider` owns one track (ui#834), read with `useLogicalTrack()`,
+  which throws outside a provider. Action submission and submission decisions
+  (e.g. `useAutoNewHand`) read this track so they never act on a stale action index.
 - **Rendered track** — the queue drains into `setGameState` at the pace the
   decorations dictate (e.g. `showdownHold` holds the winner banner ~2s while the
   next hand deals behind it). Everything visual reads this track via

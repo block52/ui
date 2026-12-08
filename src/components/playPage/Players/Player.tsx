@@ -1,16 +1,16 @@
 import * as React from "react";
-import { memo, useMemo, useCallback, useState, useEffect } from "react";
+import { memo, useMemo, useCallback } from "react";
 import Badge from "../common/Badge";
+import { TimeBankClock } from "../common/TimeBankClock";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
 import { useWinnerCards } from "../../../hooks/game/useWinnerCards";
 import { usePlayerData } from "../../../hooks/player/usePlayerData";
 import { usePlayerTimer } from "../../../hooks/player/usePlayerTimer";
-import { useParams } from "react-router-dom";
-import type { PlayerProps } from "../../../types/index";
-import { useGameStateContext } from "../../../context/GameStateContext";
+import { useTableId } from "../../../context/TableIdContext";
+import type { PlayerProps } from "@block52/poker-ui-core/types/index";
 import { useDealerPosition } from "../../../hooks/game/useDealerPosition";
 import { getCardImageUrl } from "../../../utils/cardImages";
-import { winnerCardHighlight } from "../../../utils/holeCardLayout";
+import { winnerCardHighlight } from "@block52/poker-ui-core/utils/holeCardLayout";
 import { HoleCardRow } from "./HoleCardRow";
 import { useSitAndGoPlayerResults } from "../../../hooks/game/useSitAndGoPlayerResults";
 import { useAllInEquity } from "../../../hooks/player/useAllInEquity";
@@ -18,18 +18,23 @@ import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext"
 import { useNetwork } from "../../../context/NetworkContext";
 import { useActionSubmit } from "../../../context/ActionSubmitContext";
 import { SIT_IN_METHOD_POST_NOW, sitIn } from "../../../hooks/playerActions";
-import { hasElements } from "../../../utils/guards";
-import { getSeatOpacityClass } from "../../../utils/seatOpacity";
+import { hasElements } from "@block52/ui-sdk/helpers";
+import { getSeatOpacityClass } from "@block52/poker-ui-core/utils/seatOpacity";
+import SeatChatBubble from "../../../chat/SeatChatBubble";
 import styles from "./PlayersCommon.module.css";
 import { NftAvatarImage } from "../../profile/NftAvatarImage";
+import { seatGradient } from "../../../utils/cardFace";
 
 const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
     ({ left, top, index, currentIndex: _currentIndex, color, status: _status, uiPosition }) => {
-        const { id } = useParams<{ id: string }>();
+        const id = useTableId();
         const { playerData, stackValue, isFolded, isAllIn, isSeated, isSittingOut, holeCards, round } = usePlayerData(index);
         const { winnerInfo, winnerBySeat } = useWinnerInfo();
         const winnerCards = useWinnerCards();
-        const { extendTime, canExtend, isCurrentUserTurn, isActive: isTurnTimerActive } = usePlayerTimer(id, index);
+        const { isActive: isTurnTimerActive } = usePlayerTimer(id, index);
+
+        // The time bank alarm clock sits on our own pill, opposite the seat number (ui#19).
+        const timeBankClock = useMemo(() => <TimeBankClock tableId={id} seat={index} />, [id, index]);
 
         const { dealerSeat } = useDealerPosition();
         const { equities, shouldShow: shouldShowEquity } = useAllInEquity();
@@ -59,36 +64,6 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
         const tournamentResult = useMemo(() => {
             return isSitAndGo ? getSeatResult(index) : null;
         }, [getSeatResult, isSitAndGo, index]);
-
-        // State for extension UI feedback
-        const [isExtending, setIsExtending] = useState(false);
-
-        // Handle time extension
-        const _handleExtendTime = () => {
-            setIsExtending(true);
-
-            // Use the timer hook's extend function
-            extendTime?.();
-
-            // Show brief feedback then reset
-            setTimeout(() => {
-                setIsExtending(false);
-            }, 1500);
-        };
-
-        // Reset extending state when it's not the player's turn
-        useEffect(() => {
-            if (!isCurrentUserTurn) {
-                setIsExtending(false);
-            }
-        }, [isCurrentUserTurn]);
-
-        // Get player count to determine if timer should be active
-        const { gameState } = useGameStateContext();
-        const playerCount = gameState?.players?.length || 0;
-
-        // Only show timer extension when there are 2+ players
-        const shouldShowTimerExtension = playerCount >= 2 && canExtend && isCurrentUserTurn && !isExtending;
 
         // 1) detect when any winner exists
         const hasWinner = useMemo(() => hasElements(winnerInfo), [winnerInfo]);
@@ -121,6 +96,7 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
                     cards={holeCards.map((card, i) => ({
                         key: `${i}-${card}`,
                         src: getCardImageUrl(card),
+                        code: card,
                         alt: `Card ${i + 1}`,
                         highlight: winnerCardHighlight(card, isWinner, winnerCards),
                         onError: () => console.error(`❌ Player ${index} card${i + 1} failed to load:`, getCardImageUrl(card))
@@ -149,9 +125,12 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
         return (
             <div
                 key={index}
+                data-part="hero-seat"
                 className={`${opacityClass} absolute flex flex-col justify-center w-[160px] h-[140px] transform -translate-x-1/2 -translate-y-1/2 cursor-pointer ${styles.secondaryText} ${styles.positionTransition}`}
                 style={containerStyle}
             >
+                {/* Table chat (block52-chat#3): this player's sticker or message pops up above the seat. */}
+                <SeatChatBubble address={playerData?.address} />
                 {/* Development Mode Debug Info */}
                 {import.meta.env.VITE_NODE_ENV === "development" && (
                     <div className="absolute top-[-60px] left-1/2 transform -translate-x-1/2 bg-black bg-opacity-80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap z-50 border border-green-400">
@@ -163,8 +142,12 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
                         <div className="text-orange-300">Addr: ...{playerData?.address ? playerData.address.slice(-3) : "N/A"}</div>
                     </div>
                 )}
-                <div className="flex justify-center gap-1">{renderCards()}</div>
+                <div className="flex justify-center gap-1" data-part="hole-cards">{renderCards()}</div>
                 <div className="relative flex flex-col justify-end mt-[-6px] mx-1">
+                    {/* Flagship skin only: the round gradient avatar (its stylesheet shows it) */}
+                    <span data-part="seat-avatar" aria-hidden="true" style={{ background: seatGradient(index) }} />
+                    {/* Flagship skin only: the dealer button sits on your plate */}
+                    {isDealer && <span data-part="seat-dealer" aria-label="Dealer">D</span>}
                     {selectedAvatarUrl && (
                         <NftAvatarImage
                             src={selectedAvatarUrl}
@@ -181,8 +164,6 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
                             count={index}
                             value={stackValue}
                             color={color}
-                            canExtend={shouldShowTimerExtension}
-                            // onExtend={shouldShowTimerExtension ? handleExtendTime : undefined}
                             tournamentPlace={tournamentResult?.place}
                             tournamentPayout={tournamentResult?.payout}
                             isWinner={isWinner}
@@ -196,6 +177,7 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
                             isSittingOut={isSittingOut}
                             playerEquity={playerEquity}
                             onSitIn={isSittingOut ? handleSitInFromBadge : undefined}
+                            leading={timeBankClock}
                         />
                     </div>
 

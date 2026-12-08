@@ -1,21 +1,23 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { useMinAndMaxBuyIns } from "../../hooks/game/useMinAndMaxBuyIns";
 import { useNavigate } from "react-router-dom";
-import { formatUSDCToSimpleDollars } from "../../utils/numberUtils";
-import { computeSngEntryBreakdown } from "../../utils/buyInUtils";
+import { formatUSDCToSimpleDollars } from "@block52/poker-ui-core/utils/numberUtils";
+import { computeSngEntryBreakdown } from "@block52/poker-ui-core/utils/buyInUtils";
 import { useVacantSeatData } from "../../hooks/game/useVacantSeatData";
 import { HexagonPattern } from "../common/Modal";
 import { joinTable } from "../../hooks/playerActions/joinTable";
 import { JoinTableOptions } from "../../hooks/playerActions/types";
 import { useCosmosWallet } from "../../hooks";
-import { usdcToMicroBigInt, microToUsdc, parseUsdcToMicro } from "../../constants/currency";
+import { usdcToMicroBigInt, microToUsdc, parseUsdcToMicro } from "@block52/poker-ui-core/constants/currency";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { useNetwork } from "../../context/NetworkContext";
 import { useGameStateContext } from "../../context/GameStateContext";
-import { getBlindsForDisplay } from "../../utils/gameFormatUtils";
+import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
+import { getBlindsForDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { GameFormat } from "@block52/poker-vm-sdk";
 import DepositCore from "./DepositCore";
-import { isEmpty, hasElements } from "../../utils/guards";
+import { isEmpty, hasElements, hasValue } from "@block52/ui-sdk/helpers";
+import { sitAndGoTypeLabel } from "../../utils/createGameType";
 import styles from "./BuyInModal.module.css";
 
 import type { BuyInModalProps } from "./types";
@@ -28,7 +30,8 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
     // Get Cosmos wallet hook and network context
     const cosmosWallet = useCosmosWallet();
     const { currentNetwork } = useNetwork();
-    const { gameState } = useGameStateContext();
+    const { gameState, gameFormat } = useGameStateContext();
+    const logicalTrack = useLogicalTrack();
 
     // Use props if provided, otherwise fall back to hook
     const hookBuyIns = useMinAndMaxBuyIns();
@@ -36,7 +39,7 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
     const maxBuyInValue = maxBuyIn || hookBuyIns.maxBuyIn;
 
     // Per Commandment 7: NO defaults - if buy-in values missing, show error
-    const hasBuyInValues = minBuyInValue !== undefined && maxBuyInValue !== undefined;
+    const hasBuyInValues = hasValue(minBuyInValue) && hasValue(maxBuyInValue);
 
     const { emptySeatIndexes, isUserAlreadyPlaying } = useVacantSeatData();
     const navigate = useNavigate();
@@ -192,15 +195,17 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
                 return;
             }
 
-            // Get a random empty seat
             if (isEmpty(emptySeatIndexes)) {
                 setBuyInError("No empty seats available.");
                 return;
             }
 
+            // No seat requested: joinTable picks one from the latest state — a
+            // random empty seat at a Sit & Go (ui#969), the lowest at a cash table.
             const joinOptions: JoinTableOptions = {
                 amount: buyInMicrounits.toString(),
-                seatNumber: undefined // Let the server handle random seat assignment
+                format: gameFormat,
+                gameState: logicalTrack.get()
             };
 
             await joinTable(tableId || "default-game-id", joinOptions, currentNetwork);
@@ -223,7 +228,9 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
         tableId,
         minBuyInFormatted,
         maxBuyInFormatted,
-        currentNetwork
+        currentNetwork,
+        gameFormat,
+        logicalTrack
     ]);
 
     // Per Commandment 7: Show error if buy-in values are missing from chain
@@ -355,7 +362,7 @@ const BuyInModal: React.FC<BuyInModalProps> = React.memo(({ onClose, onJoin, tab
 
                 {/* Buy-In Amount Selection */}
                 <div className="mb-6">
-                    <label className="block text-gray-300 mb-2 font-medium text-sm">{isSitAndGo ? "Fixed Buy-In (Sit & Go)" : "Buy-In Amount"}</label>
+                    <label className="block text-gray-300 mb-2 font-medium text-sm">{isSitAndGo ? `Fixed Buy-In (${sitAndGoTypeLabel(gameState?.gameOptions?.scheduledStartTime)})` : "Buy-In Amount"}</label>
                     {isSitAndGo ? (
                         // Sit & Go: Show fixed buy-in amount (non-editable)
                         <div className={`p-4 rounded-lg border-2 ${styles.fixedBuyInPanel}`}>

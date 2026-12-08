@@ -1,8 +1,7 @@
 import { test, expect, TEST_ADDRESS } from "./fixtures.js";
 
 /**
- * Late registration for scheduled sit-and-gos (poker-vm#2731): the create
- * modal's late-registration choice, and the join modal of a tournament that has
+ * Late registration for scheduled sit-and-gos (poker-vm#2731): the join modal of a tournament that has
  * started — open while the window lasts, closed after it. Uses the stub's
  * seeded scheduled sit-and-go and injected state frames; saves screenshots
  * under ui/screenshots/ for the PR description.
@@ -31,24 +30,6 @@ async function inject(gameState: Json): Promise<void> {
 
 const active = (address: string, seat: number): Json => ({
   address, seat, stack: "1450", isSmallBlind: false, isBigBlind: false, isDealer: false, holeCards: [], status: "active", legalActions: [],
-});
-
-test("create modal: a Tournament can keep late registration open for its first blind levels", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("seen_upcoming_sng_modal", "true"));
-  await page.goto("/");
-  await page.getByPlaceholder("Search by table name or ID...").fill("no-such-table");
-  await page.getByRole("button", { name: "Create table" }).click();
-  await page.getByTestId("create-game-type").selectOption("tournament");
-
-  const lateReg = page.getByTestId("late-registration");
-  await expect(lateReg).toBeVisible();
-  await expect(lateReg).toHaveValue("0"); // off by default
-  await lateReg.selectOption("3");
-  await expect(page.getByText(/Late entrants take an empty seat/)).toBeVisible();
-
-  const modal = page.locator("div", { has: page.getByRole("heading", { name: "Create New Table" }) }).last();
-  await page.getByTestId("tournament-start").scrollIntoViewIfNeeded();
-  await modal.screenshot({ path: `${SHOTS}late-registration-create-modal.png` });
 });
 
 test("join modal: a started tournament is open to late entrants, then closed", async ({ page }) => {

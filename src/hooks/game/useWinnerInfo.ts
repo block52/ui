@@ -1,12 +1,12 @@
 import { useMemo } from "react";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { PlayerDTO, TexasHoldemStateDTO, WinnerDTO } from "@block52/poker-vm-sdk";
-import { formatUSDCToSimpleDollars } from "../../utils/numberUtils";
+import { formatUSDCToSimpleDollars } from "@block52/poker-ui-core/utils/numberUtils";
 import { formatAmount } from "../../utils/accountUtils";
-import { isTournamentFormat } from "../../utils/gameFormatUtils";
-import { WinnerInfo, WinnerInfoReturn } from "../../types/index";
-import { hasElements } from "../../utils/guards";
-import { getWinType } from "../../utils/winnerDescriptions";
+import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { WinnerInfo, WinnerInfoReturn } from "@block52/poker-ui-core/types";
+import { hasElements } from "@block52/ui-sdk/helpers";
+import { getWinType } from "@block52/poker-ui-core/utils/winnerDescriptions";
 
 /**
  * Format a won amount the way the action log formats bets (ui#727): SNG and
@@ -47,7 +47,12 @@ function getWinnerInfo(gameData: TexasHoldemStateDTO, isTournament: boolean) {
                 winType: getWinType(winner),
                 description: winner.description,
                 handName: winner.name,
-                cards: winner.cards
+                cards: winner.cards,
+                pots: winner.pots?.map(share => ({
+                    pot: share.pot,
+                    amount: share.amount,
+                    formattedAmount: formatWinAmount(share.amount, isTournament)
+                }))
             };
         });
     }
@@ -83,7 +88,7 @@ export const useWinnerInfo = (): WinnerInfoReturn => {
             return "";
         }
         const winners = gameState.winners
-            .map(w => `${w.seat ?? ""}:${w.address}:${w.amount}:${w.name ?? ""}:${w.description ?? ""}:${(w.cards ?? []).join(",")}`)
+            .map(w => `${w.seat ?? ""}:${w.address}:${w.amount}:${w.name ?? ""}:${w.description ?? ""}:${(w.cards ?? []).join(",")}:${(w.pots ?? []).map(p => `${p.pot}=${p.amount}`).join(",")}`)
             .join("|");
         // getWinnerInfo falls back to a players[] lookup when winner.seat is
         // absent, so the address->seat mapping is part of the input too.

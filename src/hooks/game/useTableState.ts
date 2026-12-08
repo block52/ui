@@ -3,10 +3,10 @@ import { useGameData } from "../../context/gameState/GameDataContext";
 import { useGameMeta } from "../../context/gameState/GameMetaContext";
 import { useGameUI } from "../../context/gameState/GameUIContext";
 import { TexasHoldemRound, GameFormat } from "@block52/poker-vm-sdk";
-import { TableStateReturn } from "../../types/index";
-import { getGameFormat } from "../../utils/gameFormatUtils";
-import { formatMicroAsUsdc } from "../../constants/currency";
-import { hasElements } from "../../utils/guards";
+import { TableStateReturn } from "@block52/poker-ui-core/types";
+import { getGameFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { formatMicroAsUsdc } from "@block52/poker-ui-core/constants/currency";
+import { hasElements } from "@block52/ui-sdk/helpers";
 
 /**
  * Custom hook to fetch and provide table state information
@@ -53,12 +53,12 @@ export const useTableState = (): TableStateReturn => {
 
         try {
             // Use totalPot from game state (main pot + current round bets)
-            // Falls back to pots[0] (main pot) if totalPot not available
+            // Falls back to the sum of every pot (main + side pots, ui#918) if totalPot not available
             let totalPotWei = "0";
             if (gameState.totalPot) {
                 totalPotWei = gameState.totalPot;
             } else if (hasElements(gameState.pots)) {
-                totalPotWei = gameState.pots[0];
+                totalPotWei = gameState.pots.reduce((sum, pot) => sum + BigInt(pot || "0"), 0n).toString();
             }
 
             // Format total pot value to display format

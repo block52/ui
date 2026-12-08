@@ -1,7 +1,17 @@
-import HTTPClient from "./HTTPClient";
-import { hasContent, hasValue } from "../utils/guards";
-import type { PlayerSearchParams, PlayersListResponse, PlayerProfile, PlayerSessionsResponse, PlayerHandsResponse } from "../types/players";
+import HTTPClient, { HTTPClientConfig } from "./HTTPClient";
+import { hasContent, hasValue, isNullish } from "@block52/ui-sdk/helpers";
+import type {
+    PlayerSearchParams,
+    PlayersListResponse,
+    PlayerProfile,
+    PlayerSessionFilter,
+    PlayerSessionsResponse,
+    PlayerHandsResponse
+} from "@block52/poker-ui-core/types/players";
+import type { TournamentResponse } from "@block52/poker-ui-core/types/tournament";
 import type { WithdrawalSignatureResponse } from "../utils/withdrawalSignature";
+import { bearerHeader } from "../utils/indexerGraphql";
+import type { GraphQLReply, GraphQLVariables } from "../utils/indexerGraphql";
 
 export class PaymentApi extends HTTPClient {
     public createCryptoPayment = (data: { amount: number; currency: string; cosmosAddress: string }) => this.post("/api/nowpayments/create", data);
@@ -43,6 +53,11 @@ export class CosmosApi extends HTTPClient {
         this.get(`/cosmos/staking/v1beta1/validators?status=${status}&pagination.limit=100`, { signal });
     public getAccounts = (limit?: number) => this.get(`/cosmos/auth/v1beta1/accounts${limit ? `?pagination.limit=${limit}` : ""}`);
     public getBalanceByAddress = (address: string) => this.get(`/cosmos/bank/v1beta1/balances/${address}`);
+    /** Decoded txs matching an event query, oldest first (e.g. `hand_started.game_id='0x…'`). */
+    /** The newest transactions matching an event query (wallet history). */
+    public searchTxsNewest = (eventQuery: string, limit: number) => this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=2&limit=${limit}`);
+    public searchTxs = (eventQuery: string, limit: number) =>
+        this.get(`/cosmos/tx/v1beta1/txs?query=${encodeURIComponent(eventQuery)}&order_by=1&limit=${limit}`);
     /** A committed tx by hash (404 until it is in a block); `tx_response.code` is its execution result. */
     public getTx = (hash: string) => this.get(`/cosmos/tx/v1beta1/txs/${hash}`);
     /** The table record (GameStateResponseDTO JSON in `game`): carries format, variant and name. */
@@ -59,11 +74,14 @@ export class CosmosApi extends HTTPClient {
         this.get(`/block52/pokerchain/poker/v1/game_state_public/${gameId}`, {
             headers: { "x-cosmos-block-height": String(blockHeight) }
         });
+    /** A multi-table tournament: `{ tournament: "<TournamentStateDTO JSON>", creator }` (404 when unknown). */
     public getWithdrawalRequests = () => this.get("/pokerchain/poker/withdrawal_requests");
     // A validator's signature for a pending withdrawal (read-only; pokerchain#392).
     public getWithdrawalSignature = (nonce: string) =>
         this.get<WithdrawalSignatureResponse>(`/block52/pokerchain/poker/v1/withdrawal_signature/${encodeURIComponent(nonce)}`);
-    public getIsTxProcessed = (txHash: string) => this.get(`/block52/pokerchain/poker/v1/is_tx_processed/${txHash}`);
+    /** A multi-table tournament's record (`tournament` = TournamentStateDTO JSON string). */
+    public getTournament = (tournamentId: string) => this.get<TournamentResponse>(`/block52/pokerchain/poker/v1/tournament/${encodeURIComponent(tournamentId)}`);
+    public getIsTxProcessed =(txHash: string) => this.get(`/block52/pokerchain/poker/v1/is_tx_processed/${txHash}`);
     public getNftAvatar = (cosmosAddress: string) => this.get(`/pokerchain/poker/nft_avatar/${cosmosAddress}`);
     // Tendermint base endpoints (used for node status / block-height probes across arbitrary node URLs)
     public getLatestBlock = (signal?: AbortSignal) => this.get("/cosmos/base/tendermint/v1beta1/blocks/latest", { signal });
@@ -92,7 +110,26 @@ export class CometRpcApi extends HTTPClient {
     public block = (height: number) => this.get(`block?height=${height}`);
 }
 
+/** The indexer client's config: the HTTP settings plus the API key GraphQL needs (REST needs none). */
+export interface IndexerApiConfig extends HTTPClientConfig {
+    apiKey?: string;
+}
+
 export class IndexerApi extends HTTPClient {
+    private readonly apiKey: string | undefined;
+
+    constructor(config: IndexerApiConfig) {
+        super(config);
+        this.apiKey = config.apiKey;
+    }
+
+    /**
+     * POST /graphql (ui#1025): read-only, needs the API key. The reply is 200 with
+     * `data` and/or `errors`; read it with graphqlData.
+     */
+    public graphql = <T>(query: string, variables?: GraphQLVariables) =>
+        this.post<GraphQLReply<T>>("/graphql", { query, variables }, { headers: bearerHeader(this.apiKey, "VITE_INDEXER_API_KEY") });
+
     public getCardStats = () => this.get("/api/v1/stats/cards");
     public getSyncStatus = () => this.get("/api/v1/status");
     public getSummaryStats = () => this.get("/api/v1/stats/summary");
@@ -106,8 +143,9 @@ export class IndexerApi extends HTTPClient {
     // fields are integers scaled x100. See indexer API.md.
     public getPlayers = (params: PlayerSearchParams = {}) => this.get<PlayersListResponse>(`/api/v1/players${buildPlayerQuery(params)}`);
     public getPlayerProfile = (address: string) => this.get<PlayerProfile>(`/api/v1/players/${encodeURIComponent(address)}/stats`);
-    public getPlayerSessions = (address: string, limit = 20, offset = 0) =>
-        this.get<PlayerSessionsResponse>(`/api/v1/players/${encodeURIComponent(address)}/sessions?limit=${limit}&offset=${offset}`);
+    // The filter and the response's game fields and counts need the indexer from ui#1012.
+    public getPlayerSessions = (address: string, limit = 20, offset = 0, filter: PlayerSessionFilter = {}) =>
+        this.get<PlayerSessionsResponse>(`/api/v1/players/${encodeURIComponent(address)}/sessions${buildSessionQuery(limit, offset, filter)}`);
     // Hands a wallet played, newest first (ui#721).
     public getPlayerHands = (address: string, limit: number, offset: number) =>
         this.get<PlayerHandsResponse>(`/api/v1/players/${encodeURIComponent(address)}/hands?limit=${limit}&offset=${offset}`);
@@ -123,4 +161,17 @@ function buildPlayerQuery(params: PlayerSearchParams): string {
     if (hasValue(params.offset)) q.set("offset", String(params.offset));
     const s = q.toString();
     return s ? `?${s}` : "";
+}
+
+/** The weekly release notes (Tech notes page): one JSON file, read from its full URL. */
+export class ReleaseNotesApi extends HTTPClient {
+    public getNotes = (url: string) => this.get<unknown>(url);
+}
+
+// Serialize a sessions page and its game filter, omitting empty filter fields.
+export function buildSessionQuery(limit: number, offset: number, filter: PlayerSessionFilter): string {
+    const q = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    if (hasContent(filter.game_format)) q.set("game_format", filter.game_format);
+    if (hasContent(filter.game_variant)) q.set("game_variant", filter.game_variant);
+    return `?${q.toString()}`;
 }

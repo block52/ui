@@ -14,8 +14,9 @@
  * - maxPlayers: number of runners/entrants
  */
 
-import { hasValue, isNullish, isBlank } from "./guards";
-import { describeBlindStructureChoice, previewBlindLevels, resolveBlindStructureChoice, type BlindStructureChoice } from "./blindStructureChoice";
+import { hasValue, isNullish, isBlank, hasElements, isNumber, isRecord } from "@block52/ui-sdk/helpers";
+import type { AnteFormState } from "@block52/poker-ui-core/utils/anteRule";
+import { describeBlindStructureChoice, previewBlindLevels, resolveBlindStructureChoice, type BlindStructureChoice } from "@block52/poker-ui-core/utils/blindStructureChoice";
 
 /** Chain-defined valid entrant counts for a Sit & Go. */
 export const VALID_SNG_RUNNER_COUNTS = [2, 4, 6, 9] as const;
@@ -80,7 +81,7 @@ export interface SngPreview {
 }
 
 function isFiniteNumber(value: unknown): value is number {
-    return typeof value === "number" && Number.isFinite(value);
+    return isNumber(value) && Number.isFinite(value);
 }
 
 /**
@@ -108,11 +109,11 @@ export function parseAdvancedSngParams(raw: string): AdvancedSngParseResult {
         return { isValid: false, errors: [`Invalid JSON: ${message}`] };
     }
 
-    if (isNullish(parsed) || typeof parsed !== "object" || Array.isArray(parsed)) {
+    if (!isRecord(parsed)) {
         return { isValid: false, errors: ["Params must be a JSON object, e.g. { \"startingStack\": 1500 }."] };
     }
 
-    const obj = parsed as Record<string, unknown>;
+    const obj = parsed;
     const errors: string[] = [];
 
     // Reject unknown keys so typos surface instead of being silently ignored.
@@ -157,7 +158,7 @@ export function parseAdvancedSngParams(raw: string): AdvancedSngParseResult {
         errors.push("\"blindLevelDuration\" must be a whole number of minutes.");
     }
 
-    if (errors.length > 0) {
+    if (hasElements(errors)) {
         return { isValid: false, errors };
     }
 
@@ -175,6 +176,8 @@ export interface SngPreviewInput {
     blindStructureChoice?: BlindStructureChoice;
     /** The custom structure text, read when blindStructureChoice is "custom". */
     customBlindText?: string;
+    /** The form's ante controls (ui#891); omitted = each structure's own antes. */
+    anteForm?: AnteFormState;
 }
 
 /**
@@ -189,7 +192,7 @@ export function buildSngPreview(input: SngPreviewInput): SngPreview {
         smallBlind: input.smallBlind,
         bigBlind: input.bigBlind,
         durationMinutes: input.blindLevelDuration
-    });
+    }, input.anteForm);
     const levels: BlindLevelPreview[] = plan.preview
         ? previewBlindLevels(plan.preview, SNG_PREVIEW_LEVEL_COUNT).map(r => ({
               level: r.number,

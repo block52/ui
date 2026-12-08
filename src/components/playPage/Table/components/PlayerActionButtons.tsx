@@ -8,7 +8,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 
-import { GameFormat, LegalActionDTO, NonPlayerActionType } from "@block52/poker-vm-sdk";
+import { LegalActionDTO, NonPlayerActionType, isTournamentFormat } from "@block52/poker-vm-sdk";
 // Raw sit-in/out hooks THROW on failure (unlike the swallowing handleSitIn/Out
 // wrappers) so the ActionSubmitController can classify + surface the error.
 import { SIT_IN_METHOD_POST_NOW, sitIn, sitOut, useAutoSitOutNextBB } from "../../../../hooks/playerActions";
@@ -22,6 +22,9 @@ import { useGameSettings } from "../../../../context/GameSettingsContext";
 import { useActionSubmit } from "../../../../context/ActionSubmitContext";
 import { useSitOutIntent } from "../../../../context/SitOutIntentContext";
 import { getCosmosAddressSync } from "../../../../utils/cosmosAccountUtils";
+import { useLanguage } from "../../../../i18n/useLanguage";
+import { isNullish } from "@block52/ui-sdk/helpers";
+import { tournamentIdOf } from "@block52/poker-ui-core/utils/tournamentBlinds";
 
 export interface PlayerActionButtonsProps {
     isMobile: boolean;
@@ -45,6 +48,8 @@ export interface PlayerActionButtonsProps {
     walletBalance: string;
     isCurrentUserSeated: boolean;
     isTableFull: boolean;
+    /** Shown at the top of the desktop left column (the flagship's turn status), so the column stacks without overlap. */
+    statusSlot?: React.ReactNode;
 }
 
 export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
@@ -65,8 +70,10 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     maxBuyIn,
     walletBalance,
     isCurrentUserSeated,
-    isTableFull
+    isTableFull,
+    statusSlot
 }) => {
+    const { t } = useLanguage();
     const isCompact = isMobile || isMobileLandscape || isCompactMobile;
     const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-20 left-4";
     // Compact phones: panels sit above the on-demand action bar's zone, clear of
@@ -118,7 +125,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     }, [display.kind, tableId, currentNetwork, submit]);
 
     // Top-up: never available in SNG games
-    const isSNG = gameFormat === GameFormat.SIT_AND_GO;
+    const isSNG = isTournamentFormat(gameFormat);
     const { topUp } = useTableTopUp(tableId || "", currentNetwork);
 
     const handleTopUp = async (amount: string) => {
@@ -149,7 +156,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     // (MobileTableHeader) — the floating button is landscape/desktop only.
     const buyChipsElement =
         !isCompactMobile && isCurrentUserSeated && tableId && !isSNG ? (
-            <div className={`fixed z-30 ${buyChipsPositionClass}`}>
+            <div data-part="side-actions" className={`fixed z-30 ${buyChipsPositionClass}`}>
                 <BuyChipsButton
                     tableId={tableId}
                     currentStack={currentStack}
@@ -169,7 +176,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     // the local player is seated — above every panel (sit-in, waiting, sit-out) —
     // via `seatedFrame` below, rather than only in the sit-in states (#392/#2139).
     const seatAtBottomToggle = (
-        <div className={`backdrop-blur-sm rounded-lg shadow-lg border border-white/20 bg-black/60 ${isCompact ? "p-2" : "p-3"}`}>
+        <div data-part="seat-at-bottom" className={`backdrop-blur-sm rounded-lg shadow-lg border border-white/20 bg-black/60 ${isCompact ? "p-2" : "p-3"}`}>
             <label className="flex items-center cursor-pointer">
                 <input
                     type="checkbox"
@@ -178,7 +185,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                     className="form-checkbox h-4 w-4 text-amber-500 border-gray-500 rounded focus:ring-0"
                 />
                 <span className={`ml-2 ${seatAtBottom ? "text-amber-300" : "text-white"} ${isCompact ? "text-xs" : "text-sm"}`}>
-                    Seat me at 6 o'clock
+                    {t("seat.atBottom")}
                 </span>
             </label>
         </div>
@@ -197,7 +204,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
             <>
                 {buyChipsElement}
                 {panel && (
-                    <div className="fixed z-30 left-1/2 -translate-x-1/2" style={opts?.atBar ? compactBarStyle : compactPanelStyle}>
+                    <div data-part="side-actions" className="fixed z-30 left-1/2 -translate-x-1/2" style={opts?.atBar ? compactBarStyle : compactPanelStyle}>
                         {panel}
                     </div>
                 )}
@@ -205,7 +212,8 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
         ) : (
             <>
                 {buyChipsElement}
-                <div className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
+                <div data-part="side-actions" className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
+                    {statusSlot}
                     {seatAtBottomToggle}
                     {panel}
                 </div>
@@ -225,17 +233,17 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
         return (
             <>
                 {buyChipsElement}
-                <div className="fixed z-30 bottom-8 left-1/2 -translate-x-1/2">
+                <div data-part="side-actions" className="fixed z-30 bottom-8 left-1/2 -translate-x-1/2">
                     <div className={`backdrop-blur-sm rounded-lg shadow-lg border border-white/20 bg-black/60 ${isCompact ? "p-2" : "p-3"}`}>
                         <div className="flex items-center gap-2">
                             <div className="animate-pulse w-2 h-2 rounded-full bg-blue-400" />
-                            <span className={`text-blue-300 font-medium ${isCompact ? "text-xs" : "text-sm"}`}>You are spectating this table</span>
+                            <span className={`text-blue-300 font-medium ${isCompact ? "text-xs" : "text-sm"}`}>{t("seat.spectating")}</span>
                         </div>
-                        {!isTableFull && (
+                        {!isTableFull && isNullish(tournamentIdOf(gameState)) && (
                             <div className="flex items-center gap-2">
                                 <div className="animate-pulse w-2 h-2 rounded-full bg-blue-400" />
                                 <span className={`text-blue-300 font-medium ${isCompact ? "text-xs" : "text-sm"}`}>
-                                    To join the table, click on an available seat.
+                                    {t("seat.clickToJoin")}
                                 </span>
                             </div>
                         )}
@@ -273,7 +281,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                     {sittingIn ? (
                         <>
                             <div className="w-3 h-3 border-2 border-green-200 border-t-transparent rounded-full animate-spin" />
-                            Sitting in...
+                            {t("seat.sittingIn")}
                         </>
                     ) : (
                         "I am back"
@@ -299,7 +307,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                     {sittingIn ? (
                         <>
                             <div className="w-3 h-3 border-2 border-green-200 border-t-transparent rounded-full animate-spin" />
-                            Sitting in...
+                            {t("seat.sittingIn")}
                         </>
                     ) : (
                         "Sit In"
@@ -314,7 +322,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                 <div className={`backdrop-blur-sm rounded-lg shadow-lg border border-white/20 bg-black/60 ${isCompact ? "p-2" : "p-3"}`}>
                     <div className="flex items-center gap-2">
                         <div className="w-3 h-3 border-2 border-green-300 border-t-transparent rounded-full animate-spin" />
-                        <span className={`text-green-300 font-medium ${isCompact ? "text-xs" : "text-sm"}`}>Sitting in...</span>
+                        <span className={`text-green-300 font-medium ${isCompact ? "text-xs" : "text-sm"}`}>{t("seat.sittingIn")}</span>
                     </div>
                 </div>
             );
@@ -340,7 +348,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                             className="form-checkbox h-4 w-4 text-amber-500 border-gray-500 rounded focus:ring-0"
                         />
                         <span className={`ml-2 ${isChecked ? "text-amber-300" : "text-white"} ${isCompact ? "text-xs" : "text-sm"}`}>
-                            Sit Out Next Hand
+                            {t("seat.sitOutNextHand")}
                         </span>
                     </label>
                     <label className="flex items-center cursor-pointer">
@@ -351,7 +359,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                             className="form-checkbox h-4 w-4 text-amber-500 border-gray-500 rounded focus:ring-0"
                         />
                         <span className={`ml-2 ${sitOutNextBbQueued ? "text-amber-300" : "text-white"} ${isCompact ? "text-xs" : "text-sm"}`}>
-                            Sit Out Next Big Blind
+                            {t("seat.sitOutNextBigBlind")}
                         </span>
                     </label>
                 </div>
@@ -370,7 +378,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                     <div className="flex items-center gap-2">
                         <div className="animate-pulse w-2 h-2 rounded-full bg-blue-400" />
                         <span className={`text-blue-300 font-medium whitespace-nowrap ${isCompactMobile ? "text-[11px]" : isCompact ? "text-xs" : "text-sm"}`}>
-                            Waiting for players to join...
+                            {t("seat.waitingForPlayers")}
                         </span>
                     </div>
                 </div>,

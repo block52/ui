@@ -5,34 +5,27 @@ import { BettingLimit, GameFormat, GameVariant, CosmosClient, getDefaultCosmosCo
 import { Link, useNavigate } from "react-router-dom";
 import useCosmosWallet from "../hooks/wallet/useCosmosWallet";
 import { isValidPlayerAddress } from "../utils/addressUtils";
-import { isEmpty } from "../utils/guards";
+import { isEmpty, hasValue, isNullish, hasContent, hasElements } from "@block52/ui-sdk/helpers";
 import { useNewTable } from "../hooks/game/useNewTable";
 import { useFindGames } from "../hooks/game/useFindGames";
 import { toast } from "react-toastify";
 import { copyToClipboard } from "../utils/clipboard";
-import { formatMicroAsUsdc, USDC_DECIMALS, microToUsdc } from "../constants/currency";
-import { validateTableName, normalizeTableName, tableNameCharCount } from "../utils/tableName";
+import { formatMicroAsUsdc, USDC_DECIMALS, microToUsdc } from "@block52/poker-ui-core/constants/currency";
+import { normalizeTableName, tableNameCharCount } from "../utils/tableName";
+import { useTableNameError } from "../hooks/game/useTableNameError";
 import { AnimatedBackground } from "../components/common/AnimatedBackground";
 import TableList from "../components/TableList";
-import { calculateBuyIn, BUY_IN_PRESETS } from "../utils/buyInUtils";
-import { sortTablesByAvailableSeats } from "../utils/tableSortingUtils";
-import { BLIND_LEVELS, DEFAULT_BLIND_LEVEL_INDEX, DEFAULT_SNG_BLIND_LEVEL_MINUTES, SNG_BLINDS } from "../constants/blindLevels";
-import { bettingLimitLabel, creatableBettingLimits, defaultBettingLimitFor, isTournamentFormat, getGameFormat, toCreatableBettingLimit, toGameVariant } from "../utils/gameFormatUtils";
+import { calculateBuyIn, BUY_IN_PRESETS } from "@block52/poker-ui-core/utils/buyInUtils";
+import { sortTablesByAvailableSeats } from "@block52/poker-ui-core/utils/tableSortingUtils";
+import { BLIND_LEVELS, DEFAULT_BLIND_LEVEL_INDEX, DEFAULT_SNG_BLIND_LEVEL_MINUTES, SNG_BLINDS } from "@block52/poker-ui-core/constants/blindLevels";
+import { bettingLimitLabel, creatableBettingLimits, defaultBettingLimitFor, isTournamentFormat, getGameFormat, toCreatableBettingLimit, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { CREATE_GAME_TYPES, createGameTypeFormat, createGameTypeLabel, isScheduledCreateType, toCreateGameType, type CreateGameType } from "../utils/createGameType";
 import { computeTableCreationFeeMicro, CREATION_FEE_BIG_BLINDS } from "../utils/tableCreationFee";
 import AdvancedSngParamsModal from "../components/modals/AdvancedSngParamsModal";
 import { SNG_PREVIEW_LEVEL_COUNT, type AdvancedSngParams } from "../utils/sngAdvancedParams";
-import {
-    choiceUsesFormBlinds,
-    DEFAULT_BLIND_STRUCTURE_CHOICE,
-    DEFAULT_CUSTOM_BLIND_STRUCTURE_TEXT,
-    openingBlindsOf,
-    previewBlindLevels,
-    resolveBlindStructureChoice,
-    sngBlindFields,
-    type BlindStructureChoice
-} from "../utils/blindStructureChoice";
-import { BlindPreviewTable, BlindStructureSelect, CustomBlindStructureInput } from "../components/BlindStructureFields";
+import { choiceUsesFormBlinds, openingBlindsOf, previewBlindLevels, sngBlindFields } from "@block52/poker-ui-core/utils/blindStructureChoice";
+import { AnteControls, BlindPreviewTable, BlindStructureSelect, CustomBlindStructureInput } from "../components/BlindStructureFields";
+import { useBlindStructureForm } from "../hooks/useBlindStructureForm";
 
 /**
  * TableAdminPage - Admin interface for creating and managing poker tables
@@ -78,7 +71,7 @@ export default function TableAdminPage() {
     const [minPlayers] = useState(2);
     const [maxPlayers, setMaxPlayers] = useState(9);
     // Tournament start (poker-vm#2680): starts at the start time with at least
-    // sngMinPlayers registered, or earlier when full.
+    // sngMinPlayers registered, never earlier.
     const scheduled = isScheduledCreateType(gameType);
     const [scheduledStart, setScheduledStart] = useState(""); // datetime-local value
     const [sngMinPlayers, setSngMinPlayers] = useState(2);
@@ -95,13 +88,10 @@ export default function TableAdminPage() {
 
     // Blind structure (ui#905, ui#906): the same choices as the lobby's create
     // modal, ladder by default. Ladder and doubling use the opening blinds and
-    // level time above; presets and custom text carry their own.
-    const [blindStructureChoice, setBlindStructureChoice] = useState<BlindStructureChoice>(DEFAULT_BLIND_STRUCTURE_CHOICE);
-    const [customBlindText, setCustomBlindText] = useState(DEFAULT_CUSTOM_BLIND_STRUCTURE_TEXT);
-    const blindPlan = useMemo(
-        () => resolveBlindStructureChoice(blindStructureChoice, customBlindText, { smallBlind: sngSmallBlind, bigBlind: sngBigBlind, durationMinutes: blindLevelDuration }),
-        [blindStructureChoice, customBlindText, sngSmallBlind, sngBigBlind, blindLevelDuration]
-    );
+    // level time above; presets and custom text carry their own. Plus the ante
+    // controls (ui#891).
+    const blindForm = useBlindStructureForm({ smallBlind: sngSmallBlind, bigBlind: sngBigBlind, durationMinutes: blindLevelDuration });
+    const { choice: blindStructureChoice, customText: customBlindText, plan: blindPlan } = blindForm;
     // What the create message carries as the opening small/big blind and level time.
     const sngOpeningBlinds = useMemo(
         () => (blindPlan.preview ? openingBlindsOf(blindPlan.preview) : { smallBlind: sngSmallBlind, bigBlind: sngBigBlind, durationMinutes: blindLevelDuration }),
@@ -148,12 +138,12 @@ export default function TableAdminPage() {
     // user omitted keeps its current value (mergeAdvancedParams handles that in
     // the modal; here we only write fields that were actually provided).
     const handleApplyAdvancedParams = (params: AdvancedSngParams) => {
-        if (params.maxPlayers !== undefined) setMaxPlayers(params.maxPlayers);
-        if (params.startingStack !== undefined) setStartingStack(params.startingStack);
-        if (params.smallBlind !== undefined) setSngSmallBlind(params.smallBlind);
-        if (params.bigBlind !== undefined) setSngBigBlind(params.bigBlind);
-        if (params.blindLevelDuration !== undefined) setBlindLevelDuration(params.blindLevelDuration);
-        if (params.buyIn !== undefined) setTournamentBuyIn(params.buyIn.toString());
+        if (hasValue(params.maxPlayers)) setMaxPlayers(params.maxPlayers);
+        if (hasValue(params.startingStack)) setStartingStack(params.startingStack);
+        if (hasValue(params.smallBlind)) setSngSmallBlind(params.smallBlind);
+        if (hasValue(params.bigBlind)) setSngBigBlind(params.bigBlind);
+        if (hasValue(params.blindLevelDuration)) setBlindLevelDuration(params.blindLevelDuration);
+        if (hasValue(params.buyIn)) setTournamentBuyIn(params.buyIn.toString());
     };
 
     // Calculate actual buy-in values from BB
@@ -190,7 +180,8 @@ export default function TableAdminPage() {
     // Paid table name (poker-vm#337): normalize to the chain's canonical form so the
     // preview, fee, validation and submitted value all match the chain.
     const normalizedTableName = useMemo(() => normalizeTableName(tableName), [tableName]);
-    const tableNameError = useMemo(() => validateTableName(tableName), [tableName]);
+    // Format rules plus "already taken" on chain, checked as you type (ui#878).
+    const tableNameError = useTableNameError(tableName);
     const tableNameFeeUsd = useMemo(() => microToUsdc(computeGameNameFee(normalizedTableName)), [normalizedTableName]);
 
     // Table creation fee = 10 big blinds (pokerchain#378, ui#690), priced from the
@@ -206,12 +197,12 @@ export default function TableAdminPage() {
             ),
         [gameFormat, smallBlind, bigBlind, tournamentBuyIn, calculatedMinBuyIn, startingStack]
     );
-    const creationFeeFormatted = creationFeeMicro === null ? "—" : formatMicroAsUsdc(creationFeeMicro.toString(), 6);
-    const totalCostMicro = creationFeeMicro === null ? null : creationFeeMicro + computeGameNameFee(normalizedTableName);
-    const totalCostFormatted = totalCostMicro === null ? "—" : formatMicroAsUsdc(totalCostMicro.toString(), 6);
+    const creationFeeFormatted = isNullish(creationFeeMicro) ? "—" : formatMicroAsUsdc(creationFeeMicro.toString(), 6);
+    const totalCostMicro = isNullish(creationFeeMicro) ? null : creationFeeMicro + computeGameNameFee(normalizedTableName);
+    const totalCostFormatted = isNullish(totalCostMicro) ? "—" : formatMicroAsUsdc(totalCostMicro.toString(), 6);
     // Enough for the creation fee AND any name fee — the chain debits both.
-    const hasEnoughUsdc = totalCostMicro !== null && BigInt(usdcBalance) >= totalCostMicro;
-    const insufficientForName = totalCostMicro !== null && normalizedTableName.length > 0 && BigInt(usdcBalance) < totalCostMicro;
+    const hasEnoughUsdc = hasValue(totalCostMicro) && BigInt(usdcBalance) >= totalCostMicro;
+    const insufficientForName = hasValue(totalCostMicro) && hasContent(normalizedTableName) && BigInt(usdcBalance) < totalCostMicro;
 
     // Transform fetched games to TableData format - memoized to prevent infinite loops
     const tables: TableData[] = useMemo(() => {
@@ -325,9 +316,10 @@ export default function TableAdminPage() {
                 setTimeout(() => {
                     refetch();
                 }, 2000);
-            } else {
-                toast.error("Table creation failed - no transaction hash returned");
             }
+            // No result: useNewTable has already set `createError`, which the effect
+            // below toasts once. A second generic toast here used to stack on top
+            // of the real reason (ui#878).
         } catch (err: unknown) {
             console.error("❌ Failed to create table:", err);
             const error = err instanceof Error ? err : new Error("Unknown error");
@@ -366,7 +358,7 @@ export default function TableAdminPage() {
                         // Count players with valid addresses (seated players)
                         // Filter out empty seats using the utility function
                         const seatedPlayers = gameState.players?.filter((p: PlayerDTO | null) =>
-                            p !== null && isValidPlayerAddress(p.address)
+                            hasValue(p) && isValidPlayerAddress(p.address)
                         ).length || 0;
                         counts[table.gameId] = seatedPlayers;
                     }
@@ -463,7 +455,7 @@ export default function TableAdminPage() {
                         />
                         {tableNameError ? (
                             <p className="text-xs text-red-400 mt-1">{tableNameError}</p>
-                        ) : normalizedTableName.length > 0 ? (
+                        ) : hasContent(normalizedTableName) ? (
                             <p className="text-xs text-gray-400 mt-1">
                                 {tableNameCharCount(normalizedTableName)} characters × $0.10 ={" "}
                                 <span className="text-white font-semibold">${tableNameFeeUsd.toFixed(2)}</span>
@@ -490,7 +482,7 @@ export default function TableAdminPage() {
                                     <p className="text-red-300 font-semibold mb-1">Insufficient USDC Balance</p>
                                     <p className="text-red-400/80 text-sm mb-3">
                                         You need {totalCostFormatted} USDC to create this table ({CREATION_FEE_BIG_BLINDS.toString()} big blinds
-                                        {normalizedTableName.length > 0 ? " plus the name fee" : ""}).
+                                        {hasContent(normalizedTableName) ? " plus the name fee" : ""}).
                                         Your current balance is ${usdcBalanceFormatted} USDC.
                                     </p>
                                     <Link
@@ -623,7 +615,7 @@ export default function TableAdminPage() {
                                         </select>
                                     </div>
                                     <p className="col-span-2 text-gray-500 text-xs">
-                                        Starts when the table fills, or at the start time with at least the minimum. Cancelled with refunds if fewer have registered 15 minutes after the start time.
+                                        Starts at the start time with at least the minimum. Cancelled with refunds if fewer have registered 15 minutes after the start time.
                                         {lateRegLevels > 0 && " Late entrants take an empty seat with a full starting stack until the window closes or someone finishes in the money."}
                                     </p>
                                 </div>
@@ -736,14 +728,14 @@ export default function TableAdminPage() {
                                 <div>
                                     <BlindStructureSelect
                                         value={blindStructureChoice}
-                                        onChange={setBlindStructureChoice}
+                                        onChange={blindForm.setChoice}
                                         labelClassName="text-gray-300 text-xs mb-2 block"
                                         className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-white text-sm"
                                     />
                                     {blindStructureChoice === "custom" && (
                                         <CustomBlindStructureInput
                                             value={customBlindText}
-                                            onChange={setCustomBlindText}
+                                            onChange={blindForm.setCustomText}
                                             error={blindPlan.error}
                                             labelClassName="text-gray-300 text-xs mt-3 mb-2 block"
                                         />
@@ -842,6 +834,16 @@ export default function TableAdminPage() {
                                     </div>
                                 </div>
                                 </>)}
+
+                                {/* Antes (ui#891) */}
+                                <AnteControls
+                                    value={blindForm.anteForm}
+                                    onChange={blindForm.setAnteForm}
+                                    disabled={blindForm.anteControlsDisabled}
+                                    customAntes={blindForm.customAntes}
+                                    labelClassName="text-gray-300 text-xs mt-3 mb-2 block"
+                                    className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-white text-sm"
+                                />
 
                                 {/* SNG Settings Summary */}
                                 <div className="bg-gray-900/50 rounded-lg p-3 border border-gray-700">
@@ -964,7 +966,7 @@ export default function TableAdminPage() {
 
                             {showStructure && (
                                 <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700">
-                                    {blindPreviewRows.length > 0 ? (
+                                    {hasElements(blindPreviewRows) ? (
                                         <BlindPreviewTable rows={blindPreviewRows} choice={blindStructureChoice} className="rounded border border-gray-700" />
                                     ) : (
                                         <p className="text-red-400 text-xs">Fix the custom structure to see its levels.</p>
@@ -974,7 +976,7 @@ export default function TableAdminPage() {
                         </div>
                     )}
 
-                    {/* Rake Configuration Section - Only for Cash Games */}
+                    {/* Network fee section - only for cash games */}
                     <div className="mb-4">
                         <div className="flex items-center gap-2 mb-3">
                             <input
@@ -986,7 +988,7 @@ export default function TableAdminPage() {
                                 className="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                             />
                             <label htmlFor="enableRake" className={`text-sm font-medium ${gameFormat === GameFormat.CASH ? "text-gray-300" : "text-gray-500"}`}>
-                                Enable Rake Collection {gameFormat !== GameFormat.CASH && "(Cash games only)"}
+                                Charge a network fee {gameFormat !== GameFormat.CASH && "(Cash games only)"}
                             </label>
                         </div>
 
@@ -994,7 +996,7 @@ export default function TableAdminPage() {
                             <div className="bg-gray-900/50 rounded-lg p-4 border border-gray-700">
                                 <div className="grid grid-cols-2 gap-3 mb-3">
                                     <div>
-                                        <label className="text-gray-300 text-xs mb-1 block">Rake-Free Threshold (USDC)</label>
+                                        <label className="text-gray-300 text-xs mb-1 block">No Fee Below (USDC)</label>
                                         <input
                                             type="number"
                                             step="0.01"
@@ -1002,12 +1004,12 @@ export default function TableAdminPage() {
                                             value={rakeFreeThreshold}
                                             onChange={e => setRakeFreeThreshold(e.target.value)}
                                             className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-white text-sm"
-                                            placeholder="0 = rake all pots"
+                                            placeholder="0 = fee on every pot"
                                         />
-                                        <p className="text-gray-500 text-xs mt-1">Pots below this amount are rake-free</p>
+                                        <p className="text-gray-500 text-xs mt-1">No network fee on pots below this amount</p>
                                     </div>
                                     <div>
-                                        <label className="text-gray-300 text-xs mb-1 block">Rake Percentage (%)</label>
+                                        <label className="text-gray-300 text-xs mb-1 block">Network Fee (%)</label>
                                         <select
                                             value={rakePercentage}
                                             onChange={e => setRakePercentage(e.target.value)}
@@ -1022,7 +1024,7 @@ export default function TableAdminPage() {
                                 </div>
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
-                                        <label className="text-gray-300 text-xs mb-1 block">Rake Cap (USDC)</label>
+                                        <label className="text-gray-300 text-xs mb-1 block">Network Fee Cap (USDC)</label>
                                         <input
                                             type="number"
                                             step="0.01"
@@ -1032,10 +1034,10 @@ export default function TableAdminPage() {
                                             className="w-full px-3 py-2 bg-gray-900 border border-gray-600 rounded-lg text-white text-sm"
                                             placeholder="e.g., 0.10"
                                         />
-                                        <p className="text-gray-500 text-xs mt-1">Maximum rake per hand</p>
+                                        <p className="text-gray-500 text-xs mt-1">The most taken from one hand</p>
                                     </div>
                                     <div>
-                                        <label className="text-gray-300 text-xs mb-1 block">Rake Owner Address</label>
+                                        <label className="text-gray-300 text-xs mb-1 block">Fee Recipient Address</label>
                                         <input
                                             type="text"
                                             value={rakeOwner}
@@ -1056,7 +1058,7 @@ export default function TableAdminPage() {
                             disabled={isCreating || !cosmosWallet.address || !hasEnoughUsdc || !!tableNameError || insufficientForName}
                             className="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white font-semibold rounded-lg transition-colors text-sm"
                         >
-                            {isCreating ? "Creating..." : !hasEnoughUsdc ? "Insufficient USDC" : tableNameError ? "Invalid table name" : "Create Table"}
+                            {isCreating ? "Creating..." : !hasEnoughUsdc ? "Insufficient USDC" : tableNameError ? (tableNameError.includes("already taken") ? "Name taken" : "Invalid table name") : "Create Table"}
                         </button>
                         <button
                             onClick={refetch}
@@ -1111,7 +1113,8 @@ export default function TableAdminPage() {
                     bigBlind: sngBigBlind,
                     blindLevelDuration,
                     blindStructureChoice,
-                    customBlindText
+                    customBlindText,
+                    anteForm: blindForm.anteForm
                 }}
                 onApply={handleApplyAdvancedParams}
             />
@@ -1171,15 +1174,6 @@ export default function TableAdminPage() {
                 </div>
             )}
 
-            {/* Powered by Block52 */}
-            <div className="fixed bottom-4 left-4 flex items-center z-50 opacity-30">
-                <div className="flex flex-col items-start bg-transparent px-3 py-2 rounded-lg backdrop-blur-sm border-0">
-                    <div className="text-left mb-1">
-                        <span className="text-xs text-white font-medium tracking-wide  ">POWERED BY</span>
-                    </div>
-                    <img src="/block52.png" alt="Block52 Logo" className="h-6 w-auto object-contain pointer-events-none" />
-                </div>
-            </div>
         </div>
     );
 }

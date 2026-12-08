@@ -3,10 +3,10 @@ import { isNetworkError } from "../../apis/HTTPClient";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { getCosmosClient } from "../../utils/cosmos/client";
 import { useNetwork } from "../../context/NetworkContext";
-import { microToUsdc } from "../../constants/currency";
+import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
 import { Coin } from "./types";
-import { formatTimestampRelative } from "../../utils/formatUtils";
-import { isEmpty, hasElements } from "../../utils/guards";
+import { formatTimestampRelative } from "@block52/poker-ui-core/utils/formatUtils";
+import { isEmpty, hasElements } from "@block52/ui-sdk/helpers";
 import { AnimatedBackground } from "../../components/common/AnimatedBackground";
 import { ExplorerHeader } from "../../components/explorer/ExplorerHeader";
 import {
@@ -173,7 +173,7 @@ export default function AddressPage() {
 
             <div className="max-w-5xl mx-auto relative z-10">
                 {/* Explorer Navigation Header */}
-                <ExplorerHeader title="Block Explorer" />
+                <ExplorerHeader title="Address lookup" />
 
                 <ExplorerSearchInput value={address} onChange={setAddress} placeholder="Search by address (b52…)" onSubmit={submitSearch} busy={loading} />
 

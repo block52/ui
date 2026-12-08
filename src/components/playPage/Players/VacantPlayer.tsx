@@ -3,9 +3,13 @@
  *
  * Represents an empty seat at the poker table.
  *
- * Behavior:
- * - For users not yet seated: clicking opens the buy-in modal to join
- * - For users already seated: vacant seats are non-interactive (just visual)
+ * Look (ui#872): a small marker instead of an avatar and "Seat N / Click to Join".
+ * - Cash games: a dark circle with a "+". Clicking it opens the buy-in modal.
+ * - Sit & Go / tournaments: a recessed circle reading "EMPTY". Clicking it joins
+ *   with a seat drawn at random (ui#969) until the tournament starts; after that
+ *   PlayerSeating leaves empty seats blank (utils/seatDisplay).
+ * While the viewer is already seated, or the seat can't be taken, the marker shows
+ * without the "+" or hover ring and does nothing.
  *
  * Props:
  * - left/top: Position on the table
@@ -15,27 +19,39 @@
 import * as React from "react";
 import { memo, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { useParams } from "react-router-dom";
-import PokerProfile from "../../../assets/PokerProfile.svg";
+import { useTableId } from "../../../context/TableIdContext";
 
 import { useVacantSeatData } from "../../../hooks/game/useVacantSeatData";
-import type { VacantPlayerProps } from "../../../types/index";
+import { useGameStateContext } from "../../../context/GameStateContext";
+import { useLogicalTrack } from "../../../context/gameState/LogicalTrackContext";
+import type { VacantPlayerProps } from "@block52/poker-ui-core/types/index";
+import PokerProfile from "../../../assets/PokerProfile.svg";
 import { useDealerPosition } from "../../../hooks/game/useDealerPosition";
 import { joinTable } from "../../../hooks/playerActions/joinTable";
 import { useGameOptions } from "../../../hooks/game/useGameOptions";
-import { formatDollars, formatUSDCToSimpleDollars, parseDollars } from "../../../utils/numberUtils";
+import { formatDollars, formatUSDCToSimpleDollars, parseDollars } from "@block52/poker-ui-core/utils/numberUtils";
 import { useCosmosWallet } from "../../../hooks";
-import { microToUsdc } from "../../../constants/currency";
-import { hasElements } from "../../../utils/guards";
+import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
+import { hasElements, isNullish } from "@block52/ui-sdk/helpers";
+import { seatsAreDrawn } from "@block52/poker-ui-core/utils/seatDraw";
+import { joinSeatButtonLabel, seatDrawNote, vacantSeatMarker } from "@block52/poker-ui-core/utils/vacantSeatText";
+import { viteEnv } from "../../../utils/viteEnv";
 import { useNetwork } from "../../../context/NetworkContext";
 import styles from "./VacantPlayer.module.css";
 import { USDCDepositModal } from "../../modals";
+import { useLanguage } from "../../../i18n/useLanguage";
+import { isRegistrationClosed } from "../../../utils/scheduledSng";
 
 const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo(
-    ({ left, top, index, onJoin, uiPosition }) => {
+    ({ left, top, index, onJoin, uiPosition, tournamentOver = false }) => {
+        const { t, language } = useLanguage();
         const { isUserAlreadyPlaying, canJoinSeat: checkCanJoinSeat } = useVacantSeatData();
-        const { id: tableId } = useParams<{ id: string }>();
+        const tableId = useTableId();
         const { gameOptions } = useGameOptions();
+        const { gameFormat, gameState } = useGameStateContext();
+        const logicalTrack = useLogicalTrack();
+        // A Sit & Go seat is drawn at random on join, not the one clicked (ui#969).
+        const seatDrawn = useMemo(() => seatsAreDrawn(gameFormat), [gameFormat]);
         const cosmosWallet = useCosmosWallet();
         const { currentNetwork } = useNetwork();
 
@@ -89,7 +105,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                 `[VacantPlayer] seat ${index} click ignored:`,
                 isUserAlreadyPlaying
                     ? "this wallet is already seated at the table"
-                    : gameOptions?.maxPlayers === undefined
+                    : isNullish(gameOptions?.maxPlayers)
                       ? "game state not loaded yet (no gameOptions — stale/pre-fix table or WS not connected)"
                       : "seat not joinable (taken or not in availableSeats)"
             );
@@ -179,7 +195,10 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                     tableId,
                     {
                         amount: buyInDollars,
-                        seatNumber: index
+                        // Where seats are drawn, joinTable draws one; the clicked seat is not claimed.
+                        seatNumber: seatDrawn ? undefined : index,
+                        format: gameFormat,
+                        gameState: logicalTrack.get()
                     },
                     currentNetwork
                 );
@@ -202,7 +221,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                 setJoinError(err instanceof Error ? err.message : "Unknown error joining table");
                 setIsJoining(false);
             }
-        }, [tableId, index, onJoin, gameOptions?.minBuyIn, gameOptions?.maxBuyIn, buyInAmount, isSitAndGo, currentNetwork]);
+        }, [tableId, index, onJoin, gameOptions?.minBuyIn, gameOptions?.maxBuyIn, buyInAmount, isSitAndGo, currentNetwork, seatDrawn, gameFormat, logicalTrack]);
 
         // Memoize container styles
         const containerStyle = useMemo(
@@ -213,13 +232,13 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
             [left, top]
         );
 
-        // Memoize seat text
-        const seatText = useMemo(
-            () => ({
-                title: isUserAlreadyPlaying ? "Vacant Seat" : `Seat ${index}`,
-                subtitle: !isUserAlreadyPlaying ? (canJoinThisSeat ? "Click to Join" : "Seat Taken") : null
-            }),
-            [isUserAlreadyPlaying, canJoinThisSeat, index]
+        // Registration is over: nobody can take this seat, so there is nothing to show on it.
+        const registrationClosed = useMemo(() => isRegistrationClosed(gameState, gameFormat, Date.now()), [gameState, gameFormat]);
+
+        // The seat's marker: + (cash) or EMPTY (drawn seats), and whether it can be taken.
+        const marker = useMemo(
+            () => vacantSeatMarker(index, isUserAlreadyPlaying, canJoinThisSeat, seatDrawn),
+            [isUserAlreadyPlaying, canJoinThisSeat, index, seatDrawn, language]
         );
 
         // Memoized Deposit callback - always open modal; crypto payments don't need Web3 wallet
@@ -229,9 +248,9 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
         }, []);
         return (
             <>
-                <div className="absolute cursor-pointer transform -translate-x-1/2 -translate-y-1/2" style={containerStyle} onClick={handleSeatClick}>
+                <div className="absolute transform -translate-x-1/2 -translate-y-1/2" style={containerStyle} data-testid={`vacant-seat-${index}`} data-part="vacant-seat">
                     {/* Development Mode Debug Info */}
-                    {import.meta.env.VITE_NODE_ENV === "development" && (
+                    {viteEnv.VITE_NODE_ENV === "development" && (
                         <div className="absolute top-[-50px] left-1/2 transform -translate-x-1/2 bg-gray-600 bg-opacity-80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap z-50 border border-gray-400">
                             <div className="text-gray-300">UI Pos: {uiPosition ?? "N/A"}</div>
                             <div className="text-yellow-300">Vacant Seat: {index}</div>
@@ -240,17 +259,25 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                             </div>
                         </div>
                     )}
-                    <div className="flex justify-center mb-2">
-                        <img src={PokerProfile} className="w-12 h-12" alt="Vacant Seat" />
-                    </div>
-                    <div className={`text-center ${styles.seatText}`}>
-                        <div className="text-lg sm:text-sm mb-1 whitespace-nowrap font-medium">{seatText.title}</div>
-                        {seatText.subtitle && <div className="text-base sm:text-xs whitespace-nowrap">{seatText.subtitle}</div>}
-                    </div>
+                    {/* Once registration is over (a running tournament) or the tournament is over, nobody
+                        can take the seat, so it shows nothing. */}
+                    {!tournamentOver && !registrationClosed && (
+                        <button
+                            type="button"
+                            className={`${marker.kind === "empty" ? styles.emptySeat : styles.openSeat} ${marker.joinable ? styles.joinable : ""}`}
+                            aria-label={marker.label}
+                            title={marker.label}
+                            disabled={!marker.joinable}
+                            onClick={handleSeatClick}
+                        >
+                            {marker.kind === "empty" ? t("felt.empty") : marker.joinable && <span className={styles.plus} aria-hidden="true" />}
+                        </button>
+                    )}
 
                     {/* Dealer Button - TODO: Implement framer motion animation in future iteration */}
                     {/* Dealer Button — rendered at table level using geometry positions */}
                 </div>
+
 
                 {/* Buy-in modal - using portal to render at document body */}
                 {showBuyInModal &&
@@ -269,15 +296,20 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                                     // Sit & Go: Fixed buy-in amount
                                     <div className={`mb-6 p-4 rounded-lg border-2 ${styles.fixedBuyInPanel}`}>
                                         <div className="text-center">
-                                            <div className="text-xs text-gray-400 mb-1">Required Buy-In</div>
+                                            <div className="text-xs text-gray-400 mb-1">{t("buyIn.required")}</div>
                                             <div className="text-3xl font-bold text-white">${formatUSDCToSimpleDollars(gameOptions.minBuyIn)}</div>
-                                            <div className="text-xs text-gray-400 mt-1">Fixed amount for this tournament</div>
+                                            <div className="text-xs text-gray-400 mt-1">{t("buyIn.fixed")}</div>
+                                            {seatDrawn && (
+                                                <div className="text-xs text-blue-300 mt-2" data-testid="seat-draw-note">
+                                                    {seatDrawNote()}
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 ) : (
                                     // Cash Game: Editable buy-in amount
                                     <div className="mb-6">
-                                        <label className="block text-xs text-gray-400 mb-2">Buy-In Amount</label>
+                                        <label className="block text-xs text-gray-400 mb-2">{t("buyIn.amount")}</label>
 
                                         {/* Slider with min/max labels */}
                                         <div className="mb-3">
@@ -312,7 +344,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                                                 setBuyInAmount(e.target.value);
                                                 setBuyInAmountDisplay(e.target.value);
                                             }}
-                                            placeholder="Enter amount"
+                                            placeholder={t("buyIn.enterAmount")}
                                             className={`w-full px-4 py-2 rounded-lg text-white text-center text-lg ${styles.buyInInput}`}
                                             step={bigBlindValue.toString()}
                                             min={minBuyInNum.toString()}
@@ -323,7 +355,7 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
 
                                 {/* User Balance */}
                                 <div className="mb-6">
-                                    <div className="text-xs text-gray-400 mb-2">Your USDC Balance:</div>
+                                    <div className="text-xs text-gray-400 mb-2">{t("buyIn.balance")}</div>
                                     {/* Require update here when cosmos client return array of usdc = 0 instead of returning an empty array */}
                                     {hasElements(cosmosWallet.balance) ? (
                                         cosmosWallet.balance.map((balance, idx) => {
@@ -381,24 +413,24 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
                                                         d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                                                     ></path>
                                                 </svg>
-                                                Joining...
+                                                {t("buyIn.joining")}
                                             </>
                                         ) : (
-                                            `Confirm & Join Seat ${index}`
+                                            joinSeatButtonLabel(index, seatDrawn)
                                         )}
                                     </button>
                                     <button
                                         onClick={handleDepositClick}
                                         className={`w-full px-6 py-3 text-sm font-semibold rounded-lg transition duration-300 flex items-center justify-center ${styles.confirmButton}`}
                                     >
-                                        Top Up Game Wallet
+                                        {t("buyIn.topUp")}
                                     </button>
                                     <button
                                         onClick={() => setShowBuyInModal(false)}
                                         className={`w-full px-6 py-3 text-sm font-semibold rounded-lg transition duration-300 ${styles.cancelButton}`}
                                         disabled={isJoining}
                                     >
-                                        Cancel
+                                        {t("buyIn.cancel")}
                                     </button>
                                 </div>
                             </div>
@@ -432,7 +464,12 @@ const VacantPlayer: React.FC<VacantPlayerProps & { uiPosition?: number }> = memo
     },
     (prevProps, nextProps) => {
         // Custom comparison function for memo
-        return prevProps.left === nextProps.left && prevProps.top === nextProps.top && prevProps.index === nextProps.index;
+        return (
+            prevProps.left === nextProps.left &&
+            prevProps.top === nextProps.top &&
+            prevProps.index === nextProps.index &&
+            prevProps.tournamentOver === nextProps.tournamentOver
+        );
     }
 );
 

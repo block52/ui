@@ -1,20 +1,26 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { formatLateRegistration, formatStartsAt, scheduledSngPhase, type ScheduledSngPhase } from "../utils/scheduledSng";
-import { truncateMiddle } from "../utils/stringUtils";
+import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import { useFindGames, GameWithFormat, treasuryAddress } from "../hooks/game/useFindGames";
 import { useDeleteGame } from "../hooks/game/useDeleteGame";
 import { useForceCloseGame } from "../hooks/game/useForceCloseGame";
 import useCosmosWallet from "../hooks/wallet/useCosmosWallet";
-import { formatMicroAsUsdc } from "../constants/currency";
-import { computeSngEntryBreakdown } from "../utils/buyInUtils";
-import { sortTablesByAvailableSeats } from "../utils/tableSortingUtils";
-import { isCashFormat, isTournamentFormat, formatGameFormatDisplay, formatTableGameDisplay, toGameVariant } from "../utils/gameFormatUtils";
+import { formatMicroAsUsdc } from "@block52/poker-ui-core/constants/currency";
+import { computeSngEntryBreakdown } from "@block52/poker-ui-core/utils/buyInUtils";
+import { sortTablesByAvailableSeats } from "@block52/poker-ui-core/utils/tableSortingUtils";
+import { isCashFormat, isTournamentFormat, formatGameFormatDisplay, formatTableGameDisplay, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { displayGameFormat } from "../utils/createGameType";
 import DeleteTableModal from "./modals/DeleteTableModal";
 import ForceCloseTableModal from "./modals/ForceCloseTableModal";
 import { Pagination, SortButton, SortDirection } from "./common";
 import styles from "./TableList.module.css";
-import { hasContent, isNullish, isEmpty } from "../utils/guards";
+import { hasContent, isNullish, isEmpty } from "@block52/ui-sdk/helpers";
+import { useLanguage } from "../i18n/useLanguage";
+import { useTournamentLobby } from "../hooks/tournament/useTournamentLobby";
+import { TournamentListRows } from "./tournament/TournamentListRows";
+import { tournamentListRow } from "@block52/poker-ui-core/utils/tournamentListRow";
+import { parseTournamentGameId } from "@block52/poker-ui-core/utils/tableUrl";
+import { describeAnteSchedule } from "@block52/poker-ui-core/utils/anteRule";
 
 const PAGE_SIZE = 20;
 
@@ -63,13 +69,14 @@ const scheduledPhase = (game: GameWithFormat): ScheduledSngPhase =>
 /** "Starts 20:30 · min 4" for a scheduled sit-and-go; "" otherwise. */
 const scheduledLabel = (game: GameWithFormat): string => {
     const phase = scheduledPhase(game);
-    if (phase === "unscheduled" || game.scheduledStartTime === undefined) return "";
+    if (phase === "unscheduled" || isNullish(game.scheduledStartTime)) return "";
     if (phase === "cancelled") return "Cancelled: not enough players";
     if (phase === "ready") return "Starting";
     return [`Starts ${formatStartsAt(game.scheduledStartTime)} · min ${game.minPlayers}`, formatLateRegistration(game.lateRegistrationLevels)].filter(hasContent).join(" · ");
 };
 
 const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
+    const { t } = useLanguage();
     const { games: rawGames, isLoading, error, refetch } = useFindGames();
     const { deleteGame, isDeleting } = useDeleteGame();
     const { forceCloseGame, isClosing } = useForceCloseGame();
@@ -139,7 +146,8 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
 
     // Filter by treasury toggle, game ID search, then sort
     const games = React.useMemo(() => {
-        let filtered = rawGames;
+        // A tournament's directed tables are not tables to join: the tournament is one row (below).
+        let filtered = rawGames.filter(g => isNullish(parseTournamentGameId(g.gameId)));
         if (showTreasuryOnly && treasuryAddress) {
             filtered = filtered.filter(g => g.creator === treasuryAddress);
         }
@@ -181,6 +189,13 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
     // Clubs can override by setting VITE_CLUB_LOGO and VITE_CLUB_NAME in .env
     const clubLogo = import.meta.env.VITE_CLUB_LOGO || "/poker.svg";
     const clubName = import.meta.env.VITE_CLUB_NAME || "Texas Hodl";
+
+    // Multi-table tournaments are rows of this list too: one row per tournament, with its runners.
+    const { cards: tournamentCards } = useTournamentLobby();
+    const tournamentRows = React.useMemo(() => {
+        const q = gameIdSearch.trim().toLowerCase();
+        return tournamentCards.map(tournamentListRow).filter(r => hasContent(q) ? r.tournamentId.toLowerCase().includes(q) : true);
+    }, [tournamentCards, gameIdSearch]);
 
     // Copy to clipboard utility with error handling
     const copyToClipboard = async (text: string) => {
@@ -238,7 +253,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
         return (
             <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
                 <div className="px-6 py-4 bg-gray-900 border-b border-gray-700">
-                    <h2 className="text-xl font-bold text-white">Available Tables</h2>
+                    <h2 className="text-xl font-bold text-white">{t("lobby.available")}</h2>
                 </div>
                 <div className="flex items-center justify-center py-12">
                     <svg className="animate-spin h-8 w-8 mr-3 text-blue-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -249,7 +264,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                             d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
                         ></path>
                     </svg>
-                    <span className="text-white text-lg">Loading tables...</span>
+                    <span className="text-white text-lg">{t("lobby.loading")}</span>
                 </div>
             </div>
         );
@@ -259,7 +274,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
         return (
             <div className="bg-gray-800 rounded-lg border border-gray-700 overflow-hidden">
                 <div className="px-6 py-4 bg-gray-900 border-b border-gray-700">
-                    <h2 className="text-xl font-bold text-white">Available Tables</h2>
+                    <h2 className="text-xl font-bold text-white">{t("lobby.available")}</h2>
                 </div>
                 <div className="text-center py-12">
                     <div className="text-red-400 mb-4">
@@ -274,7 +289,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                     </div>
                     <p className="text-gray-300 mb-4">{error.message}</p>
                     <button onClick={refetch} className={`px-4 py-2 rounded-lg text-white transition-all hover:opacity-90 ${styles.actionButton}`}>
-                        Retry
+                        {t("lobby.retry")}
                     </button>
                 </div>
             </div>
@@ -286,7 +301,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
             {/* Header — stacks vertically below sm so the search box gets real
                 width instead of being crushed by three children on one line */}
             <div className="px-6 py-4 bg-gray-900 border-b border-gray-700 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:gap-4">
-                <h2 className="text-xl font-bold text-white sm:shrink-0">Available Tables</h2>
+                <h2 className="text-xl font-bold text-white sm:shrink-0">{t("lobby.available")}</h2>
                 {isSmUp && (
                     <div className="flex items-center gap-3 ml-auto">
                         {treasuryAddress && (
@@ -319,7 +334,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                         type="text"
                         value={gameIdSearch}
                         onChange={handleGameIdSearch}
-                        placeholder="Search by table name or ID..."
+                        placeholder={t("lobby.search")}
                         className="w-full pl-9 pr-3 py-2 bg-gray-800 border border-gray-600 rounded-lg text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
                     />
                 </div>
@@ -335,24 +350,24 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                 <table className="w-full table-fixed sm:table-auto">
                     <thead className="bg-gray-900">
                         <tr>
-                            <th className="hidden sm:table-cell sm:w-[150px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">Club</th>
-                            <th className="w-[38%] sm:w-[140px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">Table ID</th>
+                            <th className="hidden sm:table-cell sm:w-[150px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">{t("lobby.club")}</th>
+                            <th className="w-[38%] sm:w-[140px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">{t("lobby.tableId")}</th>
                             {hasCashGames && (
-                                <th className="hidden sm:table-cell sm:w-[150px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">Stakes</th>
+                                <th className="hidden sm:table-cell sm:w-[150px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">{t("lobby.stakes")}</th>
                             )}
                             {/* Format sorting is only reachable from md up — the column
                                 (and its SortButton) is not rendered below that. */}
                             <th className="hidden md:table-cell md:w-[120px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">
-                                <SortButton label="Format" direction={formatSortDir} onClick={handleFormatSortClick} />
+                                <SortButton label={t("lobby.format")} direction={formatSortDir} onClick={handleFormatSortClick} />
                             </th>
-                            <th className="hidden sm:table-cell sm:w-[160px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">Game</th>
+                            <th className="hidden sm:table-cell sm:w-[160px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">{t("lobby.game")}</th>
                             <th className="w-[18%] sm:w-[100px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">
-                                <SortButton label="Players" direction={playersSortDir} onClick={handlePlayersSortClick} />
+                                <SortButton label={t("lobby.players")} direction={playersSortDir} onClick={handlePlayersSortClick} />
                             </th>
                             <th className="w-[24%] sm:w-[190px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">
-                                <SortButton label="Buy-In" direction={buyInSortDir} onClick={handleBuyInSortClick} />
+                                <SortButton label={t("lobby.buyIn")} direction={buyInSortDir} onClick={handleBuyInSortClick} />
                             </th>
-                            <th className="w-[20%] sm:w-[80px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">Action</th>
+                            <th className="w-[20%] sm:w-[80px] px-2 sm:px-4 py-3 text-center text-sm font-semibold text-gray-400">{t("lobby.action")}</th>
                             {/* Creator-only manage column (delete / force-close). Looks
                                 empty to non-creators but is NOT dead — hidden on mobile
                                 rather than deleted. */}
@@ -360,7 +375,7 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-700">
-                        {isEmpty(games) ? (
+                        {isEmpty(games) && isEmpty(tournamentRows) ? (
                             <tr>
                                 {/* colSpan is the MAX column count; browsers clamp it to the
                                     columns actually rendered at the breakpoint, so with the
@@ -377,21 +392,23 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                                             />
                                         </svg>
                                     </div>
-                                    <p className="text-gray-400 mb-1">No tables available</p>
-                                    <p className="text-gray-500 text-sm">Create the first table to start playing!</p>
+                                    <p className="text-gray-400 mb-1">{t("lobby.noTables")}</p>
+                                    <p className="text-gray-500 text-sm">{t("lobby.createFirst")}</p>
                                     {onCreateTable && (
                                         <button
                                             type="button"
                                             onClick={onCreateTable}
                                             className="mt-4 px-4 py-2 text-sm text-white rounded-lg transition duration-300 shadow-md bg-blue-600 hover:bg-blue-700"
                                         >
-                                            Create table
+                                            {t("lobby.createTable")}
                                         </button>
                                     )}
                                 </td>
                             </tr>
                         ) : (
-                            pagedGames.map((game: GameWithFormat) => {
+                            <>
+                            <TournamentListRows rows={tournamentRows} hasCashGames={hasCashGames} clubName={clubName} clubLogo={clubLogo} />
+                            {pagedGames.map((game: GameWithFormat) => {
                                 const isTournament = isTournamentFormat(game.gameFormat);
                                 return (
                                     <tr key={game.gameId} className="hover:bg-gray-700/50 transition-colors">
@@ -461,6 +478,11 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                                             {scheduledLabel(game) && (
                                                 <span className="block text-xs text-blue-300 mt-1" data-testid="scheduled-start-label">
                                                     {scheduledLabel(game)}
+                                                </span>
+                                            )}
+                                            {isTournament && (
+                                                <span className="block text-xs text-gray-400 mt-1" data-testid="lobby-antes">
+                                                    {describeAnteSchedule(game.blindStructure)}
                                                 </span>
                                             )}
                                         </td>
@@ -534,7 +556,8 @@ const TableList: React.FC<TableListProps> = ({ onCreateTable }) => {
                                         </td>
                                     </tr>
                                 );
-                            })
+                            })}
+                            </>
                         )}
                     </tbody>
                 </table>

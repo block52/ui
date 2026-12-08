@@ -2,8 +2,8 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { useNetwork } from "../context/NetworkContext";
-import { formatTimestampRelative } from "../utils/formatUtils";
-import { microToUsdc } from "../constants/currency";
+import { formatTimestampRelative } from "@block52/poker-ui-core/utils/formatUtils";
+import { microToUsdc } from "@block52/poker-ui-core/constants/currency";
 import styles from "./TransactionPanel.module.css";
 import {
     formatTransactionLabel,
@@ -18,7 +18,7 @@ import {
     type TransferEvent
 } from "../utils/transactionUtils";
 import { useCosmosApi } from "../context/CosmosApiContext";
-import { isEmpty, hasElements } from "../utils/guards";
+import { isEmpty, hasElements, isString } from "@block52/ui-sdk/helpers";
 
 interface Transaction {
     txhash: string;
@@ -180,7 +180,7 @@ const TransactionPanel: React.FC<TransactionPanelProps> = ({ cosmosWalletAddress
                     // Extract poker action details
                     if (msgType.includes("MsgPerformAction")) {
                         action = msg.action;
-                        amount = getDisplayableActionAmount("MsgPerformAction", typeof msg.amount === "string" ? msg.amount : undefined);
+                        amount = getDisplayableActionAmount("MsgPerformAction", isString(msg.amount) ? msg.amount : undefined);
                         gameId = msg.game_id;
                     } else if (msgType.includes("MsgJoinGame")) {
                         action = "join";

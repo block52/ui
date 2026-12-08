@@ -6,7 +6,7 @@ import { AnimatedBackground } from "../components/common/AnimatedBackground";
 import { ExplorerHeader } from "../components/explorer/ExplorerHeader";
 import { LoadingSpinner } from "../components/common/LoadingSpinner";
 import { DiscoveredNode, discoverNodes, probeNodes, getCachedNodes, cacheNodes, clearNodeCache } from "../services/nodeDiscovery";
-import { isEmpty, hasElements } from "../utils/guards";
+import { isEmpty, hasElements } from "@block52/ui-sdk/helpers";
 import ValidatorEarningsPanel from "../components/explorer/ValidatorEarningsPanel";
 import { useValidatorBonds } from "../hooks/game/useValidatorBonds";
 import { useChainOverview } from "../hooks/nodes/useChainOverview";
@@ -514,15 +514,6 @@ export default function NodesPage() {
                 </>
                 )}
 
-                {/* Powered by Block52 */}
-                <div className="fixed bottom-4 left-4 flex items-center z-10 opacity-30">
-                    <div className="flex flex-col items-start bg-transparent px-3 py-2 rounded-lg backdrop-blur-sm border-0">
-                        <div className="text-left mb-1">
-                            <span className="text-xs text-white font-medium tracking-wide">POWERED BY</span>
-                        </div>
-                        <img src="/block52.png" alt="Block52 Logo" className="h-6 w-auto object-contain interaction-none" />
-                    </div>
-                </div>
             </div>
         </div>
     );

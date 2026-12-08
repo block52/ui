@@ -70,8 +70,9 @@ test("street-deal commits gate on the animation ack and resolve without timing o
 
   await test.step("open the seeded table and sit down", async () => {
     await page.goto(`/table/${CASH_GAME_ID}`);
-    await expect(page.getByText("Click to Join").first()).toBeVisible({ timeout: 15_000 });
-    await page.getByText("Seat 5", { exact: true }).click();
+    // The first table of a run can wait on the dev server compiling the table chunk (3D skins included).
+    await expect(page.getByRole("button", { name: /^Sit in seat \d+$/ }).first()).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Sit in seat 5" }).click();
     const confirm = page.getByRole("button", { name: /Confirm & Join Seat 5/i });
     await expect(confirm).toBeVisible();
     await confirm.click();
