@@ -191,6 +191,8 @@ const strings: Translations = {
     "banner.withHand": "{won} ด้วย {hand}",
     "banner.split": "แบ่งพอต: {shares}",
     "banner.seatAmount": "ที่นั่ง {seat} {amount}",
+    "banner.seat": "ที่นั่ง {seat}",
+    "banner.wins": "ชนะ {amount}",
     "banner.potToSeat": "{pot} {amount} ให้ที่นั่ง {seat}",
     "banner.potSplit": "{pot} แบ่ง: {shares}",
     "banner.mainPot": "พอตหลัก",

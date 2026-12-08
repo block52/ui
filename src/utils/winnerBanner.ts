@@ -191,3 +191,37 @@ export function winnerBannerFeltLane({ above, below, feltLeft, feltRight }: Felt
         width: Math.round(feltWidth - 2 * inset)
     };
 }
+
+/** The belt pill's parts (12-08): "SEAT 6" · "wins 950 chips" · "Two pair". */
+export interface BannerParts {
+    who: string;
+    amount: string;
+    hand: string | null;
+}
+
+/**
+ * The pieces for the Flagship conveyor-belt pill, for a single winner of a single
+ * pot. Null for a split or side pots, which keep the one-line text instead.
+ */
+export function winnerBannerParts(winners: BannerWinner[] | null | undefined): BannerParts | null {
+    if (!hasElements(winners) || winners.length !== 1) return null;
+    if (perPotBannerText(winners)) return null;
+    const w = winners[0];
+    // The short name ("Two Pair") reads better on the pill than the full description.
+    const hand = w.winType === "showdown" ? w.handName || w.description || null : null;
+    return { who: t("banner.seat", { seat: w.seat }), amount: t("banner.wins", { amount: bannerAmount(w.formattedAmount) }), hand };
+}
+
+/** Conveyor belt timing (ms): ride in, hold, ride out. */
+export const BELT_MOVE_MS = 1100;
+export const BELT_HOLD_MS = 5000;
+export const BELT_TOTAL_MS = BELT_MOVE_MS * 2 + BELT_HOLD_MS;
+
+/**
+ * Where the strip sits (translateX, px) at each stop of the belt, so the given
+ * item's centre is at the window's centre: the first wordmark, the pill, the
+ * second wordmark.
+ */
+export function beltStops(windowWidth: number, centres: [number, number, number]): [number, number, number] {
+    return centres.map(c => Math.round(windowWidth / 2 - c)) as [number, number, number];
+}
