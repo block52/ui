@@ -116,3 +116,21 @@
     color: rgba(255, 255, 255, 0.55);
     text-align: center;
 }
+
+/* Centred (the Flagship settings section): even columns, everything in the middle. */
+.centre {
+    text-align: center;
+}
+
+.centre.lvl {
+    padding-right: 12px;
+}
+
+.heroCentred {
+    text-align: center;
+}
+
+.heroCentred .heroTop {
+    justify-content: center;
+    gap: 10px;
+}

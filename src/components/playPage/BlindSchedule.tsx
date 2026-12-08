@@ -17,9 +17,11 @@ interface BlindScheduleProps {
     blindLevel: BlindLevelInfo;
     /** Set on the current level's row, so the opener can scroll it into view. */
     currentRowRef?: React.Ref<HTMLSpanElement>;
+    /** Centre everything, in even columns (the Flagship settings section, Dan 12-08). */
+    centred?: boolean;
 }
 
-export const BlindSchedule: React.FC<BlindScheduleProps> = ({ blindLevel, currentRowRef }) => {
+export const BlindSchedule: React.FC<BlindScheduleProps> = ({ blindLevel, currentRowRef, centred = false }) => {
     const { rows, hasFullSchedule, hasAnte } = buildBlindLadder(blindLevel);
     // When every level is the same length, say it once ("3-minute levels") instead
     // of repeating it down a column; a Min column appears only when lengths vary.
@@ -27,6 +29,9 @@ export const BlindSchedule: React.FC<BlindScheduleProps> = ({ blindLevel, curren
     const uniformMinutes = lengths.size === 1 ? rows[0]?.minutes : undefined;
     const showMinColumn = isNullish(uniformMinutes) && rows.some(row => !isNullish(row.minutes));
     const columns = ["auto", "1fr", hasAnte ? "auto" : "", showMinColumn ? "auto" : ""].filter(Boolean).join(" ");
+    const columnCount = 2 + (hasAnte ? 1 : 0) + (showMinColumn ? 1 : 0);
+    const gridColumns = centred ? `repeat(${columnCount}, 1fr)` : columns;
+    const align = centred ? styles.centre : styles.right;
     const current = rows.find(row => row.isCurrent);
     const next = rows.find(row => row.isNext);
 
@@ -34,7 +39,7 @@ export const BlindSchedule: React.FC<BlindScheduleProps> = ({ blindLevel, curren
         <div className={styles.schedule}>
             {/* Where you are now: the current level, big, and what's next. */}
             {!isNullish(current) && (
-                <div className={styles.hero} data-part="blinds-hero">
+                <div className={`${styles.hero} ${centred ? styles.heroCentred : ""}`} data-part="blinds-hero">
                     <div className={styles.heroTop}>
                         <span className={styles.heroLevel}>{isNullish(current.level) ? "Now" : `Level ${current.level}`}</span>
                         {blindLevel.hasTimer && (
@@ -54,16 +59,16 @@ export const BlindSchedule: React.FC<BlindScheduleProps> = ({ blindLevel, curren
                 </div>
             )}
 
-            <div className={styles.list} style={{ gridTemplateColumns: columns }}>
-                <span className={`${styles.colHead} ${styles.right}`}>Lvl</span>
-                <span className={`${styles.colHead} ${styles.right}`}>Blinds</span>
-                {hasAnte && <span className={`${styles.colHead} ${styles.right}`}>Ante</span>}
-                {showMinColumn && <span className={`${styles.colHead} ${styles.right}`}>Min</span>}
+            <div className={styles.list} style={{ gridTemplateColumns: gridColumns }}>
+                <span className={`${styles.colHead} ${align}`}>Lvl</span>
+                <span className={`${styles.colHead} ${align}`}>Blinds</span>
+                {hasAnte && <span className={`${styles.colHead} ${align}`}>Ante</span>}
+                {showMinColumn && <span className={`${styles.colHead} ${align}`}>Min</span>}
 
                 {rows.map((row, index) => {
                     const state = row.isCurrent ? styles.rowCurrent : row.isPast ? styles.rowPast : "";
                     const stripe = index % 2 === 1 ? styles.rowStripe : "";
-                    const cell = `${styles.cell} ${styles.right} ${stripe} ${state}`;
+                    const cell = `${styles.cell} ${align} ${stripe} ${state}`;
                     const testId = row.isCurrent
                         ? "blinds-row-current"
                         : row.isNext

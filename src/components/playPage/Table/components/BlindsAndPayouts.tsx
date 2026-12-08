@@ -75,7 +75,7 @@ export const BlindsAndPayouts: React.FC = () => {
             {shown === "blinds" ? (
                 <div className={styles.schedule}>
                     {/* Opens at the top: the tabs, then the level in play, big; the list scrolls below. */}
-                    <BlindSchedule blindLevel={blindLevel} />
+                    <BlindSchedule blindLevel={blindLevel} centred />
                 </div>
             ) : (
                 <div className={styles.payouts} data-testid="fs-payouts">
