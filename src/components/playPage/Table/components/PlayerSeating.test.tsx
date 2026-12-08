@@ -43,6 +43,7 @@ const renderSeating = (maxPlayers: number, seated: number[] = []) => {
             winnerInfo={null}
             cardBackStyle={"default" as PlayerSeatingProps["cardBackStyle"]}
             updateBalanceOnPlayerJoin={() => {}}
+            tournamentOver={false}
         />
     );
 };
