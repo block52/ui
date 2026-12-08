@@ -411,7 +411,6 @@ const strings: Translations = {
     "awards.ranked": "{n} jogadores classificados",
     "awards.loading": "Contando cada fold…",
     "awards.none": "Ninguém jogou o suficiente para ganhar algo ainda.",
-    "awards.partial": "{n} jogadores não carregaram; alguns prêmios podem variar.",
     "awards.note": "Classificado por cada ação registrada na blockchain. Uma decisão é fold, check, call, aposta ou raise. São precisas {decisions} decisões para entrar, {money} apostas, raises e calls para os prêmios de agressividade e {hands} mãos para os de taxa de vitória.",
     "settings.chipsHelp": "Marble é fotorrealista; Flat fica mais nítido em tamanhos pequenos. Cash mostra $ e ¢; torneios mostram pontos.",
     "settings.autoMuck": "Esconder automaticamente",
