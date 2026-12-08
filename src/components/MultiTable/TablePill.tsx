@@ -1,5 +1,5 @@
 import React from "react";
-import { getCardImageUrl } from "../../utils/cardImages";
+import { FlagshipCard } from "../playPage/Card/FlagshipCard";
 import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import type { TableStatus } from "../../context/tableSessions/sessionsModel";
 
@@ -33,14 +33,8 @@ export interface TablePillProps {
 /** A short, human label when the table hasn't reported a name yet, e.g. "0x6958…c545" (shared helper, per review). */
 const shortId = (id: string): string => (id.length > 10 ? truncateMiddle(id, 6, 4, "…") : id);
 
-const MiniCard: React.FC<{ card: string }> = ({ card }) => (
-    <img
-        src={getCardImageUrl(card)}
-        alt={card || "card"}
-        className="h-5 w-[15px] rounded-[2px] object-cover shadow-sm ring-1 ring-black/40"
-        draggable={false}
-    />
-);
+/** One hole card in the pill, drawn as the Flagship card the table uses (a back when it's hidden). */
+const MiniCard: React.FC<{ card: string }> = ({ card }) => <FlagshipCard code={card} className="w-[15px] rounded-[2px] shadow-sm ring-1 ring-black/40" />;
 
 export const TablePill = React.forwardRef<HTMLDivElement, TablePillProps>(
     ({ id, name, status, isActive, onSelect, onClose, isDragging = false, style, onPointerDown, onMove }, ref) => {
