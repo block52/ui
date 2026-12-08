@@ -1,5 +1,5 @@
 import { NonPlayerActionType, PlayerActionType } from "@block52/poker-vm-sdk";
-import { antesFor, chipChange, slideStart, towardCentre, SLIDE_DISTANCE_PX } from "./chipMotion";
+import { anteRest, antesFor, chipChange, hasAnte, screenScale, slideStart, towardCentre, ANTE_FLIGHT_MS, ANTE_LAND_MS, SLIDE_DISTANCE_PX } from "./chipMotion";
 
 describe("chipChange", () => {
     it("slides chips in when a bet appears or grows", () => {
@@ -44,5 +44,45 @@ describe("antesFor", () => {
             { seat: 2, action: NonPlayerActionType.ANTE, amount: "0" }
         ];
         expect(antesFor(2, actions)).toEqual(["1000"]);
+    });
+});
+
+describe("anteRest", () => {
+    it("waits on the bet spot when the seat has no blind there", () => {
+        expect(anteRest("bottom", false)).toEqual({ x: 0, y: 0 });
+    });
+
+    it("waits beside a blind, along the rail", () => {
+        expect(anteRest("bottom", true, 60)).toEqual({ x: -60, y: 0 });
+        expect(anteRest("top", true, 60)).toEqual({ x: -60, y: 0 });
+        expect(anteRest("left", true, 60)).toEqual({ x: 0, y: -36 });
+        expect(anteRest("right", true, 60)).toEqual({ x: 0, y: -36 });
+    });
+});
+
+describe("screenScale", () => {
+    it("is the on-screen width over the element's own", () => {
+        expect(screenScale(87.6, 100)).toBeCloseTo(0.876);
+    });
+
+    it("is 1 when it can't be told", () => {
+        expect(screenScale(50, 0)).toBe(1);
+        expect(screenScale(0, 50)).toBe(1);
+        expect(screenScale(1000, 10)).toBe(1);
+    });
+});
+
+describe("ante timing", () => {
+    it("lands in the pot before the move ends, inside a second and a quarter", () => {
+        expect(ANTE_LAND_MS).toBeLessThan(ANTE_FLIGHT_MS);
+        expect(ANTE_FLIGHT_MS).toBeLessThanOrEqual(1250);
+    });
+});
+
+describe("hasAnte", () => {
+    it("spots a posted ante among a commit's actions", () => {
+        expect(hasAnte([{ action: PlayerActionType.BIG_BLIND, amount: "100" }, { action: NonPlayerActionType.ANTE, amount: "25" }])).toBe(true);
+        expect(hasAnte([{ action: PlayerActionType.BIG_BLIND, amount: "100" }])).toBe(false);
+        expect(hasAnte([{ action: NonPlayerActionType.ANTE, amount: "0" }])).toBe(false);
     });
 });

@@ -3,16 +3,16 @@ import { usePlayerChipData } from "../../../../hooks/player/usePlayerChipData";
 import { type BetSide, dealerSideFor } from "../../../../config/stageGeometry";
 import Chip from "../../common/Chip";
 import DealerButtonDisplay from "./DealerButtonDisplay";
-import ChipFlight from "./ChipFlight";
+import ChipFlight, { type AnteMove } from "./ChipFlight";
 import { hasValue } from "@block52/ui-sdk/helpers";
 import { useGameEvents } from "../../../../hooks/game/useGameEvents";
-import { antesFor, chipChange, slideStart, ANTE_PAUSE_MS } from "../../../../utils/chipMotion";
+import { anteRest, antesFor, chipChange, slideStart } from "../../../../utils/chipMotion";
 import { prefersReducedMotion } from "../../../../utils/motion";
 
 interface Flight {
     id: number;
     amount: string;
-    delayMs: number;
+    ante?: AnteMove;
 }
 
 let nextFlightId = 1;
@@ -34,7 +34,7 @@ interface PlayerChipDisplayProps {
  * Single-seat bet group: the chip pill and, for the button seat, the dealer
  * button beside it. Chips slide out from the player when the bet grows (Dan's
  * UI #3), fly into the pot when the round's bets are cleared (#4), and an ante
- * shows briefly and flies into the pot (#7). Reduced motion: no movement. Subscribes per-seat to usePlayerChipData so a WS update
+ * slides out, waits a beat beside any blind and glides into the pot (#7). Reduced motion: no movement. Subscribes per-seat to usePlayerChipData so a WS update
  * affecting one seat re-renders only that seat's chip (#424). Memoized so
  * prop-stable parent re-renders skip when this seat's chip amount and
  * position haven't changed.
@@ -53,7 +53,7 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     }, [collecting]);
     const [slideCount, setSlideCount] = React.useState(0);
     const [flights, setFlights] = React.useState<Flight[]>([]);
-    const addFlight = React.useCallback((amount: string, delayMs: number) => setFlights(list => [...list, { id: nextFlightId++, amount, delayMs }]), []);
+    const addFlight = React.useCallback((amount: string, ante?: AnteMove) => setFlights(list => [...list, { id: nextFlightId++, amount, ante }]), []);
     const endFlight = React.useCallback((id: number) => setFlights(list => list.filter(f => f.id !== id)), []);
 
     // The bet grew: slide in. It was cleared: fly what was there into the pot.
@@ -65,13 +65,21 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
         if (prefersReducedMotion()) return;
         const change = chipChange(before, chipAmount);
         if (change === "slideIn") setSlideCount(n => n + 1);
-        if (change === "sweep" && !wasCollected) addFlight(before, 0);
+        if (change === "sweep" && !wasCollected) addFlight(before);
     }, [chipAmount, addFlight]);
 
-    // Antes never sit as a bet: show each one at the bet spot, then into the pot.
+    // Antes never sit as a bet: each slides out to the bet spot (beside the blind, when this
+    // seat posted one), waits a beat, then glides into the pot.
+    const hasBetNow = React.useRef(hasBet);
+    hasBetNow.current = hasBet;
     React.useEffect(() => {
         if (prefersReducedMotion()) return;
-        for (const amount of antesFor(seatIndex, playerActed.map(e => e.action))) addFlight(amount, ANTE_PAUSE_MS);
+        const antes = antesFor(seatIndex, playerActed.map(e => e.action));
+        if (antes.length === 0) return;
+        const move: AnteMove = { from: slideStart(side), rest: anteRest(side, hasBetNow.current) };
+        for (const amount of antes) addFlight(amount, move);
+        // the seat's side is read when the antes arrive; a later layout change doesn't replay them
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [playerActed, seatIndex, addFlight]);
     const centered = hasValue(top);
     const collectDir = side === "top" ? "down" : side === "bottom" ? "up" : side === "left" ? "right" : "left";
@@ -88,7 +96,7 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     const slideStyle = React.useMemo(() => ({ "--chip-from-x": `${start.x}px`, "--chip-from-y": `${start.y}px` }) as React.CSSProperties, [start.x, start.y]);
 
     const flying = flights.map(f => (
-        <ChipFlight key={f.id} amount={f.amount} isTournament={isTournament} style={style} delayMs={f.delayMs} onDone={() => endFlight(f.id)} />
+        <ChipFlight key={f.id} amount={f.amount} isTournament={isTournament} style={style} ante={f.ante} onDone={() => endFlight(f.id)} />
     ));
     if (!hasBet && !isDealer) return flying.length ? <>{flying}</> : null;
     return (

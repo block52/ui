@@ -6,6 +6,7 @@ import type { CardBackStyle } from "../../../../utils/cardImages";
 
 let mockPotAsChips = false;
 jest.mock("../../../../hooks/animations/useCardAnimations", () => ({ useCardAnimations: () => ({ revealedSlots: [true, true, true, true, true] }) }));
+jest.mock("../../../../hooks/game/useGameEvents", () => ({ useGameEvents: () => [] }));
 jest.mock("../../../../utils/cardImages", () => ({ ...jest.requireActual("../../../../utils/cardImages"), getCardImageUrl: (card: string) => `/cards/${card}.svg`, getCardBackUrl: () => "/back.svg" }));
 jest.mock("../../../../context/GameSettingsContext", () => ({ useGameSettings: () => ({ potAsChips: mockPotAsChips }), useChipStyle: () => "marble" }));
 
