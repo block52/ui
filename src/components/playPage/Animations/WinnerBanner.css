@@ -23,6 +23,13 @@
     pointer-events: none; /* never block the game underneath */
 }
 
+/* Fills the track; its clip-path (set from WinnerBanner.tsx) has a hole for every
+   player in the banner's way, so the pill rolls behind them, never over them. */
+.b52-winner-banner-window {
+    position: absolute;
+    inset: 0;
+}
+
 .b52-winner-banner {
     position: absolute;
     top: 0;

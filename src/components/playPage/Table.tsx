@@ -182,7 +182,8 @@ import TableErrorPage from "./TableErrorPage";
 import { useGameStartCountdown } from "../../hooks/game/useGameStartCountdown";
 import { useReplayMode } from "../../hooks/game/useReplayMode";
 import { useMiniReplay } from "../../hooks/game/useMiniReplay";
-import { isMiniReplay } from "../../utils/miniReplay";
+import { isMiniReplay, winnerBannerAllowed } from "../../utils/miniReplay";
+import { ResultRevealContext } from "../../context/ResultRevealContext";
 import { ReplayMini, ReplayIcon } from "./ReplayMini";
 import { MiniReplayControls } from "./MiniReplayControls";
 import { useFavouriteHands } from "../../hooks/player/useFavouriteHands";
@@ -804,6 +805,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     const [miniReplayHand, setMiniReplayHand] = useState<number | null>(null);
     const isMiniReplayPage = isReplayMode && isMiniReplay(window.location.search);
     useMiniReplay(isMiniReplayPage, replay.steps.length, replay.transport.play);
+    // A replay holds the hand's result back (winner banner, the winning seat's "+$") until playback reaches its last step.
+    const resultRevealed = winnerBannerAllowed(isReplayMode || hasReplayParams, replay.steps.length, replay.transport.position);
     const replayStepLabel = useMemo(() => describeReplayStep(gameState), [gameState]);
     const indexerApi = useIndexerApi();
 
@@ -1869,9 +1872,10 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         )}
 
                         {/* Last-pot winner banner (ui#848) */}
-                        <WinnerBanner />
+                        <WinnerBanner active={resultRevealed} />
 
-                        {/* Player seats */}
+                        {/* Player seats. A replay shows the winner's "+$" only at the hand's end, like the banner. */}
+                        <ResultRevealContext.Provider value={resultRevealed}>
                         <PlayerSeating
                             tableLayout={tableLayout}
                             tableSize={tableSize}
@@ -1887,6 +1891,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                             tournamentOver={tournamentOver}
                             updateBalanceOnPlayerJoin={updateBalanceOnPlayerJoin}
                         />
+                        </ResultRevealContext.Provider>
 
                         {/* DEBUG overlays */}
                         <PositionDebugMarkers positions={tableLayout.positions} />

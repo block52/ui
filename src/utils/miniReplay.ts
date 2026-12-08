@@ -28,7 +28,7 @@ export const MINI_REPLAY_PAGE = { width: 1200, height: 750 } as const;
  * The part of the framed page the mini window shows: the table and the replay
  * controls, without the empty edges around them, so the table reads bigger.
  */
-export const MINI_REPLAY_CROP = { x: 220, y: 20, width: 760, height: 560 } as const;
+export const MINI_REPLAY_CROP = { x: 220, y: 8, width: 760, height: 592 } as const;
 
 /** How to fit the cropped replay page into a mini window `width` px wide. */
 export const miniReplayFrame = (width: number): { scale: number; height: number; transform: string } => {
@@ -46,8 +46,9 @@ export const nextReplaySpeed = (speed: number): number => {
     return REPLAY_SPEEDS[(at + 1) % REPLAY_SPEEDS.length];
 };
 
-/** The felt logo, in the order to look for it: each skin's wordmark, then the logo layer. */
-export const MINI_REPLAY_LOGO_SELECTORS = [".fs-wordmark", ".bb-wordmark", ".cc-wordmark", ".table-logo"] as const;
+/** Where the controls centre, in the order to look for it: the felt itself (the middle of the table, Dan 12-07),
+ *  then each skin's wordmark, then the logo layer. */
+export const MINI_REPLAY_LOGO_SELECTORS = ["[data-part=\"felt\"]", ".fs-wordmark", ".bb-wordmark", ".cc-wordmark", ".table-logo"] as const;
 
 /** The felt logo's box on screen: the first of MINI_REPLAY_LOGO_SELECTORS that is drawn. */
 export const findFeltLogoRect = (doc: Document): DOMRect | undefined =>
@@ -61,3 +62,11 @@ export const logoCentre = (rect: { left: number; top: number; width: number; hei
 export const markMiniReplayDocument = (doc: Document, search: string): void => {
     if (isMiniReplay(search)) doc.documentElement.dataset.miniReplay = "1";
 };
+
+/**
+ * Whether the last-pot winner banner (ui#848) may roll. Always at a live table.
+ * In a replay only once playback is on the hand's last step: the replay loads the
+ * hand's final state first and the mini replay then plays from the deal, so
+ * without this the banner would give the result away before the cards are dealt.
+ */
+export const winnerBannerAllowed = (isReplay: boolean, stepCount: number, position: number): boolean => !isReplay || (stepCount > 0 && position >= stepCount - 1);

@@ -77,3 +77,28 @@ export function stadiumClipPath(width: number, y: number, height: number): strin
     const f = (n: number) => Math.round(n * 10) / 10;
     return `path("M ${f(r)} ${f(y)} H ${f(width - r)} A ${f(r)} ${f(r)} 0 0 1 ${f(width - r)} ${f(y + height)} H ${f(r)} A ${f(r)} ${f(r)} 0 0 1 ${f(r)} ${f(y)} Z")`;
 }
+
+/** A box the winner banner passes behind: one player's avatar, plate and cards together. */
+export interface BannerHole {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
+/**
+ * A clip that shows the whole width x height window except the holes, so the
+ * winner banner slides behind every player instead of over them (Dan, 12-08).
+ * Coordinates are the window's own; holes may run past its edges. Holes must not
+ * overlap each other (the even-odd rule would show an overlap again), so the
+ * caller gives one box per player.
+ */
+export function holesClipPath(width: number, height: number, holes: BannerHole[]): string {
+    const f = (n: number) => Math.round(n * 10) / 10;
+    const parts = [`M 0 0 H ${f(width)} V ${f(height)} H 0 Z`];
+    for (const h of holes) {
+        if (h.width <= 0 || h.height <= 0) continue;
+        parts.push(`M ${f(h.left)} ${f(h.top)} H ${f(h.left + h.width)} V ${f(h.top + h.height)} H ${f(h.left)} Z`);
+    }
+    return `path(evenodd, "${parts.join(" ")}")`;
+}

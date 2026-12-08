@@ -1,4 +1,4 @@
-import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed, logoCentre, markMiniReplayDocument } from "./miniReplay";
+import { MINI_REPLAY_CROP, buildMiniReplayUrl, isMiniReplay, miniReplayFrame, nextReplaySpeed, logoCentre, markMiniReplayDocument, winnerBannerAllowed } from "./miniReplay";
 
 describe("miniReplay", () => {
     it("builds the replay address with the mini flag", () => {
@@ -49,5 +49,18 @@ describe("markMiniReplayDocument", () => {
     it("leaves a normal page alone", () => {
         markMiniReplayDocument(document, "?hand=4");
         expect(document.documentElement.dataset.miniReplay).toBeUndefined();
+    });
+});
+
+describe("winnerBannerAllowed", () => {
+    it("always rolls at a live table", () => {
+        expect(winnerBannerAllowed(false, 0, 0)).toBe(true);
+    });
+
+    it("waits in a replay until the steps load and playback reaches the last step", () => {
+        expect(winnerBannerAllowed(true, 0, 0)).toBe(false);
+        expect(winnerBannerAllowed(true, 15, 0)).toBe(false);
+        expect(winnerBannerAllowed(true, 15, 13)).toBe(false);
+        expect(winnerBannerAllowed(true, 15, 14)).toBe(true);
     });
 });
