@@ -661,10 +661,10 @@
     margin: 0 !important;
 }
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card:first-child {
-    transform: rotate(-6deg) translate(12px, 6px);
+    transform: rotate(-10deg) translate(20px, 7px); /* fanned a touch wider, overlapping more (Dan, 12-08) */
 }
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card + .fs-card {
-    transform: rotate(5deg) translate(-12px, 4px);
+    transform: rotate(9deg) translate(-20px, 5px);
 }
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card.animate-win-card {
     translate: 0 -10px;
@@ -879,13 +879,7 @@
 
 /* your two cards sit low on the plate so your bet stays in clear view above them
    (Dan, 12-08), and the plate is centred under them so neither card hangs off one side.
-   The big suit sits higher and larger, so it shows above the plate. */
-[data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card .fs-pip {
-    top: 27%;
-    bottom: auto;
-    right: 9%;
-    font-size: 62cqw;
-}
+   The big suit keeps its usual size and place in the corner. */
 [data-skin="flagship"] [data-part="hero-seat"] .badge-container {
     left: 50%;
     transform: translateX(-50%);
@@ -1067,21 +1061,34 @@
 /* ---------- what a player just did ("Call", "Check", "Raise $60"): a tag on top of
    their avatar, themed like the win pill — violet glass with the gradient edge and a soft
    glow, not a white sticker ---------- */
+/* It comes out on the side away from the player's cards (Dan, 12-08), level with the
+   avatar, so it never sits under the cards, a bet or the dealer button. Centring uses the
+   `translate` property, never `transform`: the pop-in animates `transform`, and sharing it
+   made the pill jump sideways and snap back. */
 [data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.action-display-content) {
     top: auto;
-    bottom: calc(100% + 46px);
-    left: 50%;
-    right: auto;
+    bottom: calc(100% + 9px);
     width: max-content;
     height: auto;
     margin: 0;
     z-index: 6;
     overflow: visible;
-    transform: translateX(-50%);
+    transform: none;
 }
+/* cards to the right of the avatar: the pill goes out to its left */
+[data-skin="flagship"] [data-part="seat"]:not([data-card-side="left"]) .seat-banner-shell:has(.action-display-content) {
+    left: auto;
+    right: calc(50% + 35px);
+}
+/* cards to the left: the pill goes out to its right */
+[data-skin="flagship"] [data-part="seat"][data-card-side="left"] .seat-banner-shell:has(.action-display-content) {
+    left: calc(50% + 35px);
+    right: auto;
+}
+/* you: your cards stand above your plate, so your pill comes out under it */
 [data-skin="flagship"] [data-part="hero-seat"] .seat-banner-shell:has(.action-display-content) {
-    top: auto;
-    bottom: calc(100% + 8px);
+    top: calc(100% + 8px);
+    bottom: auto;
     left: 50%;
     right: auto;
     width: max-content;
@@ -1089,7 +1096,13 @@
     margin: 0;
     z-index: 6;
     overflow: visible;
-    transform: translateX(-50%);
+    transform: none;
+    translate: -50% 0;
+}
+/* on its way out the words fade with the pill; they no longer squash it flat first */
+[data-skin="flagship"] .seat-banner-box .action-display-content-hide {
+    max-height: none;
+    transform: none;
 }
 [data-skin="flagship"] .seat-banner-box:has(.action-display-content) {
     height: auto;
