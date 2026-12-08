@@ -33,7 +33,6 @@ import {
     gamesFor,
     isLobbyTab,
     tabCounts,
-    toggleTab,
     type GameTypeChip,
     type LobbyTab
 } from "../../utils/lobbyTabs";
@@ -134,7 +133,8 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     );
     const counts = useMemo(() => tabCounts(rawGames), [rawGames]);
     // The areas switched on (Cash games, Sit & Go, Tournaments); several stack one under another.
-    const tabs = activeTabs(counts, prefs.tabs, isLobbyTab(prefs.tab) ? prefs.tab : undefined);
+    // One area at a time, so Sit & Go and Tournaments keep the Cash games layout (types, then search / filters / Create table on the right).
+    const tabs = activeTabs(counts, prefs.tabs, isLobbyTab(prefs.tab) ? prefs.tab : undefined).slice(0, 1);
     const multi = tabs.length > 1;
     // Each area: its game-type chips, the chosen type, and that game's stakes as tiles grouped by level.
     const sections = useMemo(
@@ -198,7 +198,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                                 type="button"
                                 aria-pressed={tabs.includes(tb)}
                                 className={tabs.includes(tb) ? styles.tabOn : styles.tab}
-                                onClick={() => setPrefs({ tabs: toggleTab(tabs, tb) })}
+                                onClick={() => setPrefs({ tabs: [tb] })}
                             >
                                 {t(TAB_KEYS[tb])}
                                 <i>{counts[tb]}</i>
