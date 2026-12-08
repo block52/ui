@@ -97,6 +97,11 @@ export const en = {
     "wallet.historyEmpty": "Your balance line appears after your first deposit.",
     "wallet.switch": "Use a different wallet",
     "wallet.switchConfirm": "Remove this wallet from this device? Write down your recovery phrase first, or you will lose its chips.",
+    "wallet.import": "Import a Block52 wallet",
+    "wallet.importSub": "One you already have",
+    "wallet.importSame": "That's the wallet already on this device.",
+    "wallet.importWarn": "This replaces the wallet on this device. Write down its recovery phrase first, or you will lose its chips.",
+    "wallet.importConfirm": "Replace and import",
 
     "language.title": "Language",
     "language.choose": "Choose your language",

@@ -11,6 +11,8 @@ import type { CreateTournamentParams } from "@block52/poker-vm-sdk";
 import type { NetworkEndpoints } from "../context/NetworkContext";
 import { getSigningClient } from "./cosmos/client";
 
+// CreateTournamentParams carries reentries / rebuyUntilLevel as of SDK 1.28.0
+// (poker-vm#2809); re-exported straight from the SDK.
 export type { CreateTournamentParams };
 
 export interface TournamentTxClient {

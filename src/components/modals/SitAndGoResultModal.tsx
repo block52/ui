@@ -29,6 +29,7 @@ import { useGameStateContext } from "../../context/GameStateContext";
 import { hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import { finisherResult } from "@block52/poker-ui-core/utils/tournamentResult";
 import { tournamentIdOf } from "@block52/poker-ui-core/utils/tournamentBlinds";
+import { rebuyOffered } from "../../utils/rebuyUtils";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 
 type ClaimState =
@@ -83,13 +84,26 @@ interface SitAndGoResultModalProps {
     tournamentResults?: ResultDTO[];
     /** How many players the multi-table tournament started with, for "2nd out of 27". */
     tournamentSize?: number;
+    /**
+     * Buys the busted player back in (poker-vm#2809): fires the chain register
+     * for this tournament, the same action a late entrant uses. Resolves true
+     * when the chain accepts. Omitted when the table isn't a rebuy tournament.
+     */
+    onRebuy?: () => Promise<boolean>;
+    /**
+     * Whether the tournament allows rebuys, when known from its options
+     * (`reentries > 0`). Undefined until the SDK carries it; then the button
+     * shows on a busted finish and the chain gates the window (ui#1021).
+     */
+    rebuysAllowed?: boolean;
 }
 
-export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableId, onLeave, onClaim, held, tournamentResults, tournamentSize }) => {
+export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableId, onLeave, onClaim, held, tournamentResults, tournamentSize, onRebuy, rebuysAllowed }) => {
     const navigate = useNavigate();
     const { isSitAndGo, getPlayerResult } = useSitAndGoPlayerResults();
     const { gameState } = useGameStateContext();
-    const directed = hasValue(tournamentIdOf(gameState));
+    const tournamentId = tournamentIdOf(gameState);
+    const directed = hasValue(tournamentId);
 
     // Read the user address fresh on mount only. The active wallet
     // never changes mid-session for a given table view.
@@ -137,6 +151,10 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     // Synchronous guard so a double-click can't fire two collections before
     // React re-renders the disabled button. (ui#737)
     const collectingRef = useRef(false);
+    // Rebuy progress (poker-vm#2809): "error" carries the chain's own refusal
+    // (e.g. the rebuy window has closed), shown under the button.
+    const [rebuyState, setRebuyState] = useState<{ kind: "idle" | "busy" | "error"; message?: string }>({ kind: "idle" });
+    const rebuyingRef = useRef(false);
 
     // Flip to "done" once wagmi's useWaitForTransactionReceipt fires.
     useEffect(() => {
@@ -160,6 +178,7 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
 
     const { place, payout, isWinner } = playerResult;
     const isPaid = payout !== "0";
+    const showRebuy = hasValue(onRebuy) && rebuyOffered({ tournamentId, payout, rebuysAllowed });
 
     const handleLeaveClick = async () => {
         // Persist dismissal first so a slow chain leave doesn't leave
@@ -175,6 +194,26 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
     const handleDismiss = () => {
         localStorage.setItem(dismissKey(tableId, userAddress), "true");
         setDismissed(true);
+    };
+
+    const handleRebuyClick = async () => {
+        if (isNullish(onRebuy) || rebuyingRef.current || rebuyState.kind === "busy") return;
+        rebuyingRef.current = true;
+        setRebuyState({ kind: "busy" });
+        try {
+            const accepted = await onRebuy();
+            // On success the player is seated again; dismiss so the result modal
+            // clears and the table shows them back in. On refusal, show why.
+            if (accepted) {
+                handleDismiss();
+            } else {
+                setRebuyState({ kind: "error", message: "Rebuy was not accepted. The rebuy window may have closed." });
+            }
+        } catch (e) {
+            setRebuyState({ kind: "error", message: e instanceof Error ? e.message : "Rebuy failed. Please try again." });
+        } finally {
+            rebuyingRef.current = false;
+        }
     };
 
     const handleClaimWinningsClick = async () => {
@@ -264,6 +303,26 @@ export const SitAndGoResultModal: React.FC<SitAndGoResultModalProps> = ({ tableI
                         <p className="text-gray-300 text-center mb-6 text-sm">
                             {subtext}
                         </p>
+                    )}
+
+                    {showRebuy && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={handleRebuyClick}
+                                disabled={rebuyState.kind === "busy"}
+                                aria-busy={rebuyState.kind === "busy"}
+                                data-testid="sng-result-rebuy-btn"
+                                className="w-full py-3 px-4 mb-3 rounded-lg border border-amber-400/50 bg-amber-500/10 text-amber-200 text-sm font-semibold hover:bg-amber-500/20 hover:border-amber-400/70 transition-colors duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                            >
+                                {rebuyState.kind === "busy" ? "Rebuying…" : "Rebuy"}
+                            </button>
+                            {rebuyState.kind === "error" && (
+                                <p className="text-xs text-red-400 text-center mb-3" data-testid="sng-result-rebuy-error">
+                                    {rebuyState.message}
+                                </p>
+                            )}
+                        </>
                     )}
 
                     {isPaid && (
