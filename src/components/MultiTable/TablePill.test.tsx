@@ -24,11 +24,11 @@ describe("TablePill (ui#55)", () => {
 
     it("shows the player's two hole cards, or two card backs before the deal", () => {
         const { unmount } = render(<TablePill id={ID} isActive={false} onSelect={jest.fn()} onClose={jest.fn()} status={{ holeCards: ["AS", "KH"], isMyTurn: false }} />);
-        expect(screen.getByAltText("AS")).toBeInTheDocument();
-        expect(screen.getByAltText("KH")).toBeInTheDocument();
+        expect(screen.getByLabelText("A♠")).toBeInTheDocument();
+        expect(screen.getByLabelText("K♥")).toBeInTheDocument();
         unmount();
         renderPill();
-        expect(screen.getAllByAltText("??")).toHaveLength(2);
+        expect(screen.getAllByLabelText("Card back")).toHaveLength(2);
     });
 
     it("flags your turn", () => {

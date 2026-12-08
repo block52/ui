@@ -28,7 +28,6 @@ import { buildHandShareUrl, buildShareOnXUrl } from "../../../../utils/handRepla
 import { GameFormat, GameOptionsDTO, LegalActionDTO, NonPlayerActionType, PlayerDTO } from "@block52/poker-vm-sdk";
 import { useBlindLevel } from "../../../../hooks/game/useBlindLevel";
 import { useTableTopUp } from "../../../../hooks/game/useTableTopUp";
-import { useGameSettings } from "../../../../context/GameSettingsContext";
 import { useSitOutIntent } from "../../../../context/SitOutIntentContext";
 import type { NetworkEndpoints } from "../../../../context/NetworkContext";
 import { formatBlindCountdown } from "./TableHeader";
@@ -162,7 +161,6 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
     const showLeaveTable = !!currentPlayerData && !isSNG;
     // Seat orientation is a view preference, read straight from settings rather
     // than drilled through props — the drawer is its only mobile home (#684).
-    const { seatAtBottom, toggleSeatAtBottom } = useGameSettings();
     // Sit-out lives here on phones rather than pinned over the felt (#684).
     const { nextHandChecked, toggleNextHand, nextBbQueued, toggleNextBb, canSitOut } = useSitOutIntent();
     const isTableFull = !!gameOptions?.maxPlayers && tableActivePlayers.length >= gameOptions.maxPlayers;
@@ -392,23 +390,6 @@ export const MobileTableHeader: React.FC<MobileTableHeaderProps> = ({
                             <span>{TABLE_STYLE_LABELS[tableStyle]}</span>
                         </button>
 
-                        {/* Seat orientation (#392). A persisted VIEW preference — it
-                            rotates the table so the local seat renders at the bottom,
-                            it does not seat anyone. So it belongs here whether or not
-                            the player is seated, and it is useful mainly once they
-                            are. It used to be a full-width button pinned below the
-                            felt while spectating (#684). */}
-                        <button
-                            className={menuRowClass}
-                            onClick={toggleSeatAtBottom}
-                            role="switch"
-                            aria-checked={seatAtBottom}
-                        >
-                            <span className="text-xs text-gray-400">{t("table.seat")}</span>
-                            <span className={seatAtBottom ? "text-amber-300" : undefined}>
-                                {seatAtBottom ? "✓ " : ""}Seat me at 6 o&apos;clock
-                            </span>
-                        </button>
 
                         {/* Sit-out intents (#684). Queued conditions, not immediate
                             actions: "next hand" fires at the next hand boundary,

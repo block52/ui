@@ -587,8 +587,13 @@ const TableChatBox: React.FC<TableChatBoxProps> = ({ seatedAddresses: seatedProp
             )}
 
             <button type="button" className={`b52-chat__fab${open ? " is-open" : ""}`} onClick={toggle} aria-label={open ? "Close chat" : "Open chat"}>
-                <EmoteArt id="happy" size={20} />
-                <span>Chat</span>
+                {/* A speech bubble with dots: chat without the word (ui#1032). */}
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V17A2.5 2.5 0 0 1 4 14.5z" />
+                    <circle cx="8.5" cy="10.5" r="1.1" fill="currentColor" stroke="none" />
+                    <circle cx="12" cy="10.5" r="1.1" fill="currentColor" stroke="none" />
+                    <circle cx="15.5" cy="10.5" r="1.1" fill="currentColor" stroke="none" />
+                </svg>
                 {!open && unread > 0 && <span className="b52-chat__badge">{unread > 9 ? "9+" : unread}</span>}
             </button>
         </div>

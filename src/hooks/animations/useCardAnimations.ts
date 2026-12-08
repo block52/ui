@@ -33,7 +33,10 @@ const allHidden = (): boolean[] => new Array<boolean>(BOARD_SLOTS).fill(false);
  * @param _tableId The ID of the table (not used - Context manages subscription)
  * @returns Object containing per-slot revealed state for the community cards
  */
-export const useCardAnimations = (_tableId?: string): CardAnimationsReturn => {
+export const useCardAnimations = (_tableId?: string, options: { dealTogether?: boolean } = {}): CardAnimationsReturn => {
+    // The Flagship's dealer deal (utils/dealerDeal) puts a street's cards down
+    // together and runs its own drop, fan and flips, so no per-card stagger.
+    const dealTogether = options.dealTogether === true;
     const { gameState } = useGameStateContext();
     const { latestItem } = useGameEventsContext();
     const ackDone = useAnimationAck(latestItem?.decoration.animations ?? []);
@@ -119,7 +122,7 @@ export const useCardAnimations = (_tableId?: string): CardAnimationsReturn => {
 
         // Reveal (drop in) the newly-dealt slots one at a time.
         for (let slot = startSlot; slot < cardCount; slot++) {
-            const delay = stagger * (slot - startSlot + 1);
+            const delay = dealTogether ? stagger : stagger * (slot - startSlot + 1);
             timersRef.current.push(
                 setTimeout(() => {
                     animatingRef.current.delete(slot);
@@ -142,7 +145,7 @@ export const useCardAnimations = (_tableId?: string): CardAnimationsReturn => {
             const doneAt = stagger * newCardCount + CARD_DROP_MS;
             timersRef.current.push(setTimeout(() => ackDone(ackId), doneAt));
         }
-    }, [latestItem, cardCount, ackDone]);
+    }, [latestItem, cardCount, ackDone, dealTogether]);
 
     // Cleanup on unmount.
     useEffect(() => () => clearTimers(), []);
