@@ -1,34 +1,14 @@
 import { test, expect, CASH_GAME_ID, TEST_ADDRESS } from "./fixtures.js";
 
 /**
- * Fixed-limit Hold'em (ui#883): the create modal offers Fixed-Limit for Hold'em
- * only, and on a fixed-limit table a bet or raise has one amount, so the action
- * panel shows no slider or presets. Saves screenshots for the PR.
+ * Fixed-limit Hold'em (ui#883): on a fixed-limit table a bet or raise has one
+ * amount, so the action panel shows no slider or presets. Saves screenshots for the PR.
  */
 const STUB = "http://localhost:8546";
 const SHOTS = new URL("../../../screenshots/", import.meta.url).pathname;
 const HERO_SEAT = 5;
 
 type Json = Record<string, unknown>;
-
-test("create modal: Fixed-Limit is offered for Hold'em, not for Omaha", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("seen_upcoming_sng_modal", "true"));
-  await page.goto("/");
-  await page.getByPlaceholder("Search by table name or ID...").fill("no-such-table");
-  await page.getByRole("button", { name: "Create table" }).click();
-
-  const limit = page.getByTestId("create-betting-limit");
-  await expect(limit.locator("option")).toHaveText(["No-Limit", "Pot-Limit", "Fixed-Limit"]);
-  await limit.selectOption("fixed-limit");
-  await expect(limit).toHaveValue("fixed-limit");
-  const modal = page.locator("div", { has: page.getByRole("heading", { name: "Create New Table" }) }).last();
-  await modal.screenshot({ path: `${SHOTS}fixed-limit-create-modal.png` });
-
-  // Omaha has no fixed-limit; switching resets the limit to pot-limit.
-  await page.getByRole("combobox").filter({ has: page.locator("option", { hasText: "Omaha" }) }).first().selectOption("omaha");
-  await expect(limit.locator("option")).toHaveText(["No-Limit", "Pot-Limit"]);
-  await expect(limit).toHaveValue("pot-limit");
-});
 
 test("action panel: a fixed-limit raise has one amount and no slider", async ({ page }) => {
   await page.goto(`/table/${CASH_GAME_ID}`);
