@@ -212,10 +212,25 @@ export function winnerBannerParts(winners: BannerWinner[] | null | undefined): B
     return { who: t("banner.seat", { seat: w.seat }), amount: t("banner.wins", { amount: bannerAmount(w.formattedAmount) }), hand };
 }
 
-/** Conveyor belt timing (ms): ride in, hold, ride out. */
+/** Conveyor belt timing (ms): each slide in or out. */
 export const BELT_MOVE_MS = 1100;
-export const BELT_HOLD_MS = 5000;
-export const BELT_TOTAL_MS = BELT_MOVE_MS * 2 + BELT_HOLD_MS;
+/**
+ * The pill holds until the dealer button has landed on the next hand's dealer, then
+ * a beat more before it rides out (Dan, 12-08).
+ */
+export const BELT_AFTER_DEALER_MS = 1000;
+/** If no new hand comes (the last hand, a replay), it rides out after this long anyway. */
+export const BELT_MAX_HOLD_MS = 8000;
+/** The longest the belt can run, ride in to ride out. */
+export const BELT_MAX_TOTAL_MS = BELT_MOVE_MS * 2 + BELT_MAX_HOLD_MS;
+
+/**
+ * Whether the dealer button has landed on a new seat since the pill rode in: it is on
+ * a seat now, and not the seat it was on (or it was on none) when the pill came in.
+ */
+export function dealerButtonMoved<T>(atStart: T | null, now: T | null): boolean {
+    return now !== null && now !== atStart;
+}
 
 /**
  * The space (px) between items on the belt: one is on, one is off, no crossover

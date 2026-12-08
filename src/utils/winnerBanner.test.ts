@@ -1,4 +1,4 @@
-import { BELT_TOTAL_MS, beltGap, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
+import { BELT_MAX_TOTAL_MS, BELT_MOVE_MS, beltGap, dealerButtonMoved, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
 
 describe("winnerBannerText", () => {
     it("returns null when there are no winners", () => {
@@ -146,8 +146,9 @@ describe("beltStops", () => {
         expect(beltStops(600, [135, 600, 1065])).toEqual([165, -300, -765]);
     });
 
-    it("takes ride in + 5s hold + ride out", () => {
-        expect(BELT_TOTAL_MS).toBe(7200);
+    it("runs at most ride in + 8s hold + ride out when no new hand comes", () => {
+        expect(BELT_MOVE_MS).toBe(1100);
+        expect(BELT_MAX_TOTAL_MS).toBe(10200);
     });
 });
 
@@ -162,5 +163,21 @@ describe("beltGap", () => {
         const pillLeft = width / 2 - pill / 2;
         expect(pillLeft - beltGap(width)).toBeLessThanOrEqual(0);
         expect(pillLeft + pill + beltGap(width)).toBeGreaterThanOrEqual(width);
+    });
+});
+
+describe("dealerButtonMoved", () => {
+    it("is true once the button is on a different seat", () => {
+        expect(dealerButtonMoved("seat3", "seat4")).toBe(true);
+    });
+
+    it("is false while it is still on the same seat, or between seats", () => {
+        expect(dealerButtonMoved("seat3", "seat3")).toBe(false);
+        expect(dealerButtonMoved("seat3", null)).toBe(false);
+    });
+
+    it("counts the button turning up when there was none at the start", () => {
+        expect(dealerButtonMoved(null, "seat1")).toBe(true);
+        expect(dealerButtonMoved(null, null)).toBe(false);
     });
 });

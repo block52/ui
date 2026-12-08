@@ -3,13 +3,15 @@ import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
 import { type BannerHole, feltChord, feltLineBox, holesClipPath, stadiumClipPath } from "../../../utils/feltChord";
 import {
-    BELT_HOLD_MS,
+    BELT_AFTER_DEALER_MS,
+    BELT_MAX_HOLD_MS,
+    BELT_MAX_TOTAL_MS,
     BELT_MOVE_MS,
-    BELT_TOTAL_MS,
     type BannerLane,
     type BannerParts,
     beltGap,
     beltStops,
+    dealerButtonMoved,
     winnerBannerFeltLane,
     winnerBannerLane,
     winnerBannerParts,
@@ -64,7 +66,8 @@ function dressAsWordmark(mark: HTMLElement, source: HTMLElement): void {
  *
  * On the landscape Flagship table it rides a conveyor belt over the felt's Block52
  * wordmark instead (Dan, 12-08): the wordmark slides off to the left, the win slides
- * in from the right and stops in the middle for 5 seconds, then slides off left as
+ * in from the right and stops in the middle until the next hand's dealer button has
+ * landed, plus a second, then slides off left as
  * the wordmark comes back round from the right. Nothing on the table is covered.
  */
 const WinnerBanner: React.FC = () => {
@@ -115,7 +118,8 @@ const WinnerBanner: React.FC = () => {
         setLane(feltLane ?? (laneInput ? winnerBannerLane(laneInput) : null));
         setWinnerAddress(hasElements(winnerInfo) && winnerInfo.length === 1 ? winnerInfo[0].address : null);
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => setText(null), onBelt ? BELT_TOTAL_MS + 200 : BANNER_MS);
+        // On the belt the ride out clears it; this is only a backstop.
+        timer.current = setTimeout(() => setText(null), onBelt ? BELT_MAX_TOTAL_MS + 500 : BANNER_MS);
     }, [winnerInfo]);
 
     // The conveyor belt: a soft-edged window over the wordmark, and a strip inside
@@ -161,18 +165,44 @@ const WinnerBanner: React.FC = () => {
         const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
         // The real wordmark steps aside while its stand-in rides the belt.
         source.style.visibility = "hidden";
-        const move = BELT_MOVE_MS / BELT_TOTAL_MS;
-        const ride = strip.animate(
-            [
-                { transform: `translate3d(${x0}px, 0, 0)`, offset: 0, easing: BELT_EASE },
-                { transform: `translate3d(${x1}px, 0, 0)`, offset: move },
-                { transform: `translate3d(${x1}px, 0, 0)`, offset: (BELT_MOVE_MS + BELT_HOLD_MS) / BELT_TOTAL_MS, easing: BELT_EASE },
-                { transform: `translate3d(${x2}px, 0, 0)`, offset: 1 }
-            ],
-            { duration: BELT_TOTAL_MS, fill: "both" }
-        );
+        // Ride in, then hold until the dealer button lands on the next hand's dealer
+        // and a beat more (Dan, 12-08), then ride out. No new hand: ride out anyway.
+        const animations: Animation[] = [];
+        const slide = (from: number, to: number) => {
+            const a = strip.animate([{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${to}px, 0, 0)` }], {
+                duration: BELT_MOVE_MS,
+                easing: BELT_EASE,
+                fill: "forwards"
+            });
+            animations.push(a);
+            return a;
+        };
+        const started = performance.now();
+        slide(x0, x1);
+        const dealerSeat = (): Element | null => document.querySelector('[data-part="seat-dealer"]')?.closest('[data-part="seat"],[data-part="hero-seat"]') ?? null;
+        const atStart = dealerSeat();
+        let out = false;
+        let after: ReturnType<typeof setTimeout> | undefined;
+        const rideOut = () => {
+            if (out) return;
+            out = true;
+            clearInterval(watch);
+            clearTimeout(backstop);
+            slide(x1, x2).onfinish = () => setText(null);
+        };
+        const watch = setInterval(() => {
+            if (after === undefined && dealerButtonMoved(atStart, dealerSeat())) {
+                // Never before the pill has finished riding in.
+                const since = performance.now() - started;
+                after = setTimeout(rideOut, Math.max(BELT_AFTER_DEALER_MS, BELT_MOVE_MS - since));
+            }
+        }, 100);
+        const backstop = setTimeout(rideOut, BELT_MOVE_MS + BELT_MAX_HOLD_MS);
         return () => {
-            ride.cancel();
+            clearInterval(watch);
+            clearTimeout(backstop);
+            if (after !== undefined) clearTimeout(after);
+            animations.forEach(a => a.cancel());
             source.style.visibility = "";
         };
     }, [belt, text]);
