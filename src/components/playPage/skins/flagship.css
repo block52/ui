@@ -840,6 +840,43 @@
     color: var(--fs-gold) !important;
 }
 
+/* ---------- your plate is ONE box (Dan, 12-08): "You $197" on top, and a strip
+   under it, always there, where your turn clock lights up. No second box tucked
+   underneath. ---------- */
+[data-skin="flagship"] [data-part="hero-seat"] .badge-container {
+    padding-bottom: 24px;
+    border-radius: 14px;
+}
+[data-skin="flagship"] [data-part="hero-seat"] .seat-banner-shell:has([data-part="turn-clock"]) {
+    position: absolute;
+    top: auto;
+    bottom: 6px;
+    left: 18px;
+    right: 18px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    transform: none;
+}
+[data-skin="flagship"] [data-part="hero-seat"] .seat-banner-box:has([data-part="turn-clock"]) {
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    min-height: 0;
+    height: auto;
+}
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="turn-clock"] {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="turn-clock-track"] {
+    flex: 1;
+    width: auto !important;
+}
+
 /* ---------- dealer button: a pearl "D" on the dealer's own avatar ----------
  * It sits on the avatar's upper edge, half on the circle and half hanging off,
  * on the side away from the player's cards. The table-level button is not used. */
@@ -1651,22 +1688,10 @@
     margin-top: 6px;
 }
 
-/* ---------- WINS box: wide and tall enough for the whole hand ("Two Pair, Kings and Sevens"),
-   never cut off by the plate-sized box under it ---------- */
-[data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.seat-banner-winner) {
-    left: -26px;
-    right: -26px;
-    height: auto;
-    overflow: visible;
-}
-[data-skin="flagship"] [data-part="seat"] .seat-banner-box:has(.seat-banner-winner) {
-    height: auto;
-    min-height: 55px;
-    padding-bottom: 6px;
-}
-[data-skin="flagship"] .seat-banner-winner > span + span {
-    line-height: 1.15;
-    letter-spacing: 0.04em !important;
+/* ---------- no WINS box under the winner's plate (Dan, 12-08): the rising "+$" pill
+   and the banner rolling across the felt already say who won and with what ---------- */
+[data-skin="flagship"] .seat-banner-shell:has(.seat-banner-winner) {
+    display: none !important;
 }
 
 /* once a hand's winner shows, the all-in odds (100% / 0%) have nothing left to say: hide them */
