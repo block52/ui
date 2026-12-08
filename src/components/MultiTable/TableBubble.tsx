@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { getCardImageUrl } from "../../utils/cardImages";
+import { FlagshipCard } from "../playPage/Card/FlagshipCard";
 import type { TableStatus } from "../../context/tableSessions/sessionsModel";
 
 /**
  * A table pulled out of the header into a floating bubble (block52/ui#887).
  *
- * A small circle showing only the player's two hole cards at that table (card
- * backs between hands) — no name on the face; the name is its label/tooltip.
+ * A small circle showing only the player's two hole cards at that table, drawn
+ * as the Flagship cards the table uses (card backs between hands) — no name on the face; the name is its label/tooltip.
  * It glows on your turn like a pill, sits wherever it was dropped, and:
  *  - click → switch to that table;
  *  - drag → move it (dropping it over the header bar docks it back as a pill).
@@ -46,12 +46,10 @@ export const clampToViewport = (x: number, y: number, width: number, height: num
 export const BubbleFace: React.FC<{ cards: string[] }> = ({ cards }) => (
     <div className="flex items-center justify-center -space-x-1.5">
         {[cards[0] || "??", cards[1] || "??"].map((card, i) => (
-            <img
+            <FlagshipCard
                 key={i}
-                src={getCardImageUrl(card)}
-                alt={card}
-                draggable={false}
-                className={`h-7 w-[20px] rounded-[2px] object-cover shadow ring-1 ring-black/40 ${i === 0 ? "-rotate-6" : "rotate-6"}`}
+                code={card}
+                className={`w-[20px] rounded-[2px] shadow ring-1 ring-black/40 ${i === 0 ? "-rotate-6" : "rotate-6"}`}
             />
         ))}
     </div>

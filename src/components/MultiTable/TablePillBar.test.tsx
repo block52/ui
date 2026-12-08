@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { TablePillBar, TablePillBarProps, dropIndexFor, shiftFor, dockIndexAt, PULL_OUT_PX } from "./TablePillBar";
 import { OpenTable, TableStatus } from "../../context/tableSessions/sessionsModel";
 
-// jsdom has no real image loading; getCardImageUrl just returns a string src, fine here.
+// The pill cards are FlagshipCard markup, so jsdom renders them without images.
 
 const tables: OpenTable[] = [
     { id: "0xAAAA1111", name: "Alpha" },
@@ -94,8 +94,8 @@ describe("TablePillBar", () => {
             "0xAAAA1111": { isMyTurn: false, holeCards: ["AS", "KH"] }
         };
         renderBar({ statusById: status });
-        expect(screen.getByAltText("AS")).toBeInTheDocument();
-        expect(screen.getByAltText("KH")).toBeInTheDocument();
+        expect(screen.getByLabelText("A♠")).toBeInTheDocument();
+        expect(screen.getByLabelText("K♥")).toBeInTheDocument();
     });
 
     describe("drag to reorder", () => {
