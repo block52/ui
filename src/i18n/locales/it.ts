@@ -411,7 +411,6 @@ const strings: Translations = {
     "awards.ranked": "{n} giocatori in classifica",
     "awards.loading": "Contiamo ogni fold…",
     "awards.none": "Nessuno ha ancora giocato abbastanza per vincere qualcosa.",
-    "awards.partial": "{n} giocatori non caricati, alcuni premi potrebbero essere imprecisi.",
     "awards.note": "Classifica da ogni azione registrata sulla chain. Una decisione è fold, check, call, puntata o rilancio. Servono {decisions} decisioni per entrare, {money} puntate, rilanci e call per i premi di aggressività e {hands} mani per quelli di percentuale di vittorie.",
     "settings.chipsHelp": "Marble è fotorealistico; Flat è più nitido nelle dimensioni ridotte. I cash game mostrano $ e ¢; i tornei, punti.",
     "settings.autoMuck": "Muck automatico",
