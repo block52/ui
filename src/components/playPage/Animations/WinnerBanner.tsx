@@ -31,8 +31,8 @@ const FELT_LINE_GAP_PX = 6;
 const WORDMARK_SELECTOR = ".fs-logo .fs-wordmark";
 /** The "l" in the Block52 wordmark is 27 of the image's 500px: the belt turns half an "l" past the pill or the wordmark (Dan, 12-08). */
 const WORDMARK_L_FRACTION = 27 / 500;
-/** The belt's ease in and out of each stop. */
-const BELT_EASE = "cubic-bezier(.45,0,.2,1)";
+/** One steady speed for the whole slide, then it stops: no speeding up or creeping in at the end (Dan, 12-08). */
+const BELT_EASE = "linear";
 
 /** The wordmark, if it's on screen (landscape Flagship); null otherwise. */
 function visibleWordmark(): HTMLElement | null {
@@ -154,8 +154,8 @@ const WinnerBanner: React.FC = () => {
         const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
         win.style.setProperty("mask-image", edge);
         win.style.setProperty("-webkit-mask-image", edge);
-        // Spaced so the pill only comes in once the wordmark's "o" has gone, and the
-        // wordmark only once the pill is as far gone (beltGap). The pill's scale doesn't
+        // Spaced so the pill comes in as the wordmark's "2" starts to go, and the wordmark
+        // comes back when the same length of pill is left (beltGap). The pill's scale doesn't
         // change its layout box, so add back the part of it that spills into the gap.
         strip.style.gap = `${beltGap(width, mark.width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
         const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;

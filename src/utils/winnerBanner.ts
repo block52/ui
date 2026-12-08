@@ -217,18 +217,18 @@ export const BELT_MOVE_MS = 1100;
 export const BELT_HOLD_MS = 5000;
 export const BELT_TOTAL_MS = BELT_MOVE_MS * 2 + BELT_HOLD_MS;
 
-/** The "o" in the Block52 wordmark ends 177px into the image's 500px. */
-export const WORDMARK_O_END_FRACTION = 177 / 500;
+/** The "2" in the Block52 wordmark starts 401px into the image's 500px; the "2" and the diamond are the last 99px. */
+export const WORDMARK_TWO_START_FRACTION = 401 / 500;
 
 /**
- * The space (px) between items on the belt, so they never ride together (Dan, 12-08):
- * the wordmark slides left until its "o" has gone off the window's left edge, and only
- * then does the pill's front edge come in at the right. The same space follows the
- * pill, so the wordmark comes back round only once the pill is that far gone. At each
- * stop nothing of the item before or after is left showing.
+ * The space (px) between items on the belt (Dan, 12-08): the pill's front edge comes
+ * in at the window's right just as the start of the wordmark's "2" goes off the left,
+ * so only the "2" and the diamond are still showing. The same space follows the pill:
+ * the wordmark comes back in when that same length of pill is left.
  */
 export function beltGap(windowWidth: number, wordmarkWidth: number): number {
-    return Math.round(windowWidth - wordmarkWidth + wordmarkWidth * WORDMARK_O_END_FRACTION);
+    const tail = wordmarkWidth * (1 - WORDMARK_TWO_START_FRACTION);
+    return Math.round(windowWidth - tail);
 }
 
 /**
