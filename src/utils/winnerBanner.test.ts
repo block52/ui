@@ -1,4 +1,4 @@
-import { BELT_MAX_TOTAL_MS, BELT_MOVE_MS, beltGap, dealerButtonMoved, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
+import { BELT_MAX_TOTAL_MS, BELT_MOVE_MS, beltGap, beltRoom, dealerButtonMoved, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
 
 describe("winnerBannerText", () => {
     it("returns null when there are no winners", () => {
@@ -179,5 +179,28 @@ describe("dealerButtonMoved", () => {
     it("counts the button turning up when there was none at the start", () => {
         expect(dealerButtonMoved(null, "seat1")).toBe(true);
         expect(dealerButtonMoved(null, null)).toBe(false);
+    });
+});
+
+describe("beltRoom", () => {
+    const felt = { left: 60, right: 315, top: 196, bottom: 572 };
+    // PHONE 375x812: seats 2 and 6 sit level with the logo, either side of it.
+    const seats = [
+        { left: 22, right: 84, top: 460, bottom: 514 },
+        { left: 291, right: 353, top: 460, bottom: 514 },
+        { left: 156, right: 219, top: 206, bottom: 260 } // the top seat: not level with the belt
+    ];
+
+    it("fits between the seats beside the belt, less a margin each side", () => {
+        // centre 187.5: 103.5 to seat 2, 103.5 to seat 6, less 6 each side.
+        expect(beltRoom(187.5, 433, 515, felt, seats)).toBe(195);
+    });
+
+    it("keeps to the felt when no seat is level with the belt", () => {
+        expect(beltRoom(187.5, 300, 340, felt, seats)).toBe(243);
+    });
+
+    it("stays centred: the nearer side sets the width", () => {
+        expect(beltRoom(200, 433, 515, felt, seats)).toBe(170);
     });
 });

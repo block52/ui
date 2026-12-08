@@ -241,6 +241,32 @@ export function beltGap(windowWidth: number): number {
     return Math.round(windowWidth);
 }
 
+/** A box on screen (px), as getBoundingClientRect gives it. */
+export interface BeltBox {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+}
+
+/**
+ * The widest belt window (px), centred on centreX, that fits inside the felt and
+ * between the seats level with the belt's row (rowTop..rowBottom), less a margin
+ * each side, so the belt never runs over a player (the phone table, where seats sit
+ * beside the logo). Returns the room each side of the centre, as a total width.
+ */
+export function beltRoom(centreX: number, rowTop: number, rowBottom: number, felt: BeltBox, seats: BeltBox[], margin = 6): number {
+    let left = felt.left;
+    let right = felt.right;
+    for (const s of seats) {
+        if (s.bottom <= rowTop || s.top >= rowBottom) continue; // not level with the belt
+        if (s.right <= centreX) left = Math.max(left, s.right);
+        else if (s.left >= centreX) right = Math.min(right, s.left);
+    }
+    const half = Math.min(centreX - left, right - centreX) - margin;
+    return Math.max(0, Math.floor(2 * half));
+}
+
 /**
  * Where the strip sits (translateX, px) at each stop of the belt, so the given
  * item's centre is at the window's centre: the first wordmark, the pill, the

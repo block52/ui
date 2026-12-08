@@ -10,6 +10,7 @@ import {
     type BannerLane,
     type BannerParts,
     beltGap,
+    beltRoom,
     beltStops,
     dealerButtonMoved,
     winnerBannerFeltLane,
@@ -31,29 +32,44 @@ const BANNER_MS = 15000;
 const FELT_LINE_GAP_PX = 6;
 /** The Flagship wordmark on the felt: when it shows, the banner rides the conveyor belt over it. */
 const WORDMARK_SELECTOR = ".fs-logo .fs-wordmark";
+/** The upright phone table shows the Block52 mark instead: the belt rides over that. */
+const MARK_SELECTOR = ".fs-logo .fs-mark";
 /** The "l" in the Block52 wordmark is 27 of the image's 500px: the belt turns half an "l" past the pill or the wordmark (Dan, 12-08). */
 const WORDMARK_L_FRACTION = 27 / 500;
+/** On the phone's small mark, the belt's soft edges (px), about as wide as the desktop's. */
+const MARK_TURN_PX = 7;
 /** One steady speed for the whole slide, then it stops: no speeding up or creeping in at the end (Dan, 12-08). */
 const BELT_EASE = "linear";
 
-/** The wordmark, if it's on screen (landscape Flagship); null otherwise. */
+/** The felt logo the belt rides over, if it's on screen: the wordmark (landscape) or the mark (phone). */
 function visibleWordmark(): HTMLElement | null {
-    const el = document.querySelector<HTMLElement>(WORDMARK_SELECTOR);
-    if (!el) return null;
-    const box = el.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 ? el : null;
+    for (const selector of [WORDMARK_SELECTOR, MARK_SELECTOR]) {
+        const el = document.querySelector<HTMLElement>(selector);
+        if (!el) continue;
+        const box = el.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) return el;
+    }
+    return null;
 }
 
-/** Copy the wordmark's look onto a stand-in that rides the belt. */
+/** Copy the logo's look onto a stand-in that rides the belt. */
 function dressAsWordmark(mark: HTMLElement, source: HTMLElement): void {
     const cs = getComputedStyle(source);
     const box = source.getBoundingClientRect();
-    const mask = cs.getPropertyValue("mask-image") || cs.getPropertyValue("-webkit-mask-image");
     mark.style.width = `${box.width}px`;
     mark.style.height = `${box.height}px`;
-    mark.style.backgroundImage = cs.backgroundImage;
     mark.style.opacity = cs.opacity;
     mark.style.filter = cs.filter;
+    if (source instanceof HTMLImageElement) {
+        // The phone's mark is a picture: show it as one.
+        mark.style.backgroundImage = `url("${source.currentSrc || source.src}")`;
+        mark.style.backgroundSize = "contain";
+        mark.style.backgroundRepeat = "no-repeat";
+        mark.style.backgroundPosition = "center";
+        return;
+    }
+    const mask = cs.getPropertyValue("mask-image") || cs.getPropertyValue("-webkit-mask-image");
+    mark.style.backgroundImage = cs.backgroundImage;
     mark.style.setProperty("mask-image", mask);
     mark.style.setProperty("-webkit-mask-image", mask);
 }
@@ -133,24 +149,30 @@ const WinnerBanner: React.FC = () => {
         const felt = document.querySelector<HTMLElement>('[data-part="felt"]')?.getBoundingClientRect() ?? mark;
         const board = document.querySelector<HTMLElement>('[data-part="board"]')?.getBoundingClientRect();
         // Grows with the table, so it reads the same on a laptop and a big screen.
-        const scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
+        let scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
         const items = Array.from(strip.children) as HTMLElement[];
         const [first, pill, second] = items;
         dressAsWordmark(first, source);
         dressAsWordmark(second, source);
-        pill.style.scale = String(scale);
         // The belt turns under half an "l" beyond whichever is wider, the pill or the
         // wordmark, so both disappear at the same place, like going round a roller.
-        const l = mark.width * WORDMARK_L_FRACTION;
-        const turn = l / 2;
-        const width = Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn;
+        const onMark = source.matches(MARK_SELECTOR);
+        const turn = onMark ? MARK_TURN_PX : (mark.width * WORDMARK_L_FRACTION) / 2;
         // Tall enough that the pill's glow fades out on its own, not cut off in a box.
         const height = 110 * scale;
-        // Centred on the wordmark, but the pill never up into the community cards.
+        // Centred on the logo, but the pill never up into the community cards.
         const pillHalf = (pill.offsetHeight * scale) / 2;
         const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
         const top = middle - height / 2;
-        win.style.left = `${felt.left + felt.width / 2 - width / 2}px`;
+        const centreX = mark.left + mark.width / 2;
+        // Never over a player: on the phone the seats beside the logo set the width,
+        // and the pill shrinks to fit between them.
+        const seats = Array.from(document.querySelectorAll('[data-part="seat"],[data-part="hero-seat"]'), el => el.getBoundingClientRect());
+        const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
+        scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
+        pill.style.scale = String(scale);
+        const width = Math.min(Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn, room);
+        win.style.left = `${centreX - width / 2}px`;
         win.style.top = `${top}px`;
         win.style.width = `${width}px`;
         win.style.height = `${height}px`;
