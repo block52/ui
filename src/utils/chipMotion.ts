@@ -16,7 +16,7 @@
  */
 import { NonPlayerActionType, PlayerActionType, type ActionDTO } from "@block52/poker-vm-sdk";
 import type { BetSide } from "../config/stageGeometry";
-import { isBlank, isString } from "@block52/ui-sdk/helpers";
+import { isBlank, isNullish, isString } from "@block52/ui-sdk/helpers";
 
 /** How far, in px, chips start towards the player before sliding to the bet spot. */
 export const SLIDE_DISTANCE_PX = 28;
@@ -131,7 +131,7 @@ export function blindHold({ seat, anteExpected, round, actions, antesAt, now }: 
     const blind = actions.find(a => a.seat === seat && (a.action === PlayerActionType.SMALL_BLIND || a.action === PlayerActionType.BIG_BLIND));
     if (!blind) return { held: false, releaseAt: null };
     if (!hasAnte(actions)) return { held: anteExpected && round === "ante", releaseAt: null };
-    if (antesAt === null) return { held: false, releaseAt: null };
+    if (isNullish(antesAt)) return { held: false, releaseAt: null };
     const releaseAt = antesAt + ANTE_LAND_MS + (blind.action === PlayerActionType.BIG_BLIND ? BLIND_GAP_MS : 0);
     return { held: now < releaseAt, releaseAt };
 }

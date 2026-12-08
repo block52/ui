@@ -4,7 +4,7 @@ import { type BetSide, dealerSideFor } from "../../../../config/stageGeometry";
 import Chip from "../../common/Chip";
 import DealerButtonDisplay from "./DealerButtonDisplay";
 import ChipFlight, { type AnteMove } from "./ChipFlight";
-import { hasValue } from "@block52/ui-sdk/helpers";
+import { hasValue, isEmpty } from "@block52/ui-sdk/helpers";
 import { useGameEvents } from "../../../../hooks/game/useGameEvents";
 import { anteRest, antesFor, chipChange, slideStart } from "../../../../utils/chipMotion";
 import { prefersReducedMotion } from "../../../../utils/motion";
@@ -79,7 +79,7 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     React.useEffect(() => {
         if (prefersReducedMotion()) return;
         const antes = antesFor(seatIndex, playerActed.map(e => e.action));
-        if (antes.length === 0) return;
+        if (isEmpty(antes)) return;
         const move: AnteMove = { from: slideStart(side), rest: anteRest(side, hasBetNow.current) };
         for (const amount of antes) addFlight(amount, move);
         // the seat's side is read when the antes arrive; a later layout change doesn't replay them

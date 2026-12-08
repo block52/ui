@@ -3,6 +3,7 @@ import { useGameData } from "../../context/gameState/GameDataContext";
 import { useGameEvents } from "../game/useGameEvents";
 import { blindHold, hasAnte } from "../../utils/chipMotion";
 import { prefersReducedMotion } from "../../utils/motion";
+import { isNullish } from "@block52/ui-sdk/helpers";
 
 /** When each hand's antes arrived on this table (performance.now()), by hand number. Shared by every seat. */
 const antesSeenAt = new Map<number, number>();
@@ -34,7 +35,7 @@ export function useBlindHeldForAntes(seatIndex: number): boolean {
     // Re-render when the blind is due out.
     const [, tick] = useState(0);
     useEffect(() => {
-        if (!held || releaseAt === null) return;
+        if (!held || isNullish(releaseAt)) return;
         const timer = setTimeout(() => tick(n => n + 1), Math.max(0, releaseAt - performance.now()) + 5);
         return () => clearTimeout(timer);
     }, [held, releaseAt]);
