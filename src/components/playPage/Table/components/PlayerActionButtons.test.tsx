@@ -35,14 +35,11 @@ jest.mock("../../../../context/GameStateContext", () => ({
     useGameStateContext: () => mockGameStateContext,
 }));
 
-// Mock GameSettingsContext — the seat-at-bottom toggle added in
-// block52/ui#392 reads from this context. Static stub keeps these
-// render/click tests focused on the existing behaviour.
-const mockToggleSeatAtBottom = jest.fn();
+// Mock GameSettingsContext (sit-in options).
 // Mutable so a test can flip sitInOptions. Defaults ON so the method-UI (radio /
 // bootstrap) tests below exercise the panel; the auto-drive (OFF) is tested
 // explicitly. Product default is OFF (auto).
-const mockGameSettings = { seatAtBottom: true, toggleSeatAtBottom: mockToggleSeatAtBottom, sitInOptions: true };
+const mockGameSettings = { sitInOptions: true };
 jest.mock("../../../../context/GameSettingsContext", () => ({
     useGameSettings: () => mockGameSettings,
 }));
@@ -122,10 +119,9 @@ describe("PlayerActionButtons", () => {
         );
         // Per #401 AC-1 the Top-Up Chips button slot is always present while seated;
         // its inner BuyChipsButton (mocked here) renders disabled when chain rejects.
-        // The 6-o'clock toggle (#392) is also always shown while seated, so the
-        // `none` display renders it too — no other action panels beyond these.
+        // The old 6-o'clock pill is gone (ui#1032: preferred seat lives in settings).
         expect(container.querySelector(".fixed.z-30")).not.toBeNull();
-        expect(screen.getByText("Seat me at 6 o'clock")).toBeInTheDocument();
+        expect(screen.queryByText("Seat me at 6 o'clock")).not.toBeInTheDocument();
     });
 
     it("renders waiting for players message for solo player", () => {
@@ -234,9 +230,7 @@ describe("PlayerActionButtons", () => {
             />
         );
         // #763 / Ignition: two INDEPENDENT queued conditions — both can be checked;
-        // the first applicable one triggers. Checkboxes, not radios. (The always-
-        // shown "Seat me at 6 o'clock" toggle is also a checkbox, so assert by name
-        // rather than raw count.)
+        // the first applicable one triggers. Checkboxes, not radios.
         expect(screen.getByRole("checkbox", { name: "Sit Out Next Hand" })).toBeInTheDocument();
         expect(screen.getByRole("checkbox", { name: "Sit Out Next Big Blind" })).toBeInTheDocument();
     });
