@@ -226,7 +226,8 @@
    a violet glow, in the display face, instead of the generic yellow pill.
    Looks with their own winner styling (Maison) still override this. */
 [data-skin="flagship"] .win-amount-float {
-    padding: 4px 12px;
+    padding: 5px 12px;
+    line-height: 1;
     background:
         linear-gradient(rgba(var(--fs-glass-rgb), 0.94), rgba(var(--fs-glass-rgb), 0.94)) padding-box,
         var(--fs-grad) border-box;
@@ -1107,7 +1108,8 @@
 [data-skin="flagship"] .seat-banner-box:has(.action-display-content) {
     height: auto;
     min-height: 0;
-    padding: 3px 11px 4px !important;
+    padding: 5px 12px !important;
+    justify-content: center;
     border: 1.5px solid transparent !important;
     border-radius: 999px;
     background:
@@ -1118,7 +1120,7 @@
 }
 [data-skin="flagship"] .seat-banner-box :is(.action-display-text, .action-display-amount) {
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1;
     white-space: nowrap;
 }
 /* the word ("CHECK", "RAISE"): small mono caps */
@@ -1141,6 +1143,10 @@
     gap: 5px;
     align-items: center;
     justify-content: center;
+    /* dead centre in the pill (Dan, 12-08): the base style's push-up margins are dropped */
+    margin: 0;
+    max-height: none;
+    line-height: 1;
 }
 
 /* bet amounts: a size that keeps even a "$12,345.67" bet inside its spot */
