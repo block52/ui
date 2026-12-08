@@ -18,7 +18,7 @@
 import { type BlindStructureDTO } from "@block52/poker-vm-sdk";
 import { parseUsdcToMicro } from "@block52/poker-ui-core/constants/currency";
 import { CREATION_FEE_BIG_BLINDS } from "./tableCreationFee";
-import { hasElements, isBlank, isNullish } from "@block52/ui-sdk/helpers";
+import { hasElements, hasValue, isBlank, isNullish } from "@block52/ui-sdk/helpers";
 import { localDateTimeToUnixSeconds } from "./scheduledSng";
 import { DEFAULT_TOURNAMENT_LATE_REGISTRATION_LEVELS, isValidLateRegistrationLevels } from "@block52/poker-ui-core/utils/tournamentLateRegistration";
 import type { CreateTournamentParams } from "./tournamentTx";
@@ -46,6 +46,12 @@ export interface TournamentFormValues {
     actionTimeoutSeconds: string;
     /** Blind levels late registration stays open, as whole-number text; "0" = off (ui#1000). */
     lateRegistrationLevels: string;
+    /** Whether a busted player may buy back in (poker-vm#2809). Off = freezeout. */
+    allowRebuys: boolean;
+    /** Max times a player may rebuy, as whole-number text; "0" = unlimited. Mapped to reentries. */
+    maxRebuys: string;
+    /** Last blind level (from 1, inclusive) a rebuy is allowed at, as whole-number text; "0" = follow late registration. */
+    rebuyUntilLevel: string;
 }
 
 export type TournamentFormField = keyof TournamentFormValues | "blindStructure";
@@ -72,6 +78,8 @@ export interface TournamentFormResult {
      * only when there are no errors. It is also in {@link params} when above 0.
      */
     lateRegistrationLevels?: number;
+    /** The validated rebuy choice (empty when off), present only when there are no errors. */
+    rebuy?: RebuyChoice;
 }
 
 /** Defaults the form opens with. The start time is filled by {@link defaultStartTimeLocal}. */
@@ -83,7 +91,10 @@ export const DEFAULT_TOURNAMENT_FORM_VALUES: Omit<TournamentFormValues, "startTi
     minEntrants: "2",
     maxEntrants: "27",
     actionTimeoutSeconds: "25",
-    lateRegistrationLevels: String(DEFAULT_TOURNAMENT_LATE_REGISTRATION_LEVELS)
+    lateRegistrationLevels: String(DEFAULT_TOURNAMENT_LATE_REGISTRATION_LEVELS),
+    allowRebuys: false,
+    maxRebuys: "1",
+    rebuyUntilLevel: "0"
 };
 
 /** A `datetime-local` value one hour from `nowMs`, on the hour boundary, in the viewer's time zone. */
@@ -125,6 +136,28 @@ function parseMoney(text: string, name: string, errors: TournamentFormErrors, fi
         errors[field] = `${name} must be a USDC amount with up to 6 decimals`;
         return undefined;
     }
+}
+
+/** The validated rebuy settings; both absent when rebuys are off. */
+export interface RebuyChoice {
+    /** Maps to the engine's reentries (the per-player cap); present only when rebuys are on. */
+    reentries?: number;
+    /** The separate rebuy-window blind level; present only when rebuys are on and a level above 0 was chosen. */
+    rebuyUntilLevel?: number;
+}
+
+/**
+ * Validates the rebuy fields. Off = freezeout (empty choice). On: the max is the
+ * engine's reentries cap (at least 1 — the engine has no "unlimited"), and the
+ * rebuy window is 0 (follow late registration) or a positive blind level.
+ */
+function parseRebuyFields(values: TournamentFormValues, errors: TournamentFormErrors): RebuyChoice {
+    if (!values.allowRebuys) return {};
+    const max = parseWhole(values.maxRebuys, "Max rebuys", errors, "maxRebuys");
+    if (!isNullish(max) && max < 1) errors.maxRebuys = "Max rebuys must be at least 1 when rebuys are allowed";
+    const until = parseWhole(values.rebuyUntilLevel, "Rebuy until level", errors, "rebuyUntilLevel");
+    if (isNullish(max) || isNullish(until) || max < 1) return {};
+    return { reentries: max, ...(until > 0 && { rebuyUntilLevel: until }) };
 }
 
 export function validateTournamentForm(input: TournamentFormInput): TournamentFormResult {
@@ -182,6 +215,10 @@ export function validateTournamentForm(input: TournamentFormInput): TournamentFo
     const lateReg = parseWhole(values.lateRegistrationLevels, "Late registration levels", errors, "lateRegistrationLevels");
     if (!isNullish(lateReg) && !isValidLateRegistrationLevels(lateReg)) errors.lateRegistrationLevels = "Late registration must be 0 (off) or a positive number of levels";
 
+    // Rebuys (poker-vm#2809). Only validated when the toggle is on; off = freezeout,
+    // so neither field reaches the chain.
+    const rebuy = parseRebuyFields(values, errors);
+
     if (!isNullish(blindError)) errors.blindStructure = blindError;
     else if (isNullish(blindStructure)) errors.blindStructure = "Choose a blind structure";
 
@@ -204,6 +241,7 @@ export function validateTournamentForm(input: TournamentFormInput): TournamentFo
     return {
         errors,
         lateRegistrationLevels: lateReg,
+        rebuy,
         params: {
             buyIn,
             entryFee,
@@ -215,7 +253,10 @@ export function validateTournamentForm(input: TournamentFormInput): TournamentFo
             blindStructure,
             actionTimeoutSeconds: timeout,
             // 0 = off: the SDK refuses 0 and the chain reads an absent field as off.
-            ...(lateReg > 0 && { lateRegistrationLevels: lateReg })
+            ...(lateReg > 0 && { lateRegistrationLevels: lateReg }),
+            // Rebuys off = freezeout: neither field is sent (poker-vm#2809).
+            ...(hasValue(rebuy.reentries) && { reentries: rebuy.reentries }),
+            ...(hasValue(rebuy.rebuyUntilLevel) && { rebuyUntilLevel: rebuy.rebuyUntilLevel })
         }
     };
 }
