@@ -79,8 +79,7 @@
 .primary:disabled { opacity: 0.45; cursor: not-allowed; }
 .secondary { background: var(--panel2); color: var(--fg); border: 1px solid var(--line2); }
 .secondary:hover { background: rgba(255, 255, 255, 0.1); }
-.link, .skip { background: none; border: 0; color: var(--vi2); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; padding: 4px; }
-.skip { color: var(--faint); margin-top: 4px; }
+.link { background: none; border: 0; color: var(--vi2); font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; padding: 4px; }
 .error { margin: 0; color: var(--bad); font-size: 13.5px; }
 .warn { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; font-size: 13.5px; line-height: 1.5; text-align: left; }
 
