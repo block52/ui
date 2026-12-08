@@ -20,15 +20,15 @@ describe("TableBubble (ui#887)", () => {
 
     it("shows only the hole cards (no name on its face) and is labelled with the table name", () => {
         const { bubble } = setup({ status: { isMyTurn: false, holeCards: ["AS", "KH"] } });
-        expect(screen.getByAltText("AS")).toBeInTheDocument();
-        expect(screen.getByAltText("KH")).toBeInTheDocument();
+        expect(screen.getByLabelText("A♠")).toBeInTheDocument();
+        expect(screen.getByLabelText("K♥")).toBeInTheDocument();
         expect(bubble).not.toHaveTextContent("Alpha");
         expect(bubble).toHaveAttribute("aria-label", "Alpha");
     });
 
     it("shows card backs between hands", () => {
         setup();
-        expect(screen.getAllByAltText("??")).toHaveLength(2);
+        expect(screen.getAllByLabelText("Card back")).toHaveLength(2);
     });
 
     it("glows on your turn", () => {

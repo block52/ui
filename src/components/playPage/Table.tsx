@@ -144,6 +144,8 @@ import { useReplayTimeline } from "../../hooks/game/useReplayTimeline";
 import { ReplayTransport } from "./ReplayTransport";
 import { getCosmosBalance, getCosmosAddressSync, getFormattedCosmosAddress } from "../../utils/cosmosAccountUtils";
 import TableChatBox from "../../chat/TableChatBox";
+import { chatCornerStyle } from "../../utils/chatCornerStyle";
+import { useObservedHeight } from "../../hooks/useObservedHeight";
 import { setChatTableSkin } from "../../chat/brand";
 import { useGameStateContext } from "../../context/GameStateContext";
 import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
@@ -170,6 +172,8 @@ import { useGameStateSounds } from "../../hooks/notifications/useGameStateSounds
 import NoWalletOverlay from "./NoWalletOverlay";
 import SngPayoutPanel from "./SngPayoutPanel";
 import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
+import { DEFAULT_PREFERRED_SEAT, tableRotation } from "../../utils/preferredSeat";
+
 
 // Table Error Page
 import TableErrorPage from "./TableErrorPage";
@@ -962,7 +966,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     } = useNextToActInfo(id);
 
     // Enable turn-to-act notifications (tab flashing + optional sound)
-    const { turnNotificationSound, playerActionSounds, seatAtBottom, flipBoardCards, autoRebuy } = useGameSettings();
+    const { turnNotificationSound, playerActionSounds, preferredSeat, flipBoardCards, autoRebuy } = useGameSettings();
     useTurnNotification(isCurrentUserTurn, {
         enableSound: turnNotificationSound,
         soundVolume: 0.3,
@@ -1023,6 +1027,8 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // the same treatment as portrait: one-row header + hamburger, no persistent
     // banner, no style selector — just with the horizontal stage.
     const isCompactMobile = isMobilePortrait || tableLayout.viewportMode === "mobile-landscape";
+    // Desktop: the open chat sits just above the side column (waiting, sit-out, turn status), however tall it gets.
+    const [sideColumnRef, sideColumnHeight] = useObservedHeight<HTMLDivElement>();
     // Felt/rail dimensions follow the SAME mode as the layout hook, so the
     // markup and the seat positions can never disagree mid-rotation.
     const stageDims = tableStyle === "chipchair" ? CHIPCHAIR_DIMS : isMobilePortrait && usesFlagshipLayout(tableStyle) ? FLAGSHIP_PORTRAIT_DIMS : STAGE_DIMS[isMobilePortrait ? "portrait" : "landscape"];
@@ -1198,21 +1204,12 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
     // Legacy seat effect (can be removed if not used)
     useEffect(() => (seat ? setStartIndex(seat) : setStartIndex(0)), [seat]);
 
-    // AUTO-ROTATION: Automatically rotate table when user joins
-    // Auto-rotate table so current player is always at bottom (6 o'clock) (#13)
-    // Gated by the seatAtBottom user setting (#392) — when off, render absolute layout.
-    // Formula in PlayerSeating: seatNumber = ((positionIndex - startIndex + tableSize) % tableSize) + 1
-    // For position 0 (bottom) to show seat S: S = ((0 - startIndex + tableSize) % tableSize) + 1
-    // Solving: startIndex = (tableSize - (S - 1)) % tableSize
+    // AUTO-ROTATION: turn the table so your seat shows at your preferred spot
+    // (ui#1032, utils/preferredSeat). Phones always use 6 o'clock; on desktop the
+    // spot comes from settings (null = don't turn: seat 1 stays at the bottom).
     useEffect(() => {
-        if (!seatAtBottom) {
-            setStartIndex(0);
-            return;
-        }
-        if (currentUserSeat > 0 && tableSize > 0) {
-            setStartIndex((tableSize - (currentUserSeat - 1)) % tableSize);
-        }
-    }, [currentUserSeat, tableSize, seatAtBottom]);
+        setStartIndex(tableRotation(isCompactMobile ? DEFAULT_PREFERRED_SEAT : preferredSeat, currentUserSeat, tableSize));
+    }, [currentUserSeat, tableSize, preferredSeat, isCompactMobile]);
 
     // Winner animations
     const hasWinner = hasElements(winnerInfo);
@@ -1577,6 +1574,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                                     formattedAddress={formattedAddress}
                                     isCurrentUserSeated={isCurrentUserSeated}
                                     canLeave={!!currentPlayerData && !formattedValues.isTournamentStyle}
+                                    showSeatPicker={!isCompactMobile}
                                     showTopUpEntry={isCurrentUserSeated && !formattedValues.isTournamentStyle}
                                     legalActions={playerLegalActions}
                                     currentStack={currentPlayerData?.stack || "0"}
@@ -1897,7 +1895,14 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
 
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
                 Hidden in replay mode (a read-only view of a past hand). */}
-            {!isReplayMode && <TableChatBox players={chatPlayers} />}
+            {/* Desktop: the chat pill sits in the bottom-left corner, under the turn/status
+                column (PlayerActionButtons) beside it on the same line (ui#1032). The open
+                panel is lifted to clear that column. */}
+            {!isReplayMode && (
+                <div style={isCompactMobile ? undefined : chatCornerStyle(sideColumnHeight)}>
+                    <TableChatBox players={chatPlayers} />
+                </div>
+            )}
 
             {/* Layout Debug Panel */}
             <LayoutDebugInfo viewportMode={viewportMode} startIndex={startIndex} tableSize={tableSize} results={results} setStartIndex={setStartIndex} />
@@ -1905,6 +1910,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             {/* Player Action Buttons — hidden in replay mode (read-only) */}
             {!isReplayMode && (
                 <PlayerActionButtons
+                    sideColumnRef={sideColumnRef}
                     isMobile={isMobile}
                     isMobileLandscape={isMobileLandscape}
                     isCompactMobile={isCompactMobile}
