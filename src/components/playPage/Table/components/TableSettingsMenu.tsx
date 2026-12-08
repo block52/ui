@@ -24,6 +24,7 @@ import { buildHandShareUrl, buildShareOnXUrl } from "../../../../utils/handRepla
 import { TABLE_STYLE_LABELS, TableStyle } from "../../../../utils/tableStyle";
 import { SETTINGS_SECTIONS, SETTINGS_SECTION_LABEL_KEYS, SettingsSection, settingsMenuPosition } from "../../../../utils/tableSettingsMenu";
 import { ChoiceRow, ToggleRow } from "./TablePanel";
+import { PreferredSeatPicker } from "./PreferredSeatPicker";
 import { AUTO_REBUY_MODES, parseAutoRebuyMode } from "../../../../utils/autoRebuy";
 
 const WIDTH = 300;
@@ -58,6 +59,8 @@ export interface TableSettingsMenuProps {
     isCurrentUserSeated: boolean;
     /** Seated outside a Sit & Go (the roster is frozen there). */
     canLeave: boolean;
+    /** Desktop: offer the preferred seat picker (phones always sit you at 6 o'clock). */
+    showSeatPicker: boolean;
     /** Seated at a cash table: top-up applies. */
     showTopUpEntry: boolean;
     legalActions: LegalActionDTO[];
@@ -182,12 +185,7 @@ export const TableSettingsMenu: React.FC<TableSettingsMenuProps> = props => {
                             <span className="flex-1">{t("table.style")}</span>
                             <span className="text-white/60">{TABLE_STYLE_LABELS[props.tableStyle]}</span>
                         </button>
-                        <ToggleRow
-                            label="Seat me at 6 o'clock"
-                            description="Turn the table so your seat is at the bottom."
-                            checked={settings.seatAtBottom}
-                            onToggle={settings.toggleSeatAtBottom}
-                        />
+                        {props.showSeatPicker ? <PreferredSeatPicker value={settings.preferredSeat} onChange={settings.setPreferredSeat} /> : null}
                         <ChoiceRow
                             label={t("settings.chips")}
                             description={t("settings.chipsHelp")}

@@ -222,6 +222,25 @@
     color: #fff;
     border: 0;
 }
+/* "+$7" floating up off the winner: dark glass with the brand-gradient ring and
+   a violet glow, in the display face, instead of the generic yellow pill.
+   Looks with their own winner styling (Maison) still override this. */
+[data-skin="flagship"] .win-amount-float {
+    padding: 4px 12px;
+    background:
+        linear-gradient(rgba(var(--fs-glass-rgb), 0.94), rgba(var(--fs-glass-rgb), 0.94)) padding-box,
+        var(--fs-grad) border-box;
+    border: 1.5px solid transparent;
+    color: var(--fs-fg);
+    font-family: var(--fs-disp);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 12px rgba(var(--fs-vi-rgb), 0.7);
+    box-shadow:
+        0 0 22px rgba(var(--fs-vi-rgb), 0.5),
+        0 6px 16px rgba(0, 0, 0, 0.5);
+}
 /* your own seat glows */
 [data-skin="flagship"] [data-part="hero-seat"] .badge-container {
     border-color: transparent;
@@ -1616,4 +1635,96 @@
 }
 .fs-settings-body [role="radiogroup"] {
     margin-top: 6px;
+}
+
+/* ---------- the dealer's deal (utils/dealerDeal, Dan 12-07) ----------
+   Flop: three cards drop as one face-down pile on the first spot, are fanned out to
+   their spots, then turn over from the third card back to the first.
+   Turn and river: drop face down on their spot, then turn over. */
+[data-skin="flagship"] .card.fs-deal {
+    height: 119px;
+    position: relative;
+    perspective: 700px;
+}
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"] {
+    animation: fs-deal-flop 1250ms cubic-bezier(0.25, 0.7, 0.25, 1) both;
+}
+/* the pile: the first card on top, so fanning slides the others out from under it */
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(1) { z-index: 3; }
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(2) { z-index: 2; }
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(3) { z-index: 1; }
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="single"] {
+    animation: fs-deal-drop 420ms cubic-bezier(0.3, 0.75, 0.3, 1) both;
+}
+[data-skin="flagship"] .fs-deal-in {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    animation: fs-deal-flip 340ms cubic-bezier(0.45, 0, 0.25, 1) var(--deal-flip-at, 0ms) both;
+}
+[data-skin="flagship"] .fs-deal-front,
+[data-skin="flagship"] .fs-deal-back {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+[data-skin="flagship"] .fs-deal-back {
+    position: absolute !important;
+    inset: 0;
+    transform: rotateY(180deg);
+}
+@keyframes fs-deal-flop {
+    /* falls onto the first spot as a pile */
+    0% {
+        transform: translate(var(--deal-from), -80px) rotate(var(--deal-pile-turn)) scale(1.06);
+        opacity: 0;
+    }
+    12% {
+        opacity: 1;
+    }
+    30% {
+        transform: translate(var(--deal-from), 0) rotate(var(--deal-pile-turn)) scale(1);
+        opacity: 1;
+    }
+    /* a beat in the pile, then the dealer fans them out */
+    38% {
+        transform: translate(var(--deal-from), 0) rotate(var(--deal-pile-turn)) scale(1);
+    }
+    62%,
+    100% {
+        transform: translate(0, 0) rotate(0) scale(1);
+        opacity: 1;
+    }
+}
+@keyframes fs-deal-drop {
+    0% {
+        transform: translateY(-80px) scale(1.06);
+        opacity: 0;
+    }
+    30% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+/* face down (Block52 back up) until its turn, then rolled over */
+@keyframes fs-deal-flip {
+    0% {
+        transform: rotateY(180deg);
+    }
+    100% {
+        transform: rotateY(0deg);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-skin="flagship"] .card.fs-deal,
+    [data-skin="flagship"] .fs-deal-in {
+        animation: none;
+    }
+}
+/* the winning board cards still lift at showdown (the deal is long finished by then) */
+[data-skin="flagship"] .card.fs-deal.animate-win-card {
+    animation: card-lift 350ms ease-out forwards;
 }
