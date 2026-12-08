@@ -7,6 +7,7 @@ import { displayGameFormat } from "../../../../utils/createGameType";
 import { formatGameFormatDisplay, formatTableGameDisplay } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { hasValue } from "@block52/ui-sdk/helpers";
 import { flagshipGameTitle } from "../../../../utils/tableSettingsMenu";
+import FlagshipBlindsToken from "./FlagshipBlindsToken";
 
 interface FlagshipTopBarProps {
     gameFormat: GameFormat | null;
@@ -51,7 +52,11 @@ export const FlagshipTopBar: React.FC<FlagshipTopBarProps> = ({
             </button>
             <span className="fs-topbar-title" data-testid="fs-game-title" title={flagshipGameTitle(undefined, game, stakes)}>
                 <span className="fs-topbar-game">{game}</span>
-                <span className="fs-topbar-stakes">{stakes}</span>
+                <span className="fs-topbar-stakes-row">
+                    <span className="fs-topbar-stakes">{stakes}</span>
+                    {/* Blinds and payouts, on sit-and-gos and tournaments (Dan, 12-08) */}
+                    <FlagshipBlindsToken />
+                </span>
             </span>
             <div className="fs-topbar-slot">{headerSlot}</div>
             <div className="fs-topbar-right">
