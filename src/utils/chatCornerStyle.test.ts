@@ -23,7 +23,7 @@ describe("chatLiftAboveSideColumn", () => {
 
 describe("chatCornerStyle", () => {
     it("pins the pill to the corner and sets the lift", () => {
-        expect(chatCornerStyle(47)).toEqual({ "--b52-chat-bottom": "18px", "--b52-chat-lift": "11px" });
-        expect(chatCornerStyle(0)).toEqual({ "--b52-chat-bottom": "18px", "--b52-chat-lift": "0px" });
+        expect(chatCornerStyle(47)).toEqual({ "--b52-chat-bottom": "38px", "--b52-chat-lift": "11px" });
+        expect(chatCornerStyle(0)).toEqual({ "--b52-chat-bottom": "38px", "--b52-chat-lift": "0px" });
     });
 });
