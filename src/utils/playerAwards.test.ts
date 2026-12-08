@@ -8,7 +8,8 @@ import {
     MIN_AWARD_HANDS,
     PlayerAwardLine,
     rankedLines,
-    toAwardLine
+    toAwardLine,
+    toAwardLines
 } from "./playerAwards";
 
 const line = (address: string, counts: Partial<PlayerAwardLine> = {}): PlayerAwardLine => ({
@@ -229,5 +230,32 @@ describe("computeAwards", () => {
         const lines = [line("a", { folds: 1 }), line("b", { folds: 2 })];
         computeAwards(lines);
         expect(lines.map(entry => entry.address)).toEqual(["a", "b"]);
+    });
+});
+
+describe("toAwardLines", () => {
+    const stats = (player_address: string) => ({ player_address, total_bets: 1, total_raises: 2, total_calls: 3, total_folds: 4, total_checks: 5 });
+    const seat = (player_address: string, hand_number: number, won_amount: number) => ({ player_address, game_id: "0xa", hand_number, won_amount });
+
+    it("gives each wallet its own hands", () => {
+        const lines = toAwardLines([stats("a"), stats("b")], [seat("a", 1, 100), seat("b", 1, 0), seat("a", 2, 0), seat("b", 2, 50), seat("a", 3, 10)]);
+        expect(lines.map(({ address, handsCounted, handsWon }) => ({ address, handsCounted, handsWon }))).toEqual([
+            { address: "a", handsCounted: 3, handsWon: 2 },
+            { address: "b", handsCounted: 2, handsWon: 1 }
+        ]);
+    });
+
+    it("carries the action counts over", () => {
+        expect(toAwardLines([stats("a")], [])).toEqual([{ address: "a", bets: 1, raises: 2, calls: 3, folds: 4, checks: 5, handsCounted: 0, handsWon: 0 }]);
+    });
+
+    it("counts a hand won by a wallet without stats, and makes no line for that wallet", () => {
+        const lines = toAwardLines([stats("a")], [seat("a", 1, 0), seat("no-stats", 1, 100), seat("a", 2, 0)]);
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toMatchObject({ address: "a", handsCounted: 1, handsWon: 0 });
+    });
+
+    it("handles no wallets", () => {
+        expect(toAwardLines([], [seat("a", 1, 100)])).toEqual([]);
     });
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { localDateTimeToUnixSeconds, LATE_REGISTRATION_LEVEL_OPTIONS, lateRegistrationOptionLabel } from "../utils/scheduledSng";
+import { localDateTimeToUnixSeconds } from "../utils/scheduledSng";
 import { useNavigate, useSearchParams } from "react-router-dom"; // Import useNavigate for navigation
 import { DEPOSIT_PARAM } from "../utils/siteNav";
 import { SEND_PARAM } from "../utils/walletView";
@@ -27,7 +27,7 @@ import { AnimatedBackground } from "../components/common";
 // Game wallet and SDK imports
 // ...existing code...
 import { BettingLimit, GameFormat, GameVariant, generateWallet as generateWalletSDK, computeGameNameFee } from "@block52/poker-vm-sdk";
-import { tableNameCharCount, normalizeTableName } from "../utils/tableName";
+import { normalizeTableName } from "../utils/tableName";
 import { useTableNameError } from "../hooks/game/useTableNameError";
 
 // Hook imports from barrel file
@@ -36,13 +36,14 @@ import type { CreateTableOptions } from "../hooks/game/useNewTable"; // Import t
 
 // Cosmos wallet utils
 import { isValidSeedPhrase } from "../utils/cosmos";
-import { bettingLimitLabel, creatableBettingLimits, defaultBettingLimitFor, isTournamentFormat, toCreatableBettingLimit, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
-import { CREATE_GAME_TYPES, createGameTypeFormat, createGameTypeLabel, isScheduledCreateType, toCreateGameType, type CreateGameType } from "../utils/createGameType";
-import { computeTableCreationFeeMicro, CREATION_FEE_BIG_BLINDS } from "../utils/tableCreationFee";
-import { choiceUsesFormBlinds, openingBlindsOf, previewBlindLevels, sngBlindFields } from "@block52/poker-ui-core/utils/blindStructureChoice";
+import { creatableBettingLimits, defaultBettingLimitFor, isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
+import { createGameTypeFormat, isScheduledCreateType, type CreateGameType } from "../utils/createGameType";
+import { computeTableCreationFeeMicro } from "../utils/tableCreationFee";
+import { openingBlindsOf, previewBlindLevels, sngBlindFields } from "@block52/poker-ui-core/utils/blindStructureChoice";
 import { SNG_PREVIEW_LEVEL_COUNT } from "../utils/sngAdvancedParams";
-import { AnteControls, BlindPreviewTable, BlindStructureSelect, CustomBlindStructureInput } from "../components/BlindStructureFields";
 import { useBlindStructureForm } from "../hooks/useBlindStructureForm";
+import { CreateTableCard } from "../components/createTable/CreateTableCard";
+import { CASH_MIN_PLAYERS } from "../utils/createTableSteps";
 
 // Password protection utils
 import {
@@ -58,8 +59,6 @@ import { colors, hexToRgba } from "../utils/colorConfig";
 // Bech32 address regex: "b52" prefix + "1" separator + valid bech32 data characters
 const B52_ADDRESS_REGEX = /^b521[qpzry9x8gf2tvdw0s3jn54khce6mua7l]{38,}$/;
 
-/** Every single-table field the engine can pay out (poker-vm#2667). */
-const SNG_SEAT_OPTIONS = [2, 3, 4, 5, 6, 7, 8, 9];
 
 const Dashboard: React.FC = () => {
     // The whole site's look: Flagship (new lobby) or Traditional (the old table list).
@@ -104,8 +103,7 @@ const Dashboard: React.FC = () => {
     const [modalBettingLimit, setModalBettingLimit] = useState<BettingLimit>(defaultBettingLimitFor(GameVariant.TEXAS_HOLDEM));
     const [modalSitAndGoBuyIn, setModalSitAndGoBuyIn] = useState(1); // Single buy-in for Sit & Go
     const [modalPlayerCount, setModalPlayerCount] = useState(4);
-    // For Cash Game: min/max players
-    const [modalMinPlayers, setModalMinPlayers] = useState(2);
+    // For Cash Game: seats (a cash table always deals with two seated)
     const [modalMaxPlayers, setModalMaxPlayers] = useState(9);
     // Selected blind level (index in BLIND_LEVELS array)
     const [selectedBlindLevel, setSelectedBlindLevel] = useState(DEFAULT_BLIND_LEVEL_INDEX);
@@ -252,7 +250,7 @@ const Dashboard: React.FC = () => {
                 bettingLimit: modalBettingLimit,
                 minBuyIn: isTournament ? modalSitAndGoBuyIn : calculatedMinBuyIn,
                 maxBuyIn: isTournament ? modalSitAndGoBuyIn : calculatedMaxBuyIn,
-                minPlayers: modalGameFormat === GameFormat.CASH ? modalMinPlayers : scheduled ? modalSngMinPlayers : modalPlayerCount,
+                minPlayers: modalGameFormat === GameFormat.CASH ? CASH_MIN_PLAYERS : scheduled ? modalSngMinPlayers : modalPlayerCount,
                 maxPlayers: modalGameFormat === GameFormat.CASH ? modalMaxPlayers : modalPlayerCount,
                 smallBlind: modalSmallBlind,
                 bigBlind: modalBigBlind,
@@ -839,422 +837,83 @@ const Dashboard: React.FC = () => {
                         </div>
                     )}
 
-                    {/* Create New Game Modal */}
+                    {/* Create table, one question at a time (ui#1039) */}
                     {showCreateGameModal && (
-                        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 backdrop-blur-sm">
-                            <div className={`p-6 rounded-xl w-96 shadow-2xl border ${styles.modalPanel}`}>
-                                <h3 className="text-xl font-bold text-white mb-4">Create New Table</h3>
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-white text-sm mb-1">Game Type</label>
-                                        <select
-                                            value={modalGameType}
-                                            onChange={e => {
-                                                const type = toCreateGameType(e.target.value);
-                                                if (type) setModalGameType(type);
-                                            }}
-                                            className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                            data-testid="create-game-type"
-                                        >
-                                            {CREATE_GAME_TYPES.map(type => (
-                                                <option key={type} value={type}>
-                                                    {createGameTypeLabel(type)}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-
-                                    {/* Variant and betting limit (ui#768) */}
-                                    <div className="flex gap-2">
-                                        <div className="flex-1">
-                                            <label className="block text-white text-sm mb-1">Game</label>
-                                            <select
-                                                value={modalGameVariant}
-                                                onChange={e => {
-                                                    const variant = toGameVariant(e.target.value);
-                                                    if (!variant) return;
-                                                    setModalGameVariant(variant);
-                                                    setModalBettingLimit(defaultBettingLimitFor(variant));
-                                                }}
-                                                className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                            >
-                                                <option value={GameVariant.TEXAS_HOLDEM}>Texas Hold&apos;em</option>
-                                                <option value={GameVariant.OMAHA}>Omaha</option>
-                                            </select>
-                                        </div>
-                                        <div className="flex-1">
-                                            <label className="block text-white text-sm mb-1">Limit</label>
-                                            <select
-                                                value={modalBettingLimit}
-                                                onChange={e => {
-                                                    const limit = toCreatableBettingLimit(e.target.value, modalGameVariant);
-                                                    if (limit) setModalBettingLimit(limit);
-                                                }}
-                                                data-testid="create-betting-limit"
-                                                className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                            >
-                                                {creatableBettingLimits(modalGameVariant).map(limit => (
-                                                    <option key={limit} value={limit}>
-                                                        {bettingLimitLabel(limit)}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    {/* Optional paid table name (poker-vm#337): $0.10/char, live preview */}
-                                    <div>
-                                        <label className="block text-white text-sm mb-1">
-                                            Table Name <span className="text-gray-400">(optional)</span>
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={modalTableName}
-                                            onChange={e => setModalTableName(e.target.value)}
-                                            placeholder="e.g. friday-degens"
-                                            className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                        />
-                                        {tableNameError ? (
-                                            <p className="text-xs text-red-400 mt-1">{tableNameError}</p>
-                                        ) : hasContent(normalizedTableName) ? (
-                                            <p className="text-xs text-gray-400 mt-1">
-                                                {tableNameCharCount(normalizedTableName)} characters × $0.10 ={" "}
-                                                <span className="text-white font-semibold">${tableNameFeeUsd.toFixed(2)}</span>
-                                                {/* Show the canonical form the chain stores when it differs from the raw input. */}
-                                                {normalizedTableName !== modalTableName && (
-                                                    <span className="text-gray-500"> — saved as “{normalizedTableName}”</span>
-                                                )}
-                                                {insufficientForName && (
-                                                    <span className="text-red-400"> — exceeds your ${numericUsdcBalance.toFixed(2)} balance</span>
-                                                )}
-                                            </p>
-                                        ) : (
-                                            <p className="text-xs text-gray-400 mt-1">Free if left blank. Lowercase a–z, 0–9 and hyphens; $0.10 per character.</p>
-                                        )}
-                                    </div>
-
-                                    {modalGameFormat === GameFormat.CASH ? (
-                                        <div className="flex gap-4">
-                                            <div className="flex-1">
-                                                <label className="block text-white text-sm mb-1">Min Players</label>
-                                                <input
-                                                    type="number"
-                                                    min={2}
-                                                    max={9}
-                                                    value={modalMinPlayers ?? 2}
-                                                    onChange={e => setModalMinPlayers(Number(e.target.value))}
-                                                    className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                />
-                                            </div>
-                                            <div className="flex-1">
-                                                <label className="block text-white text-sm mb-1">Max Players</label>
-                                                <input
-                                                    type="number"
-                                                    min={2}
-                                                    max={9}
-                                                    value={modalMaxPlayers ?? 9}
-                                                    onChange={e => setModalMaxPlayers(Number(e.target.value))}
-                                                    className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                />
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div>
-                                            <label className="block text-white text-sm mb-1">Number of Players</label>
-                                            <select
-                                                value={modalPlayerCount}
-                                                onChange={e => setModalPlayerCount(Number(e.target.value))}
-                                                className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                            >
-                                                {SNG_SEAT_OPTIONS.map(n => (
-                                                    <option key={n} value={n}>
-                                                        {n} Players{n === 2 ? " (Heads-Up)" : n === 9 ? " (Full Ring)" : ""}
-                                                    </option>
-                                                ))}
-                                            </select>
-
-                                            {/* Tournament start (poker-vm#2680, ui#823): a Tournament always has one. */}
-                                            {isScheduledCreateType(modalGameType) && (
-                                                <div className="grid grid-cols-2 gap-3 mt-3" data-testid="tournament-start">
-                                                    <div>
-                                                        <label className="block text-gray-300 text-xs mb-1">Start time</label>
-                                                        <input
-                                                            type="datetime-local"
-                                                            value={modalScheduledStart}
-                                                            onChange={e => setModalScheduledStart(e.target.value)}
-                                                            className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none text-sm"
-                                                        />
-                                                    </div>
-                                                    <div>
-                                                        <label className="block text-gray-300 text-xs mb-1">Minimum players</label>
-                                                        <select
-                                                            value={Math.min(modalSngMinPlayers, modalPlayerCount)}
-                                                            onChange={e => setModalSngMinPlayers(Number(e.target.value))}
-                                                            className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none text-sm"
-                                                        >
-                                                            {SNG_SEAT_OPTIONS.filter(n => n <= modalPlayerCount).map(n => (
-                                                                <option key={n} value={n}>
-                                                                    {n}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
-                                                    <div className="col-span-2">
-                                                        <label className="block text-gray-300 text-xs mb-1">Late registration</label>
-                                                        <select
-                                                            data-testid="late-registration"
-                                                            value={modalLateRegLevels}
-                                                            onChange={e => setModalLateRegLevels(Number(e.target.value))}
-                                                            className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none text-sm"
-                                                        >
-                                                            {LATE_REGISTRATION_LEVEL_OPTIONS.map(n => (
-                                                                <option key={n} value={n}>
-                                                                    {lateRegistrationOptionLabel(n)}
-                                                                </option>
-                                                            ))}
-                                                        </select>
-                                                    </div>
-                                                    <p className="col-span-2 text-gray-400 text-xs">
-                                                        Starts at the start time with at least the minimum. Cancelled with refunds if fewer have registered 15 minutes after the start time.
-                                                        {modalLateRegLevels > 0 && " Late entrants take an empty seat with a full starting stack until the window closes or someone finishes in the money."}
-                                                    </p>
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-
-                                    {/* Show different fields based on game format */}
-                                    {isTournamentFormat(modalGameFormat) ? (
-                                        // For Sit & Go and Tournament: Single buy-in field
-                                        <div>
-                                            <label className="block text-white text-sm mb-1">Tournament Buy-In ($)</label>
-                                            <input
-                                                type="number"
-                                                value={modalSitAndGoBuyIn}
-                                                onChange={e => setModalSitAndGoBuyIn(Number(e.target.value))}
-                                                min="10"
-                                                max="10"
-                                                className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                            />
-                                            <p className="text-xs text-gray-400 mt-1">All players pay the same buy in</p>
-                                            <label className="block text-white text-sm mb-1 mt-3">Starting Stack (chips)</label>
-                                            <select
-                                                value={modalStartingStack}
-                                                onChange={e => setModalStartingStack(Number(e.target.value))}
-                                                className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                            >
-                                                <option value={1000}>Turbo (1,000)</option>
-                                                <option value={1500}>Standard (1,500)</option>
-                                                <option value={3000}>Deep Stack (3,000)</option>
-                                            </select>
-                                            <BlindStructureSelect value={blindForm.choice} onChange={blindForm.setChoice} />
-                                            {choiceUsesFormBlinds(blindForm.choice) && (
-                                                <>
-                                                    <label className="block text-white text-sm mb-1 mt-3">Starting Blinds (chips)</label>
-                                                    <select
-                                                        data-testid="sng-blinds"
-                                                        value={modalSngBlindsIndex}
-                                                        onChange={e => setModalSngBlindsIndex(Number(e.target.value))}
-                                                        className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                    >
-                                                        {SNG_BLINDS.map((b, i) => (
-                                                            <option key={b.bigBlind} value={i}>
-                                                                {b.smallBlind} / {b.bigBlind}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                    <label className="block text-white text-sm mb-1 mt-3">Blind Level Duration</label>
-                                                    <select
-                                                        data-testid="sng-level-duration"
-                                                        value={modalBlindLevelDuration}
-                                                        onChange={e => setModalBlindLevelDuration(Number(e.target.value))}
-                                                        className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                    >
-                                                        <option value={3}>Hyper (3 min)</option>
-                                                        <option value={5}>Turbo (5 min)</option>
-                                                        <option value={10}>Standard (10 min)</option>
-                                                        <option value={15}>Deep (15 min)</option>
-                                                    </select>
-                                                </>
-                                            )}
-                                            {blindForm.choice === "custom" && (
-                                                <CustomBlindStructureInput value={blindForm.customText} onChange={blindForm.setCustomText} error={blindPlan.error} />
-                                            )}
-                                            <AnteControls
-                                                value={blindForm.anteForm}
-                                                onChange={blindForm.setAnteForm}
-                                                disabled={blindForm.anteControlsDisabled}
-                                                customAntes={blindForm.customAntes}
-                                            />
-                                            <BlindPreviewTable rows={blindPreviewRows} />
-                                        </div>
-                                    ) : (
-                                        // For Cash games: Blind level and buy-in in Big Blinds (BB)
-                                        <>
-                                            {/* Blind Level Dropdown - Cash games only */}
-                                            <div>
-                                                <label className="block text-white text-sm mb-1">Game Size (Small Blind / Big Blind)</label>
-                                                <select
-                                                    value={selectedBlindLevel}
-                                                    onChange={e => setSelectedBlindLevel(Number(e.target.value))}
-                                                    className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                >
-                                                    {BLIND_LEVELS.map((level, index) => (
-                                                        <option key={index} value={index}>
-                                                            {level.label}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-
-                                            {/* Preset buttons */}
-                                            <div>
-                                                <label className="block text-white text-sm mb-2">Buy-In Presets</label>
-                                                <div className="flex gap-2 flex-wrap">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setModalMinBuyInBB(20);
-                                                            setModalMaxBuyInBB(100);
-                                                        }}
-                                                        className={`px-3 py-1 text-xs rounded transition-all duration-200 ${
-                                                            modalMinBuyInBB === 20 && modalMaxBuyInBB === 100
-                                                                ? "bg-blue-600 text-white"
-                                                                : "bg-gray-600 text-gray-300 hover:bg-gray-500"
-                                                        }`}
-                                                    >
-                                                        Standard (20-100 BB)
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setModalMinBuyInBB(40);
-                                                            setModalMaxBuyInBB(200);
-                                                        }}
-                                                        className={`px-3 py-1 text-xs rounded transition-all duration-200 ${
-                                                            modalMinBuyInBB === 40 && modalMaxBuyInBB === 200
-                                                                ? "bg-blue-600 text-white"
-                                                                : "bg-gray-600 text-gray-300 hover:bg-gray-500"
-                                                        }`}
-                                                    >
-                                                        Deep (40-200 BB)
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            setModalMinBuyInBB(100);
-                                                            setModalMaxBuyInBB(300);
-                                                        }}
-                                                        className={`px-3 py-1 text-xs rounded transition-all duration-200 ${
-                                                            modalMinBuyInBB === 100 && modalMaxBuyInBB === 300
-                                                                ? "bg-blue-600 text-white"
-                                                                : "bg-gray-600 text-gray-300 hover:bg-gray-500"
-                                                        }`}
-                                                    >
-                                                        Deep Stack (100-300 BB)
-                                                    </button>
-                                                </div>
-                                            </div>
-
-                                            {/* Buy-in inputs in BB */}
-                                            <div className="flex gap-4">
-                                                <div className="flex-1">
-                                                    <label className="block text-white text-sm mb-1">Minimum Buy-In (BB)</label>
-                                                    <input
-                                                        type="number"
-                                                        value={modalMinBuyInBB}
-                                                        onChange={e => setModalMinBuyInBB(Number(e.target.value))}
-                                                        min="20"
-                                                        max="500"
-                                                        className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                    />
-                                                </div>
-                                                <div className="flex-1">
-                                                    <label className="block text-white text-sm mb-1">Maximum Buy-In (BB)</label>
-                                                    <input
-                                                        type="number"
-                                                        value={modalMaxBuyInBB}
-                                                        onChange={e => setModalMaxBuyInBB(Number(e.target.value))}
-                                                        min="20"
-                                                        max="500"
-                                                        className="w-full p-2 rounded bg-gray-700 text-white border border-gray-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-200"
-                                                    />
-                                                </div>
-                                            </div>
-
-                                            {/* Calculated buy-in preview */}
-                                            {modalBigBlind > 0 && (
-                                                <div className="bg-gray-700/50 rounded p-3 border border-gray-600">
-                                                    <p className="text-xs text-gray-400 mb-1">Calculated Buy-In Range:</p>
-                                                    <p className="text-sm text-green-400">
-                                                        ${calculatedMinBuyIn.toFixed(2)} - ${calculatedMaxBuyIn.toFixed(2)}
-                                                    </p>
-                                                    <p className="text-xs text-gray-500 mt-1">Based on ${modalBigBlind.toFixed(2)} BB</p>
-                                                </div>
-                                            )}
-                                        </>
-                                    )}
-
-
-                                    <div className="flex items-center justify-between rounded bg-gray-900 border border-gray-700 p-2 text-sm">
-                                        <span className="text-gray-400">Table Creation Fee ({CREATION_FEE_BIG_BLINDS.toString()} big blinds)</span>
-                                        <span className="text-white font-mono">
-                                            {isNullish(creationFeeMicro) ? "—" : `$${formatMicroAsUsdc(creationFeeMicro.toString(), 6)}`}
-                                        </span>
-                                    </div>
-                                    {insufficientForCreation && hasValue(creationTotalMicro) && (
-                                        <p className="text-red-400 text-sm">
-                                            You need ${formatMicroAsUsdc(creationTotalMicro.toString(), 6)} to create this table (fee
-                                            {hasContent(normalizedTableName) ? " + name" : ""}); your balance is ${numericUsdcBalance.toFixed(6)}.
-                                        </p>
-                                    )}
-
-                                    {createGameError && <p className="text-red-500 text-sm">{createGameError}</p>}
-                                    {createTableError && <p className="text-red-500 text-sm">{createTableError.message}</p>}
-
-                                    <div className="flex justify-end space-x-3">
-                                        <button
-                                            onClick={() => {
-                                                setShowCreateGameModal(false);
-                                                setCreateGameError("");
-                                                setModalTableName("");
-                                            }}
-                                            className="px-4 py-2 text-sm bg-gray-600 hover:bg-gray-700 hover:opacity-90 text-white rounded-lg transition duration-300 shadow-inner"
-                                        >
-                                            Cancel
-                                        </button>
-                                        <button
-                                            onClick={handleCreateNewGame}
-                                            disabled={createDisabled}
-                                            className={`px-4 py-2 text-sm text-white rounded-lg transition duration-300 shadow-md flex items-center ${
-                                                createDisabled ? "bg-gray-500" : `${styles.brandPrimaryBg} hover:opacity-90`
-                                            }`}
-                                        >
-                                            {isCreatingTable ? (
-                                                <>
-                                                    <svg
-                                                        className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        fill="none"
-                                                        viewBox="0 0 24 24"
-                                                    >
-                                                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                        <path
-                                                            className="opacity-75"
-                                                            fill="currentColor"
-                                                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                                                        ></path>
-                                                    </svg>
-                                                    Creating Table...
-                                                </>
-                                            ) : (
-                                                "Create Game"
-                                            )}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+                        <CreateTableCard
+                            values={{
+                                type: modalGameType,
+                                variant: modalGameVariant,
+                                limit: modalBettingLimit,
+                                stakesIndex: selectedBlindLevel,
+                                maxPlayers: modalMaxPlayers,
+                                minPlayers: CASH_MIN_PLAYERS,
+                                minBuyInBB: modalMinBuyInBB,
+                                maxBuyInBB: modalMaxBuyInBB,
+                                seats: modalPlayerCount,
+                                startLocal: modalScheduledStart,
+                                tournamentMinPlayers: modalSngMinPlayers,
+                                lateRegLevels: modalLateRegLevels,
+                                entry: modalSitAndGoBuyIn,
+                                stack: modalStartingStack,
+                                structure: blindForm.choice,
+                                openingBlindsIndex: modalSngBlindsIndex,
+                                levelMinutes: modalBlindLevelDuration,
+                                ante: blindForm.anteForm,
+                                name: normalizedTableName
+                            }}
+                            set={{
+                                type: setModalGameType,
+                                variant: variant => {
+                                    setModalGameVariant(variant);
+                                    setModalBettingLimit(defaultBettingLimitFor(variant));
+                                },
+                                limit: setModalBettingLimit,
+                                stakesIndex: setSelectedBlindLevel,
+                                maxPlayers: setModalMaxPlayers,
+                                buyIn: (minBB, maxBB) => {
+                                    setModalMinBuyInBB(minBB);
+                                    setModalMaxBuyInBB(maxBB);
+                                },
+                                seats: setModalPlayerCount,
+                                startLocal: setModalScheduledStart,
+                                tournamentMinPlayers: setModalSngMinPlayers,
+                                lateRegLevels: setModalLateRegLevels,
+                                entry: setModalSitAndGoBuyIn,
+                                stack: setModalStartingStack,
+                                structure: blindForm.setChoice,
+                                openingBlindsIndex: setModalSngBlindsIndex,
+                                levelMinutes: setModalBlindLevelDuration,
+                                ante: blindForm.setAnteForm,
+                                rawName: setModalTableName,
+                                customStructureText: blindForm.setCustomText
+                            }}
+                            limits={creatableBettingLimits(modalGameVariant)}
+                            rawName={modalTableName}
+                            nameError={tableNameError}
+                            nameFeeUsd={tableNameFeeUsd}
+                            insufficientForName={insufficientForName}
+                            customStructureText={blindForm.customText}
+                            structureError={blindPlan.error}
+                            anteControlsDisabled={blindForm.anteControlsDisabled}
+                            customAntes={blindForm.customAntes}
+                            blindPreviewRows={blindPreviewRows}
+                            buyInRange={{ min: calculatedMinBuyIn, max: calculatedMaxBuyIn }}
+                            feeText={isNullish(creationFeeMicro) ? "—" : `$${formatMicroAsUsdc(creationFeeMicro.toString(), 2)}`}
+                            shortfall={
+                                insufficientForCreation && hasValue(creationTotalMicro)
+                                    ? `You need $${formatMicroAsUsdc(creationTotalMicro.toString(), 2)} (fee${hasContent(normalizedTableName) ? " + name" : ""}); your wallet has $${numericUsdcBalance.toFixed(2)}.`
+                                    : null
+                            }
+                            errors={[createGameError, createTableError?.message ?? ""].filter(hasContent)}
+                            creating={isCreatingTable}
+                            createDisabled={createDisabled}
+                            onCreate={handleCreateNewGame}
+                            onClose={() => {
+                                setShowCreateGameModal(false);
+                                setCreateGameError("");
+                                setModalTableName("");
+                            }}
+                        />
                     )}
 
                     {isFlagshipLook ? (
