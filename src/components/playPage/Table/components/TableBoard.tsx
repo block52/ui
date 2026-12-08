@@ -19,6 +19,7 @@ import { TotalPotDisplay } from "./TotalPotDisplay";
 import { MainPotDisplay } from "./MainPotDisplay";
 import { NounsGlasses } from "./NounsGlasses";
 import { FlagshipCard } from "../../Card/FlagshipCard";
+import { dealerDealStyle } from "../../../../utils/dealerDeal";
 import flagshipMark from "../../../../assets/flagship/mark.svg";
 import flagshipWordmark from "../../../../assets/flagship/wordmark.png";
 
@@ -57,9 +58,11 @@ export const TableBoard: React.FC<TableBoardProps> = ({
     // per-slot flags gate each card's drop-in below: a freshly-dealt card drops
     // into place when its staggered flag turns on, one after another. Late mount /
     // replay reveals already-dealt slots immediately.
-    const { revealedSlots } = useCardAnimations();
     const { potAsChips, flipBoardCards } = useGameSettings();
     const faceDown = dealsFaceDown(tableTheme, flipBoardCards);
+    // The Flagship deals like a dealer (utils/dealerDeal): flop in a pile, fanned, turned over 3-2-1.
+    const dealerDeal = usesFlagshipLayout(tableTheme) && !faceDown;
+    const { revealedSlots } = useCardAnimations(undefined, { dealTogether: dealerDeal });
 
     // Memoize community cards rendering
     const communityCardsElements = useMemo(() => {
@@ -91,6 +94,27 @@ export const TableBoard: React.FC<TableBoardProps> = ({
             if (isVisible) {
                 // Card drops into place (animate-fall) when its slot flag flips.
                 // The stagger comes from the flag timing, so no per-index delay.
+                if (dealerDeal) {
+                    const deal = dealerDealStyle(idx);
+                    const dealVars = {
+                        "--deal-from": `${deal.fromX}px`,
+                        "--deal-flip-at": `${deal.flipAtMs}ms`,
+                        "--deal-pile-turn": `${deal.pileTurnDeg}deg`
+                    } as React.CSSProperties;
+                    return (
+                        <div
+                            key={`${idx}-${card}`}
+                            data-deal-kind={deal.kind}
+                            style={dealVars}
+                            className={`card fs-deal${isWinCard ? " animate-win-card" : ""}${shouldMute ? " opacity-40" : ""}`}
+                        >
+                            <div className="fs-deal-in">
+                                <FlagshipCard code={card} className="fs-board fs-deal-front" />
+                                <FlagshipCard back className="fs-board fs-deal-back" />
+                            </div>
+                        </div>
+                    );
+                }
                 return (
                     <div
                         key={`${idx}-${card}`}
@@ -117,7 +141,7 @@ export const TableBoard: React.FC<TableBoardProps> = ({
                 return <div key={idx} data-part="board-slot" className="w-[85px] h-[127px] aspect-square" aria-hidden="true" data-testid="board-slot-empty" />;
             }
         });
-    }, [communityCards, cardBackStyle, winnerCards, revealedSlots, tableTheme]);
+    }, [communityCards, cardBackStyle, winnerCards, revealedSlots, tableTheme, dealerDeal]);
 
     return (
         <>
