@@ -1692,7 +1692,7 @@
     40% {
         transform: translate(var(--deal-from), 0) rotate(var(--deal-pile-turn)) scale(1);
         opacity: 1;
-        animation-timing-function: cubic-bezier(0.42, 0, 0.2, 1);
+        animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
     }
     100% {
         transform: translate(0, 0) rotate(0) scale(1);
@@ -1712,10 +1712,11 @@
         opacity: 1;
     }
 }
-/* face down (Block52 back up) until its turn, then rolled over */
+/* face down (Block52 back up) until its turn, then rolled over from the left: the
+   left edge lifts and the card opens to the right, like turning a page (Dan, 12-08) */
 @keyframes fs-deal-flip {
     0% {
-        transform: rotateY(180deg);
+        transform: rotateY(-180deg);
     }
     100% {
         transform: rotateY(0deg);

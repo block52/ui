@@ -37,7 +37,7 @@ export interface DealerDealStyle {
     fromX: number;
     /** When it starts to turn over. */
     flipAtMs: number;
-    /** A slight twist while the cards lie in the pile, so it reads as a pile (deg). */
+    /** A twist while the cards lie in the pile (deg). 0: the pile is neat. */
     pileTurnDeg: number;
 }
 
@@ -49,7 +49,9 @@ export const dealerDealStyle = (slot: number): DealerDealStyle => {
             fromX: -slot * BOARD_CARD_PITCH_PX,
             // Left to right: the first card, then the second, then the third.
             flipAtMs: FLOP_FIRST_FLIP_MS + slot * FLOP_FLIP_GAP_MS,
-            pileTurnDeg: [-2, 1.5, -0.5][slot]
+            // A neat pile, no twist (Dan, 12-08): the first card stays dead still and the
+            // other two slide straight out, evenly spaced the whole way.
+            pileTurnDeg: 0
         };
     }
     return { kind: "single", fromX: 0, flipAtMs: SINGLE_FLIP_AT_MS, pileTurnDeg: 0 };
