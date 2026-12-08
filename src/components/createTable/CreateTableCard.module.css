@@ -1,0 +1,241 @@
+/* Create table, one question at a time (ui#1039): the Flagship look — dark glass, violet edge, the lobby's gradient. */
+.overlay {
+    --grad: linear-gradient(120deg, #c026d3 0%, #7c3aed 50%, #3b82f6 100%);
+    --line: rgba(255, 255, 255, 0.09);
+    --muted: #9a95b0;
+    --violet: #a78bfa;
+    --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    background: rgba(5, 3, 12, 0.62);
+    backdrop-filter: blur(4px);
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    color: #f4f2fa;
+}
+
+.card {
+    position: relative;
+    width: min(440px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow: hidden auto;
+    padding: 16px 20px 20px;
+    border-radius: 22px;
+    background:
+        radial-gradient(120% 60% at 0% 0%, rgba(192, 38, 211, 0.18), transparent 60%),
+        radial-gradient(120% 60% at 100% 100%, rgba(59, 130, 246, 0.14), transparent 60%),
+        rgba(16, 13, 28, 0.95);
+    border: 1px solid rgba(167, 139, 250, 0.32);
+    box-shadow: 0 30px 70px -14px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+}
+
+/* ↶ · Create table · × */
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kicker { font: 600 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.iconButton {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: #e9e5f7;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, opacity 0.15s;
+}
+.iconButton:hover:not(:disabled) { color: #fff; border-color: rgba(167, 139, 250, 0.6); }
+.iconButton:disabled { opacity: 0; pointer-events: none; }
+
+.progress { height: 4px; margin: 12px 0 10px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.progress i { display: block; height: 100%; border-radius: 99px; background: var(--grad); box-shadow: 0 0 10px rgba(124, 58, 237, 0.7); transition: width 0.3s ease; }
+
+/* One question. It slides in from the right going forward, from the left going back. */
+.step { padding-top: 10px; animation: inRight 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.fromLeft { animation-name: inLeft; }
+@keyframes inRight { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes inLeft { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+
+.question { margin: 0 0 16px; font-family: "Unbounded", ui-sans-serif, system-ui, sans-serif; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: 0.005em; }
+
+/* Pill layouts */
+.stack { display: flex; flex-direction: column; gap: 9px; }
+.row { display: flex; flex-wrap: wrap; gap: 9px; }
+.row > .pill { flex: 1 1 0; min-width: 96px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+.grid > .pill { padding-inline: 8px; }
+
+.pill {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+    min-height: 50px;
+    padding: 11px 16px;
+    border-radius: 15px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.035);
+    color: #f4f2fa;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.row > .pill,
+.grid > .pill { align-items: center; text-align: center; }
+.pill:hover { border-color: rgba(167, 139, 250, 0.55); background: rgba(124, 58, 237, 0.12); transform: translateY(-1px); }
+.pill:active { transform: scale(0.97); }
+.pillLabel { font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.grid .pillLabel { font-size: 14px; }
+.pillSub { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+
+/* The current answer: gradient edge and a glow. */
+.selected {
+    border-color: transparent;
+    background:
+        linear-gradient(rgba(30, 20, 52, 0.96), rgba(30, 20, 52, 0.96)) padding-box,
+        var(--grad) border-box;
+    box-shadow: 0 0 0 1px rgba(124, 58, 237, 0.25), 0 8px 24px -10px rgba(124, 58, 237, 0.9);
+}
+.selected .pillSub { color: #c4b5fd; }
+
+/* Number bubbles: 2–9 players, one row on desktop, two on a phone. */
+.bubbles { display: grid; grid-template-columns: repeat(8, 44px); justify-content: space-between; gap: 10px 0; }
+.bubble {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.04);
+    color: #f4f2fa;
+    font: 700 18px var(--mono);
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+.bubble:hover { border-color: rgba(167, 139, 250, 0.6); background: rgba(124, 58, 237, 0.14); transform: translateY(-2px); }
+.bubble:active { transform: scale(0.94); }
+.bubble em { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; font: 500 9.5px "Inter", ui-sans-serif, sans-serif; font-style: normal; color: var(--muted); }
+.bubble.selected em { color: #c4b5fd; }
+
+/* "Higher stakes ▾": opens the rest of the stakes as pills. */
+.more { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 12px; border-radius: 99px; border: 1px dashed rgba(167, 139, 250, 0.4); background: transparent; color: #c4b5fd; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.more:hover { background: rgba(124, 58, 237, 0.14); color: #fff; }
+.more span { display: inline-block; transition: transform 0.2s ease; }
+.more .flip { transform: rotate(180deg); }
+
+.input {
+    width: 100%;
+    height: 50px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    background: rgba(0, 0, 0, 0.35);
+    color: #fff;
+    font: 600 17px var(--mono);
+    outline: 0;
+    color-scheme: dark;
+}
+.input:focus { border-color: var(--violet); box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.25); }
+.input::placeholder { color: rgba(154, 149, 176, 0.55); }
+
+.caption { display: block; margin: 12px 0 8px; font-size: 12px; color: var(--muted); }
+.bad { color: #fb7185; font-size: 12.5px; }
+
+.continue {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    margin-top: 16px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--grad);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 12px 28px -12px rgba(124, 58, 237, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.continue:hover:not(:disabled) { filter: brightness(1.1); }
+.continue:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* The older blind controls (custom text, antes, the level preview) inside the card. */
+.legacy :global(textarea),
+.legacy :global(input),
+.legacy :global(select) {
+    border-radius: 10px !important;
+    background: rgba(0, 0, 0, 0.35) !important;
+    border-color: rgba(167, 139, 250, 0.3) !important;
+    color-scheme: dark;
+}
+.legacy :global(table) { margin-top: 14px; font-family: var(--mono); font-size: 12px; }
+.srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Summary */
+.summary h4 {
+    margin: -4px 0 14px;
+    font-family: "Unbounded", ui-sans-serif, system-ui, sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+.summary dl { margin: 0; border-radius: 16px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.25); overflow: hidden; }
+.summary dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.summary dl > div:first-child { border-top: 0; }
+.summary dt { color: var(--muted); }
+.summary dd { margin: 0; text-align: right; font-family: var(--mono); font-weight: 600; }
+.summary .fee { background: rgba(124, 58, 237, 0.1); }
+.summary .fee dd { color: #c4b5fd; }
+.summary .bad { margin: 10px 0 0; }
+
+.create {
+    width: 100%;
+    height: 52px;
+    margin-top: 16px;
+    border: 0;
+    border-radius: 15px;
+    background: var(--grad);
+    color: #fff;
+    font-family: "Unbounded", ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    box-shadow: 0 14px 32px -12px rgba(124, 58, 237, 1), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.create:hover:not(:disabled) { filter: brightness(1.1); }
+.create:disabled { opacity: 0.4; cursor: not-allowed; }
+.cancel { display: block; width: 100%; margin-top: 8px; padding: 10px; border: 0; background: none; color: var(--muted); font-size: 13px; cursor: pointer; }
+.cancel:hover { color: #fff; }
+
+@media (max-width: 480px) {
+    .overlay { padding: 10px; align-items: end; }
+    .card { padding: 14px 16px 18px; border-radius: 22px 22px 18px 18px; }
+    .question { font-size: 18px; }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .bubbles { grid-template-columns: repeat(4, 52px); justify-content: start; gap: 10px 14px; }
+    .bubble { width: 52px; height: 52px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .step { animation: none; }
+}
+
+/* A picked bubble is filled, not just edged. */
+.bubble.selected { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 8px 22px -8px rgba(124, 58, 237, 0.95); }
+.bubble.selected em { color: #e9d5ff; }
