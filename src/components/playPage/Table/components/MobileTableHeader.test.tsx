@@ -13,7 +13,6 @@ import { MobileTableHeader } from "./MobileTableHeader";
 import { SitOutIntentProvider } from "../../../../context/SitOutIntentContext";
 
 const mockSubmit = jest.fn();
-const mockToggleSeatAtBottom = jest.fn();
 const mockOpenPanel = jest.fn();
 
 jest.mock("../../../../context/ActionSubmitContext", () => ({
@@ -23,7 +22,7 @@ jest.mock("../../../../context/GameStateContext", () => ({
     useGameStateContext: () => ({ gameState: { players: [], bigBlindPosition: 2 }, gameFormat: "cash" })
 }));
 jest.mock("../../../../context/GameSettingsContext", () => ({
-    useGameSettings: () => ({ seatAtBottom: false, toggleSeatAtBottom: mockToggleSeatAtBottom })
+    useGameSettings: () => ({})
 }));
 jest.mock("../../../../hooks/game/useBlindLevel", () => ({
     useBlindLevel: () => ({ isActive: false, level: undefined, msRemaining: 0 })
@@ -82,12 +81,10 @@ const openMenu = () => fireEvent.click(screen.getByLabelText("Open menu"));
 describe("MobileTableHeader drawer (ui#684)", () => {
     beforeEach(() => jest.clearAllMocks());
 
-    it("offers the 6 o'clock view preference, seated or not", () => {
+    it("has no 6 o'clock switch: phones always sit you at the bottom (ui#1032)", () => {
         renderHeader();
         openMenu();
-        const row = screen.getByRole("switch", { name: /Seat me at 6/ });
-        fireEvent.click(row);
-        expect(mockToggleSeatAtBottom).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("switch", { name: /Seat me at 6/ })).not.toBeInTheDocument();
     });
 
     it("opens the History / Settings panel from the drawer and closes the drawer", () => {
