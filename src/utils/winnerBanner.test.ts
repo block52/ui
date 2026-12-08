@@ -152,27 +152,15 @@ describe("beltStops", () => {
 });
 
 describe("beltGap", () => {
-    it("brings the pill in when only the wordmark's '2' and diamond are left", () => {
-        // 400px window, 300px wordmark: the "2" and diamond are its last 59.4px.
-        const gap = beltGap(400, 300);
-        expect(gap).toBe(341);
-        // Wordmark's right edge when only the "2" and diamond are inside (window 0..400):
-        const markRight = 300 * (1 - 401 / 500);
-        // ...the pill's front edge is then at the window's right edge.
-        expect(Math.round(markRight + gap)).toBe(400);
-    });
-
-    it("brings the wordmark back when the same length of pill is left", () => {
-        const gap = beltGap(400, 300);
-        const pillRight = 300 * (1 - 401 / 500);
-        expect(Math.round(pillRight + gap)).toBe(400);
+    it("keeps one item on and one off: the next comes in just as the last goes", () => {
+        // Window 0..400: when the wordmark's right edge is at 0, the pill's front edge is at 400.
+        expect(beltGap(400)).toBe(400);
     });
 
     it("leaves nothing of the wordmark showing while the pill is stopped in the middle", () => {
         const width = 400, pill = 360;
-        const gap = beltGap(width, 300);
         const pillLeft = width / 2 - pill / 2;
-        expect(pillLeft - gap).toBeLessThanOrEqual(0);
-        expect(pillLeft + pill + gap).toBeGreaterThanOrEqual(width);
+        expect(pillLeft - beltGap(width)).toBeLessThanOrEqual(0);
+        expect(pillLeft + pill + beltGap(width)).toBeGreaterThanOrEqual(width);
     });
 });

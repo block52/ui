@@ -154,10 +154,9 @@ const WinnerBanner: React.FC = () => {
         const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
         win.style.setProperty("mask-image", edge);
         win.style.setProperty("-webkit-mask-image", edge);
-        // Spaced so the pill comes in as the wordmark's "2" starts to go, and the wordmark
-        // comes back when the same length of pill is left (beltGap). The pill's scale doesn't
+        // One on, one off: the next item comes in just as the last one goes (beltGap). The pill's scale doesn't
         // change its layout box, so add back the part of it that spills into the gap.
-        strip.style.gap = `${beltGap(width, mark.width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        strip.style.gap = `${beltGap(width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
         const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
         const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
         // The real wordmark steps aside while its stand-in rides the belt.
