@@ -226,7 +226,8 @@
    a violet glow, in the display face, instead of the generic yellow pill.
    Looks with their own winner styling (Maison) still override this. */
 [data-skin="flagship"] .win-amount-float {
-    padding: 4px 12px;
+    padding: 5px 12px;
+    line-height: 1;
     background:
         linear-gradient(rgba(var(--fs-glass-rgb), 0.94), rgba(var(--fs-glass-rgb), 0.94)) padding-box,
         var(--fs-grad) border-box;
@@ -285,6 +286,19 @@
 [data-skin="flagship"] [data-part="footer"] {
     background: linear-gradient(180deg, transparent, rgba(var(--fs-bg-rgb), 0.92) 35%) !important;
     backdrop-filter: none !important;
+}
+/* desktop: your hand ("Pair of Jacks") is the same height as the turn pill it lines up with */
+@media (min-width: 1024px) {
+    [data-skin="flagship"]:not([data-orient="portrait"]) [data-part="hand-strength"] {
+        padding: 10px 14px !important;
+    }
+}
+/* desktop: your action buttons sit 30px higher, level with the chat and turn pills,
+   not hard on the screen's bottom edge (Dan, 12-08) */
+@media (min-width: 1024px) {
+    [data-skin="flagship"] [data-part="footer"] [data-part="action-panel"] {
+        translate: 0 -30px; /* its bottom lines up with the chat and turn pills, 38px up */
+    }
 }
 [data-skin="flagship"] [data-part="action-panel"] :is(.text-white, .text-gray-300, .text-gray-400) {
     color: var(--fs-fg) !important;
@@ -407,6 +421,7 @@
 /* The side boxes (6 o'clock toggle, sit-out, turn status, hand strength) wear the chat
    button's look: night glass inside a fuchsia -> violet -> blue edge. */
 [data-skin="flagship"] [data-part="side-actions"] > :is(div, button),
+[data-skin="flagship"] [data-part="sit-out-panel"] > div,
 [data-skin="flagship"] [data-part="hand-strength"],
 [data-skin="flagship"] [data-part="turn-status"] {
     border: 1.5px solid transparent !important;
@@ -415,10 +430,10 @@
     backdrop-filter: blur(12px) !important;
     box-shadow: 0 10px 30px -14px rgba(var(--fs-vi-rgb), 0.6) !important;
 }
-[data-skin="flagship"] [data-part="side-actions"] input[type="checkbox"] {
+[data-skin="flagship"] :is([data-part="side-actions"], [data-part="sit-out-panel"]) input[type="checkbox"] {
     accent-color: var(--fs-vi);
 }
-[data-skin="flagship"] [data-part="side-actions"] :is(.text-amber-300, .text-blue-300, .text-yellow-300) {
+[data-skin="flagship"] :is([data-part="side-actions"], [data-part="sit-out-panel"]) :is(.text-amber-300, .text-blue-300, .text-yellow-300) {
     color: var(--fs-vi2, #c4b5fd) !important;
 }
 
@@ -481,8 +496,8 @@
 [data-skin="flagship"] .fs-logo .fs-wordmark {
     position: absolute;
     left: 50%;
-    top: 72%;
-    width: 270px;
+    top: 70%; /* bigger and longer now that your seat sits lower (Dan, 12-08) */
+    width: 300px;
     aspect-ratio: 500 / 107;
     transform: translate(-50%, -50%);
     background: var(--fs-grad);
@@ -648,7 +663,7 @@
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] {
     position: absolute;
     left: 50%;
-    bottom: 75px;
+    bottom: 63px; /* 12px lower (Dan, 12-08): your bet sits clear of the Block52 wordmark */
     transform: translateX(-50%);
     gap: 0;
     z-index: 0;
@@ -661,10 +676,10 @@
     margin: 0 !important;
 }
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card:first-child {
-    transform: rotate(-6deg) translate(12px, 6px);
+    transform: rotate(-10deg) translate(20px, 7px); /* fanned a touch wider, overlapping more (Dan, 12-08) */
 }
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card + .fs-card {
-    transform: rotate(5deg) translate(-12px, 4px);
+    transform: rotate(9deg) translate(-20px, 5px);
 }
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card.animate-win-card {
     translate: 0 -10px;
@@ -840,6 +855,56 @@
     color: var(--fs-gold) !important;
 }
 
+/* ---------- your plate is ONE box (Dan, 12-08): "You $197" on top, and a strip
+   under it, always there, where your turn clock lights up. No second box tucked
+   underneath. ---------- */
+[data-skin="flagship"] [data-part="hero-seat"] .badge-container {
+    padding-bottom: 24px;
+    border-radius: 14px;
+}
+[data-skin="flagship"] [data-part="hero-seat"] .seat-banner-shell:has([data-part="turn-clock"]) {
+    position: absolute;
+    top: auto;
+    bottom: 6px;
+    left: 18px;
+    right: 18px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    transform: none;
+}
+[data-skin="flagship"] [data-part="hero-seat"] .seat-banner-box:has([data-part="turn-clock"]) {
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+    min-height: 0;
+    height: auto;
+}
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="turn-clock"] {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+}
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="turn-clock-track"] {
+    flex: 1;
+    width: auto !important;
+}
+
+/* your two cards sit low on the plate so your bet stays in clear view above them
+   (Dan, 12-08), and the plate is centred under them so neither card hangs off one side.
+   The big suit keeps its usual size and corner, lifted just enough to sit above the
+   plate instead of hiding behind it (Dan, 12-08: "don't lift it too much"). */
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card .fs-pip {
+    bottom: 31%;
+}
+[data-skin="flagship"] [data-part="hero-seat"] .badge-container {
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+}
+
 /* ---------- dealer button: a pearl "D" on the dealer's own avatar ----------
  * It sits on the avatar's upper edge, half on the circle and half hanging off,
  * on the side away from the player's cards. The table-level button is not used. */
@@ -888,6 +953,16 @@
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="seat-dealer"] {
     top: -43px;
     left: calc(50% + 78px);
+}
+
+/* ---------- sit-out boxes: top-left corner (desktop), same glass as the turn pill ---------- */
+[data-skin="flagship"] [data-part="sit-out-panel"] > div {
+    padding: 10px 14px !important;
+    gap: 6px !important;
+}
+[data-skin="flagship"] [data-part="sit-out-panel"] label span {
+    color: var(--fs-fg);
+    font-size: 13px;
 }
 
 /* ---------- whose turn: "Your turn" / "Waiting (Seat 5's turn)", opposite the hand strength ---------- */
@@ -1012,11 +1087,37 @@
     min-height: 0;
 }
 
-/* ---------- what a player just did ("Call", "Check", "Raise $60"): the concept's
-   white tag on top of their avatar, not a box under the plate ---------- */
+/* ---------- what a player just did ("Call", "Check", "Raise $60"): a tag on top of
+   their avatar, themed like the win pill — violet glass with the gradient edge and a soft
+   glow, not a white sticker ---------- */
+/* It comes out on the side away from the player's cards (Dan, 12-08), level with the
+   avatar, so it never sits under the cards, a bet or the dealer button. Centring uses the
+   `translate` property, never `transform`: the pop-in animates `transform`, and sharing it
+   made the pill jump sideways and snap back. */
 [data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.action-display-content) {
     top: auto;
-    bottom: calc(100% + 46px);
+    bottom: calc(100% + 1px); /* level with the avatar's lower half: clear of the dealer button on its top corner */
+    width: max-content;
+    height: auto;
+    margin: 0;
+    z-index: 6;
+    overflow: visible;
+    transform: none;
+}
+/* cards to the right of the avatar: the pill goes out to its left */
+[data-skin="flagship"] [data-part="seat"]:not([data-card-side="left"]) .seat-banner-shell:has(.action-display-content) {
+    left: auto;
+    right: calc(50% + 38px);
+}
+/* cards to the left: the pill goes out to its right */
+[data-skin="flagship"] [data-part="seat"][data-card-side="left"] .seat-banner-shell:has(.action-display-content) {
+    left: calc(50% + 38px);
+    right: auto;
+}
+/* you: your cards stand above your plate, so your pill comes out under it */
+[data-skin="flagship"] [data-part="hero-seat"] .seat-banner-shell:has(.action-display-content) {
+    top: calc(100% + 8px);
+    bottom: auto;
     left: 50%;
     right: auto;
     width: max-content;
@@ -1024,44 +1125,99 @@
     margin: 0;
     z-index: 6;
     overflow: visible;
-    transform: translateX(-50%);
+    transform: none;
+    translate: -50% 0;
+}
+/* In and out smoothly (Dan, 12-08): the pill fades and grows in from the avatar's side,
+   and fades and shrinks back out, words and all. It does this even when it replaces the
+   seat's turn clock, so it never pops into its spot. No glow pulse while it shows. */
+[data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.action-display-content) {
+    transform-origin: 100% 50%;
+}
+[data-skin="flagship"] [data-part="seat"][data-card-side="left"] .seat-banner-shell:has(.action-display-content) {
+    transform-origin: 0% 50%;
 }
 [data-skin="flagship"] [data-part="hero-seat"] .seat-banner-shell:has(.action-display-content) {
-    top: auto;
-    bottom: calc(100% + 8px);
-    left: 50%;
-    right: auto;
-    width: max-content;
-    height: auto;
-    margin: 0;
-    z-index: 6;
-    overflow: visible;
-    transform: translateX(-50%);
+    transform-origin: 50% 0%;
+}
+[data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell:has(.action-display-content) {
+    animation: fs-pill-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell.action-display-exit:has(.action-display-content) {
+    animation: fs-pill-out 280ms ease-in forwards;
+}
+/* A seat's banner with nothing in it (the moment a turn clock ends, before an action
+   arrives) is gone at once. It used to drop back to its old spot under the plate as an
+   empty box and fade from there: the "double pillbox" and the flicker (Dan, 12-08). */
+[data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell.seat-banner-hidden:not(:has(.action-display-content)) {
+    opacity: 0 !important;
+    visibility: hidden;
+    transition: none !important;
+}
+[data-skin="flagship"] .seat-banner-box.action-display-pulse {
+    animation: none;
+}
+@keyframes fs-pill-in {
+    from { opacity: 0; scale: 0.88; }
+    to { opacity: 1; scale: 1; }
+}
+@keyframes fs-pill-out {
+    from { opacity: 1; scale: 1; }
+    to { opacity: 0; scale: 0.92; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell:has(.action-display-content) {
+        animation-duration: 1ms;
+    }
+}
+
+/* on its way out the words fade with the pill; they no longer squash it flat first */
+[data-skin="flagship"] .seat-banner-box .action-display-content-hide {
+    max-height: none;
+    transform: none;
 }
 [data-skin="flagship"] .seat-banner-box:has(.action-display-content) {
     height: auto;
     min-height: 0;
-    padding: 3px 12px 4px;
-    border: 0 !important;
+    padding: 5px 12px !important;
+    justify-content: center;
+    border: 1.5px solid transparent !important;
     border-radius: 999px;
-    background: var(--fs-fg) !important;
-    box-shadow: 0 6px 14px -6px #000;
+    background:
+        linear-gradient(rgba(var(--fs-glass-rgb), 0.94), rgba(var(--fs-glass-rgb), 0.94)) padding-box,
+        var(--fs-grad) border-box !important;
+    box-shadow: 0 0 16px rgba(var(--fs-vi-rgb), 0.45), 0 6px 14px rgba(0, 0, 0, 0.5);
     backdrop-filter: none;
 }
 [data-skin="flagship"] .seat-banner-box :is(.action-display-text, .action-display-amount) {
-    color: var(--fs-bg2) !important;
-    font-family: var(--fs-sans);
     font-weight: 700;
-    font-size: 13px;
-    line-height: 1.2;
-    text-transform: capitalize;
+    line-height: 1;
     white-space: nowrap;
+}
+/* the word ("CHECK", "RAISE"): small mono caps */
+[data-skin="flagship"] .seat-banner-box .action-display-text {
+    color: rgba(255, 255, 255, 0.72) !important;
+    font-family: var(--fs-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+/* the amount ("$60"): white display face with a violet glow, like "+$7" */
+[data-skin="flagship"] .seat-banner-box .action-display-amount {
+    color: var(--fs-fg) !important;
+    font-family: var(--fs-disp);
+    font-size: 13px;
+    text-shadow: 0 0 10px rgba(var(--fs-vi-rgb), 0.7);
 }
 [data-skin="flagship"] .seat-banner-box .action-display-content {
     display: flex;
     gap: 5px;
     align-items: center;
     justify-content: center;
+    /* dead centre in the pill (Dan, 12-08): the base style's push-up margins are dropped */
+    margin: 0;
+    max-height: none;
+    line-height: 1;
 }
 
 /* bet amounts: a size that keeps even a "$12,345.67" bet inside its spot */
@@ -1635,6 +1791,17 @@
 }
 .fs-settings-body [role="radiogroup"] {
     margin-top: 6px;
+}
+
+/* ---------- no WINS box under the winner's plate (Dan, 12-08): the rising "+$" pill
+   and the banner rolling across the felt already say who won and with what ---------- */
+[data-skin="flagship"] .seat-banner-shell:has(.seat-banner-winner) {
+    display: none !important;
+}
+
+/* once a hand's winner shows, the all-in odds (100% / 0%) have nothing left to say: hide them */
+[data-skin="flagship"]:has(.seat-banner-winner) .equity-chip {
+    display: none;
 }
 
 /* phone: the table is smaller now (it fits under the buttons with the side seats on screen),

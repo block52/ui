@@ -406,18 +406,22 @@ const FLAGSHIP_PORTRAIT_SEAT_COORDS: Record<number, [number, number][]> = {
         [747.4, 1162.2]
     ]
 };
+// You (6 o'clock) sit 30px below the rim (Dan, 12-08): your bet, the Block52 wordmark
+// and your cards each get room instead of being squeezed together.
 const FLAGSHIP_LANDSCAPE_SEAT_COORDS: Record<number, [number, number][]> = {
-    2: [[800, 886], [800, 292]],
-    4: [[800, 886], [296.6, 574.2], [800, 292], [1303.4, 574.2]],
-    6: [[800, 886], [382, 775.3], [380.2, 372.7], [800, 292], [1219.8, 372.7], [1218, 775.3]],
+    // The top seat(s) sit 30 higher (was 292 / 297.1), clear of the pot, so their bets have room (Dan, 12-08)
+    2: [[800, 916], [800, 262]],
+    4: [[800, 916], [296.6, 574.2], [800, 262], [1303.4, 574.2]],
+    // the upper side seats sit 24 higher (was 372.7), out on the rail's corner, not in on the felt (Dan, 12-08)
+    6: [[800, 916], [382, 775.3], [380.2, 348.7], [800, 262], [1219.8, 348.7], [1218, 775.3]],
     9: [
-        [800, 886],
+        [800, 916],
         [508.5, 840.6],
         [306.8, 648.9],
-        [380.2, 372.7],
-        [648.5, 297.1],
-        [951.5, 297.1],
-        [1219.8, 372.7],
+        [380.2, 348.7],
+        [648.5, 267.1],
+        [951.5, 267.1],
+        [1219.8, 348.7],
         [1293.2, 648.9],
         [1091.5, 840.6]
     ]
@@ -1000,7 +1004,9 @@ export interface FlagshipSeatBox {
 /** Another player: avatar and cards above the coordinate, the plate below it. */
 export const FLAGSHIP_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 84, down: 52 };
 /** You: your two big cards stand above your plate. */
-export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 156, down: 52 };
+export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 152, down: 52 };
+/** The bottom-centre seat when you are not sitting in it (you spectate): his own small cards, ~115px tall, stand above his coordinate. */
+export const FLAGSHIP_BOTTOM_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 118, down: 52 };
 /** You on the phone: bigger cards, and a clear gap between their tips and your bet. */
 export const FLAGSHIP_YOUR_BOX_PORTRAIT: FlagshipSeatBox = { halfW: 100, up: 205, down: 52 };
 /** The widest bet group the flagship draws (chips plus "$12,345.67"), and half its height. */
@@ -1041,6 +1047,47 @@ export function inwardNormal(x: number, y: number, tableWidth: number, tableHeig
 }
 
 /**
+ * The faint inner line on the Flagship felt (felt::after, inset 12% 9%), in
+ * table-div pixels: a stadium. A bet should sit inside it, never across it
+ * (Dan, 12-08).
+ */
+export const FLAGSHIP_FELT_LINE_INSET = { x: 0.09, y: 0.12 };
+/** Half the size of a typical bet group (chips plus "1,250"), and the gap it keeps inside the line. */
+const BET_IN_LINE_HALF_W = 44;
+const BET_IN_LINE_HALF_H = 16;
+const BET_LINE_MARGIN = 8;
+
+/** How far (px) a point sits outside the felt's inner line; negative = inside. */
+export function outsideFeltLine(x: number, y: number, tableWidth: number, tableHeight: number): number {
+    const left = tableWidth * FLAGSHIP_FELT_LINE_INSET.x;
+    const right = tableWidth - left;
+    const top = tableHeight * FLAGSHIP_FELT_LINE_INSET.y;
+    const bottom = tableHeight - top;
+    const radius = (bottom - top) / 2;
+    const cy = (top + bottom) / 2;
+    const cx = Math.min(Math.max(x, left + radius), right - radius);
+    return Math.hypot(x - cx, y - cy) - radius;
+}
+
+/** Slide a bet in along (nx, ny) until its whole group sits inside the felt's inner line. */
+export function keepBetInsideLine(x: number, y: number, nx: number, ny: number, tableWidth: number, tableHeight: number): [number, number] {
+    const worst = (px: number, py: number) =>
+        Math.max(
+            outsideFeltLine(px - BET_IN_LINE_HALF_W, py - BET_IN_LINE_HALF_H, tableWidth, tableHeight),
+            outsideFeltLine(px + BET_IN_LINE_HALF_W, py - BET_IN_LINE_HALF_H, tableWidth, tableHeight),
+            outsideFeltLine(px - BET_IN_LINE_HALF_W, py + BET_IN_LINE_HALF_H, tableWidth, tableHeight),
+            outsideFeltLine(px + BET_IN_LINE_HALF_W, py + BET_IN_LINE_HALF_H, tableWidth, tableHeight)
+        );
+    let px = x;
+    let py = y;
+    for (let step = 0; step < 200 && worst(px, py) > -BET_LINE_MARGIN; step++) {
+        px += nx;
+        py += ny;
+    }
+    return [px, py];
+}
+
+/**
  * The flagship's bet spots: every bet goes straight out in front of its player
  * (along the rim's inward normal), just far enough to clear that player's own
  * avatar, cards and plate, for the widest bet. You are the seat alone at the
@@ -1067,8 +1114,10 @@ export function placeBetSpotsInFront(
         const vertical = ny < 0 ? box.up : box.down;
         const along = Math.abs(ny) > 1e-6 ? (vertical + FLAGSHIP_BET_HALF_H + BET_GAP) / Math.abs(ny) : Infinity;
         const d = Math.min(across, along);
-        const x = sx + nx * d;
-        let y = sy + ny * d;
+        // In front of the player, then in far enough to sit inside the felt's inner line
+        // (the seat at 6 o'clock keeps its agreed spot under the wordmark).
+        const [x, inY] = isYou ? [sx + nx * d, sy + ny * d] : keepBetInsideLine(sx + nx * d, sy + ny * d, nx, ny, tableWidth, tableHeight);
+        let y = inY;
         // A side seat level with the board: slide the bet straight up or down,
         // whichever is shorter, until it clears the board.
         const board = flagshipBoardKeepOut(tableWidth, tableHeight);
@@ -1110,11 +1159,11 @@ export function betBoardFor(tableSize: number, portrait: boolean, tableWidth: nu
  * mode), so every caller gets the same object back.
  */
 const layoutCache = new Map<string, PositionArrays>();
-export function getLayoutPositions(tableSize: TableSize, mode: ViewportMode): PositionArrays {
-    const key = `${stageShape}|${mode}|${tableSize}`;
+export function getLayoutPositions(tableSize: TableSize, mode: ViewportMode, heroSeated = true): PositionArrays {
+    const key = `${stageShape}|${mode}|${tableSize}|${heroSeated ? "you" : "spectate"}`;
     let hit = layoutCache.get(key);
     if (!hit) {
-        hit = withBetSpots(getAllPositions(tableSize), tableSize, mode);
+        hit = withBetSpots(getAllPositions(tableSize), tableSize, mode, heroSeated);
         layoutCache.set(key, hit);
     }
     return hit;
@@ -1163,8 +1212,18 @@ export function badBeatPositions(positions: PositionArrays, tableWidth: number, 
     };
 }
 
+/**
+ * The box the bottom-centre seat's bet must clear: your big cards when you sit
+ * there, his own small cards when you only watch (so his bet sits just above
+ * his cards, under the felt's Block52 wordmark, not on it).
+ */
+export function bottomSeatBox(portrait: boolean, heroSeated: boolean): FlagshipSeatBox {
+    if (portrait) return FLAGSHIP_YOUR_BOX_PORTRAIT;
+    return heroSeated ? FLAGSHIP_YOUR_BOX : FLAGSHIP_BOTTOM_SEAT_BOX;
+}
+
 /** Replace the chip spots with {@link placeBetSpots} for the seat ring. */
-export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mode: ViewportMode): PositionArrays {
+export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mode: ViewportMode, heroSeated = true): PositionArrays {
     const dims = getStageDims();
     const portrait = mode === "mobile-portrait";
     const mobile = mode === "mobile-portrait" || mode === "mobile-landscape";
@@ -1172,7 +1231,7 @@ export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mo
     const camera = threeTableCamera();
     if (camera) return badBeatPositions(positions, dims.tableWidth, dims.tableHeight, camera);
     if (isFlagshipShape()) {
-        return { ...positions, chips: placeBetSpotsInFront(positions.players, dims.tableWidth, dims.tableHeight, portrait ? FLAGSHIP_YOUR_BOX_PORTRAIT : FLAGSHIP_YOUR_BOX) };
+        return { ...positions, chips: placeBetSpotsInFront(positions.players, dims.tableWidth, dims.tableHeight, bottomSeatBox(portrait, heroSeated)) };
     }
     return {
         ...positions,
@@ -1290,7 +1349,9 @@ export function topReserve(): number {
 /** Across a big screen the flagship seats' cards stick out sideways, so leave them room.
  *  The top seat's cards stand above its avatar, so the top gets extra room: the
  *  table sits a little lower, clear of the bar above it. */
-export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 150, bottom: 90 };
+// bottom 60 (was 90): you now sit 30px lower, so the table keeps its size (Dan, 12-08)
+// top 120 (was 150): the top seat now sits 30 higher, so the table keeps its size and place (Dan, 12-08)
+export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 120, bottom: 60 };
 /** The flagship table's size across a big screen, relative to a full fit. */
 export const FLAGSHIP_DESKTOP_SCALE = 0.93;
 

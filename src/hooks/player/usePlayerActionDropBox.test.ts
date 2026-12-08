@@ -1,5 +1,5 @@
 import { ActionDTO, NonPlayerActionType, PlayerActionType, TexasHoldemRound } from "@block52/poker-vm-sdk";
-import { formatActionAmount, getActionBadgeDisplay, showsActionBadge } from "./usePlayerActionDropBox";
+import { formatActionAmount, getActionBadgeDisplay, showsActionBadge, actionBadgeWord } from "./usePlayerActionDropBox";
 
 // Issue #487: the action badge under a player's avatar showed "$0.00" on Sit & Go.
 // Tournament amounts are raw whole chips; cash amounts are USDC micro-units (÷10^6).
@@ -137,10 +137,27 @@ describe("getActionBadgeDisplay", () => {
     });
 });
 
+describe("actionBadgeWord", () => {
+    it("is the move alone, no amount: the chips show how much (Dan, 12-08)", () => {
+        expect(actionBadgeWord("check")).toBe("CHECK");
+        expect(actionBadgeWord("bet")).toBe("BET");
+        expect(actionBadgeWord("call")).toBe("CALL");
+        expect(actionBadgeWord("raise")).toBe("RAISE");
+        expect(actionBadgeWord("fold")).toBe("FOLD");
+        expect(actionBadgeWord("all-in")).toBe("ALL IN");
+    });
+});
+
 describe("showsActionBadge", () => {
     it("shows a badge for real moves", () => {
-        for (const action of ["call", "check", "fold", "bet", "raise", "all-in", "post-big-blind"]) {
+        for (const action of ["call", "check", "fold", "bet", "raise", "all-in"]) {
             expect(showsActionBadge(action)).toBe(true);
+        }
+    });
+
+    it("never shows one for posting a blind, an ante or a missed blind: the chips show it (Dan, 12-08)", () => {
+        for (const action of ["post-small-blind", "post-big-blind", "dead-small-blind", "ante", "post"]) {
+            expect(showsActionBadge(action)).toBe(false);
         }
     });
 
