@@ -5,6 +5,7 @@ import { formatPotDisplay } from "@block52/poker-ui-core/utils/potDisplayUtils";
 import type { CardBackStyle } from "../../../../utils/cardImages";
 
 jest.mock("../../../../hooks/animations/useCardAnimations", () => ({ useCardAnimations: () => ({ revealedSlots: [true, true, true, true, true] }) }));
+jest.mock("../../../../hooks/game/useGameEvents", () => ({ useGameEvents: () => [] }));
 jest.mock("../../../../utils/cardImages", () => ({
     ...jest.requireActual("../../../../utils/cardImages"),
     getCardImageUrl: (card: string) => `/cards/${card}.svg`,
