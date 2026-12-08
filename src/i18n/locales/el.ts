@@ -195,6 +195,8 @@ const strings: Translations = {
     "banner.withHand": "{won} με {hand}",
     "banner.split": "Μοιρασμένο pot — {shares}",
     "banner.seatAmount": "Θέση {seat} {amount}",
+    "banner.seat": "Θέση {seat}",
+    "banner.wins": "κερδίζει {amount}",
     "banner.potToSeat": "{pot} {amount} στη θέση {seat}",
     "banner.potSplit": "{pot} μοιρασμένο: {shares}",
     "banner.mainPot": "Κύριο pot",

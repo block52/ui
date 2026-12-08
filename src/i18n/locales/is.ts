@@ -195,6 +195,8 @@ const strings: Translations = {
     "banner.withHand": "{won} með {hand}",
     "banner.split": "Skiptur pottur — {shares}",
     "banner.seatAmount": "Sæti {seat} {amount}",
+    "banner.seat": "Sæti {seat}",
+    "banner.wins": "vinnur {amount}",
     "banner.potToSeat": "{pot} {amount} til sætis {seat}",
     "banner.potSplit": "{pot} skipt: {shares}",
     "banner.mainPot": "Aðalpottur",

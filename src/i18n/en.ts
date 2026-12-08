@@ -206,6 +206,8 @@ export const en = {
     "banner.withHand": "{won} with {hand}",
     "banner.split": "Split pot — {shares}",
     "banner.seatAmount": "Seat {seat} {amount}",
+    "banner.seat": "Seat {seat}",
+    "banner.wins": "wins {amount}",
     "banner.potToSeat": "{pot} {amount} to Seat {seat}",
     "banner.potSplit": "{pot} split: {shares}",
     "banner.mainPot": "Main Pot",

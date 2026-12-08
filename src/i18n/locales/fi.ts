@@ -195,6 +195,8 @@ const strings: Translations = {
     "banner.withHand": "{won} kädellä {hand}",
     "banner.split": "Jaettu potti — {shares}",
     "banner.seatAmount": "Paikka {seat} {amount}",
+    "banner.seat": "Paikka {seat}",
+    "banner.wins": "voittaa {amount}",
     "banner.potToSeat": "{pot} {amount} paikalle {seat}",
     "banner.potSplit": "{pot} jaettu: {shares}",
     "banner.mainPot": "Pääpotti",
