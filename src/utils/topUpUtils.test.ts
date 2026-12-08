@@ -1,4 +1,4 @@
-import { floorToCents, calculateMinTopUp, calculateMaxTopUp } from "./topUpUtils";
+import { floorToCents, calculateMinTopUp, calculateMaxTopUp, parseTopUpInput, queuedTopUpMicro, sliderPercent } from "./topUpUtils";
 
 describe("topUpUtils", () => {
     describe("floorToCents", () => {
@@ -165,5 +165,55 @@ describe("topUpUtils", () => {
             expect(maxTopUp).toBe(0);
             // Caller should check maxTopUp <= 0 and show "cannot top up"
         });
+    });
+});
+
+describe("parseTopUpInput (ui#1031)", () => {
+    it("reads a typed amount, with or without a $", () => {
+        expect(parseTopUpInput("12.5", 0.01, 40)).toBe(12.5);
+        expect(parseTopUpInput("$7", 0.01, 40)).toBe(7);
+    });
+    it("keeps it inside the min and max", () => {
+        expect(parseTopUpInput("999", 0.01, 40)).toBe(40);
+        expect(parseTopUpInput("0.001", 0.01, 40)).toBe(0.01);
+    });
+    it("rounds down to cents", () => {
+        expect(parseTopUpInput("3.999", 0.01, 40)).toBe(3.99);
+    });
+    it("returns null when it isn't an amount", () => {
+        expect(parseTopUpInput("", 0.01, 40)).toBeNull();
+        expect(parseTopUpInput("abc", 0.01, 40)).toBeNull();
+        expect(parseTopUpInput("-5", 0.01, 40)).toBeNull();
+        expect(parseTopUpInput("0", 0.01, 40)).toBeNull();
+    });
+});
+
+describe("queuedTopUpMicro (ui#1031)", () => {
+    const max = 50_000_000n;
+    it("sends what was asked for when there's room", () => {
+        expect(queuedTopUpMicro(10_000_000n, 20_000_000n, max, 100_000_000n)).toBe(10_000_000n);
+    });
+    it("cuts it when the stack grew in the hand", () => {
+        expect(queuedTopUpMicro(30_000_000n, 45_000_000n, max, 100_000_000n)).toBe(5_000_000n);
+        expect(queuedTopUpMicro(30_000_000n, 60_000_000n, max, 100_000_000n)).toBe(0n);
+    });
+    it("never sends more than the wallet holds", () => {
+        expect(queuedTopUpMicro(30_000_000n, 10_000_000n, max, 4_000_000n)).toBe(4_000_000n);
+    });
+    it("rounds down to cents", () => {
+        expect(queuedTopUpMicro(10_005_000n, 0n, max, 100_000_000n)).toBe(10_000_000n);
+    });
+});
+
+describe("sliderPercent", () => {
+    it("places a value between min and max", () => {
+        expect(sliderPercent(25, 0, 50)).toBe(50);
+        expect(sliderPercent(0.01, 0.01, 40)).toBe(0);
+        expect(sliderPercent(40, 0.01, 40)).toBe(100);
+    });
+    it("stays inside 0-100 and copes with an empty range", () => {
+        expect(sliderPercent(60, 0, 50)).toBe(100);
+        expect(sliderPercent(-1, 0, 50)).toBe(0);
+        expect(sliderPercent(5, 5, 5)).toBe(100);
     });
 });

@@ -1,3 +1,5 @@
+import { isBlank } from "@block52/ui-sdk/helpers";
+
 /**
  * Top-up calculation utilities for poker games.
  *
@@ -75,4 +77,36 @@ export function calculateMaxTopUp(currentStack: number, maxBuyIn: number, wallet
     const roomToMax = maxBuyIn - currentStack;
     const rawMax = Math.min(roomToMax, walletBalance);
     return floorToCents(rawMax);
+}
+
+/**
+ * Top-up panel (ui#1031): turn what the player typed into a top-up amount in
+ * dollars, or null when it isn't one (blank, not a number, not positive).
+ * Kept to whole cents, and inside [min, max] so the slider and MAX agree with it.
+ */
+export function parseTopUpInput(text: string, min: number, max: number): number | null {
+    const amount = Number(text.trim().replace(/^\$/, ""));
+    if (isBlank(text) || !Number.isFinite(amount) || amount <= 0) return null;
+    return Math.min(Math.max(floorToCents(amount), min), max);
+}
+
+/**
+ * A top-up asked for while the player was in the hand, sent once they're out of
+ * it (ui#1031): the amount, cut so the stack still never passes the max buy-in
+ * and never more than the wallet holds (the stack may have grown meanwhile). In
+ * USDC micro-units, whole cents; 0n when nothing should be sent.
+ */
+export function queuedTopUpMicro(pendingMicro: bigint, stackMicro: bigint, maxBuyInMicro: bigint, walletMicro: bigint): bigint {
+    let amount = pendingMicro;
+    const room = maxBuyInMicro - stackMicro;
+    if (room < amount) amount = room;
+    if (walletMicro < amount) amount = walletMicro;
+    if (amount <= 0n) return 0n;
+    return (amount / 10_000n) * 10_000n;
+}
+
+/** Where `value` sits between `min` and `max`, as a percent (0–100), for the top-up slider and stack bar. */
+export function sliderPercent(value: number, min: number, max: number): number {
+    if (max <= min) return 100;
+    return Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100));
 }
