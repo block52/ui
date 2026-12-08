@@ -17,7 +17,6 @@ export interface PlayerActionDisplay {
 }
 
 const SHOW_DURATION = 2000;
-const TEXT_HIDE_DURATION = 150;
 const EXIT_ANIMATION_DURATION = 500;
 
 const HIDDEN: PlayerActionDisplay = {
@@ -129,9 +128,10 @@ export const getActionBadgeDisplay = (
  *
  * Behavior preserved: only the GLOBALLY-newest action shows (a player's badge
  * hides the instant another player acts), filtered actions (join/deal/new-hand)
- * never show, and the show(2000ms) → text-hide(150ms) → animate-out(500ms)
- * choreography and return shape are unchanged (the Badge component consumes them
- * as-is, so it needs no change).
+ * never show. Choreography: show for 2000ms, then the whole badge fades out
+ * (500ms) — also when another player acts first, so it never vanishes mid-frame
+ * (Dan, 12-08). `isTextHiding` stays in the return shape but is always false now:
+ * the words leave with the pill, not before it.
  */
 export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay => {
   // Tournament/SNG amounts are raw chips; cash amounts are USDC micro-units.
@@ -153,6 +153,13 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
   const clearTimers = () => {
     timersRef.current.forEach(clearTimeout);
     timersRef.current = [];
+  };
+  // Leave smoothly (Dan, 12-08): the whole pill, words and all, fades out
+  // together and is gone after the exit animation. Never cut off mid-frame.
+  const fadeOut = () => {
+    clearTimers();
+    setDisplayState(prev => (prev.isVisible && !prev.isAnimatingOut ? { ...prev, isAnimatingOut: true } : prev));
+    timersRef.current.push(setTimeout(() => setDisplayState(prev => (prev.isVisible ? HIDDEN : prev)), EXIT_ANIMATION_DURATION));
   };
 
   // The globally-newest, non-filtered action on this commit (or null).
@@ -183,18 +190,16 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
 
     if (heldClosingLabel.current) {
       heldClosingLabel.current = false;
-      clearTimers();
-      setDisplayState(HIDDEN);
+      fadeOut();
     }
 
     // No new action this commit (duplicate frame, no-op frame, or filtered): do
     // not disturb an in-progress badge — it follows its own timeout.
     if (!latestAction) return;
 
-    // Someone else is now the newest actor — hide this seat's badge at once.
+    // Someone else is now the newest actor: this seat's badge fades out.
     if (latestAction.seat !== seatIndex) {
-      clearTimers();
-      setDisplayState(HIDDEN);
+      fadeOut();
       return;
     }
 
@@ -209,19 +214,7 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
       isAnimatingOut: false
     });
 
-    timersRef.current.push(
-      setTimeout(() => {
-        setDisplayState(prev => ({ ...prev, isTextHiding: true }));
-        timersRef.current.push(
-          setTimeout(() => {
-            setDisplayState(prev => ({ ...prev, isAnimatingOut: true }));
-            timersRef.current.push(
-              setTimeout(() => setDisplayState(HIDDEN), EXIT_ANIMATION_DURATION)
-            );
-          }, TEXT_HIDE_DURATION)
-        );
-      }, SHOW_DURATION)
-    );
+    timersRef.current.push(setTimeout(fadeOut, SHOW_DURATION));
     // previousActions is safe as a dep: a commit without new actions yields no
     // playerActed events, so latestAction is null and the effect early-returns
     // before it could disturb an in-progress badge.

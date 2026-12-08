@@ -1104,6 +1104,49 @@
     transform: none;
     translate: -50% 0;
 }
+/* In and out smoothly (Dan, 12-08): the pill fades and grows in from the avatar's side,
+   and fades and shrinks back out, words and all. It does this even when it replaces the
+   seat's turn clock, so it never pops into its spot. No glow pulse while it shows. */
+[data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.action-display-content) {
+    transform-origin: 100% 50%;
+}
+[data-skin="flagship"] [data-part="seat"][data-card-side="left"] .seat-banner-shell:has(.action-display-content) {
+    transform-origin: 0% 50%;
+}
+[data-skin="flagship"] [data-part="hero-seat"] .seat-banner-shell:has(.action-display-content) {
+    transform-origin: 50% 0%;
+}
+[data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell:has(.action-display-content) {
+    animation: fs-pill-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+[data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell.action-display-exit:has(.action-display-content) {
+    animation: fs-pill-out 280ms ease-in forwards;
+}
+/* A seat's banner with nothing in it (the moment a turn clock ends, before an action
+   arrives) is gone at once. It used to drop back to its old spot under the plate as an
+   empty box and fade from there: the "double pillbox" and the flicker (Dan, 12-08). */
+[data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell.seat-banner-hidden:not(:has(.action-display-content)) {
+    opacity: 0 !important;
+    visibility: hidden;
+    transition: none !important;
+}
+[data-skin="flagship"] .seat-banner-box.action-display-pulse {
+    animation: none;
+}
+@keyframes fs-pill-in {
+    from { opacity: 0; scale: 0.88; }
+    to { opacity: 1; scale: 1; }
+}
+@keyframes fs-pill-out {
+    from { opacity: 1; scale: 1; }
+    to { opacity: 0; scale: 0.92; }
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-skin="flagship"] :is([data-part="seat"], [data-part="hero-seat"]) .seat-banner-shell:has(.action-display-content) {
+        animation-duration: 1ms;
+    }
+}
+
 /* on its way out the words fade with the pill; they no longer squash it flat first */
 [data-skin="flagship"] .seat-banner-box .action-display-content-hide {
     max-height: none;
