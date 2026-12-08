@@ -31,9 +31,10 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 5px 12px;
-    border-radius: 9999px;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px; /* matches the table's top tools */
     border: 1px solid var(--chat-brand);
     background-color: color-mix(in srgb, var(--chat-bg) 72%, transparent);
     color: var(--chat-brand);
@@ -807,6 +808,13 @@
     max-width: none;
     max-height: none;
     animation: none;
+}
+
+/* Desktop bottom-left corner: the table lifts the open panel (--b52-chat-lift)
+   so it sits above its waiting / sit-out column instead of over it. */
+.b52-chat > .b52-chat__panel:not(.is-floating) {
+    margin-bottom: var(--b52-chat-lift, 0px);
+    max-height: calc(100vh - var(--b52-chat-bottom, 215px) - var(--b52-chat-lift, 0px) - 150px);
 }
 
 .b52-chat__header {

@@ -50,6 +50,8 @@ export interface PlayerActionButtonsProps {
     isTableFull: boolean;
     /** Shown at the top of the desktop left column (the flagship's turn status), so the column stacks without overlap. */
     statusSlot?: React.ReactNode;
+    /** Desktop: the left column of status and sit-out boxes, so the chat can sit above it. */
+    sideColumnRef?: (el: HTMLDivElement | null) => void;
 }
 
 export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
@@ -71,11 +73,12 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     walletBalance,
     isCurrentUserSeated,
     isTableFull,
-    statusSlot
+    statusSlot,
+    sideColumnRef
 }) => {
     const { t } = useLanguage();
     const isCompact = isMobile || isMobileLandscape || isCompactMobile;
-    const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-20 left-4";
+    const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-[18px] left-[56px]"; // desktop: beside the chat pill (36px at left 10px), on its baseline
     // Compact phones: panels sit above the on-demand action bar's zone, clear of
     // the home-indicator safe area; the bar style is for content that can never
     // coexist with the action bar (waiting/spectating).
@@ -94,7 +97,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     // escape-hatch, and toasts failures — replacing the hand-rolled dirty-state
     // this component used to carry.
     const { gameState, gameFormat } = useGameStateContext();
-    const { seatAtBottom, toggleSeatAtBottom, sitInOptions } = useGameSettings();
+    const { sitInOptions } = useGameSettings();
     const { submit, loadingAction } = useActionSubmit();
     const sittingIn = loadingAction === "sit-in";
 
@@ -170,26 +173,6 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
             </div>
         ) : null;
 
-    // Seat-orientation toggle (#392): a pure local view preference that rotates
-    // the table so the local player sits at 6 o'clock. It is a persistent view
-    // setting with no settings-sidebar equivalent, so it is rendered ALWAYS while
-    // the local player is seated — above every panel (sit-in, waiting, sit-out) —
-    // via `seatedFrame` below, rather than only in the sit-in states (#392/#2139).
-    const seatAtBottomToggle = (
-        <div data-part="seat-at-bottom" className={`backdrop-blur-sm rounded-lg shadow-lg border border-white/20 bg-black/60 ${isCompact ? "p-2" : "p-3"}`}>
-            <label className="flex items-center cursor-pointer">
-                <input
-                    type="checkbox"
-                    checked={seatAtBottom}
-                    onChange={toggleSeatAtBottom}
-                    className="form-checkbox h-4 w-4 text-amber-500 border-gray-500 rounded focus:ring-0"
-                />
-                <span className={`ml-2 ${seatAtBottom ? "text-amber-300" : "text-white"} ${isCompact ? "text-xs" : "text-sm"}`}>
-                    {t("seat.atBottom")}
-                </span>
-            </label>
-        </div>
-    );
 
     // Every seated-state panel shares the same anchored column: the 6-o'clock
     // toggle pinned at the top, the state-specific panel(s) stacked beneath it.
@@ -212,9 +195,8 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
         ) : (
             <>
                 {buyChipsElement}
-                <div data-part="side-actions" className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
+                <div ref={sideColumnRef} data-part="side-actions" className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
                     {statusSlot}
-                    {seatAtBottomToggle}
                     {panel}
                 </div>
             </>
