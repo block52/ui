@@ -1,7 +1,8 @@
 import React from "react";
 import type { ScreenBox, StakeLevel, StakeRow } from "../../utils/lobbyLayout";
 import { cashBlind } from "../../utils/blindsLabel";
-import { LEVEL_DEFAULT_STAKES, feltLabels, tileSizesLabel, tileTable } from "../../utils/lobbyLayout";
+import { GameVariant } from "@block52/poker-vm-sdk";
+import { LEVEL_DEFAULT_STAKES, feltLabels, isCashTable, maxBuyInLabel, tileSizesLabel, tileTable } from "../../utils/lobbyLayout";
 import { useLanguage } from "../../i18n/useLanguage";
 import MiniTable from "./MiniTable";
 import styles from "./Lobby.module.css";
@@ -41,7 +42,10 @@ const StakeTile: React.FC<StakeTileProps> = ({ row, gameName, onOpen }) => {
                 ) : (
                     <span className={`${styles.pill} ${styles.pillCy}`}>{t("lobby.tileFirst")}</span>
                 )}
-                <span className={styles.seatsPill}>{t("lobby.tileTables", { count: tables })}</span>
+                <span className={styles.tileCount}>
+                    <span className={styles.seatsPill}>{t("lobby.tileTables", { count: tables })}</span>
+                    {isCashTable(table) ? <span className={styles.maxBuyIn}>{maxBuyInLabel(table)}</span> : null}
+                </span>
             </div>
             <div className={styles.pic}>
                 <MiniTable maxPlayers={table.maxPlayers} currentPlayers={table.currentPlayers} title={title} sub={sizes} label={`${table.currentPlayers} of ${table.maxPlayers} seats taken`} />
@@ -64,6 +68,11 @@ export const ReadyTile: React.FC<{ level: StakeLevel; onSit?: (stakes: { smallBl
         <button type="button" className={`${styles.card} ${styles.tile} ${styles.cardEmpty}`} onClick={() => onSit?.(stakes)} aria-label={`${title}, ${sizes}, ${open}`}>
             <div className={styles.cardTop}>
                 <span className={`${styles.pill} ${styles.pillCy}`}>{open}</span>
+                <span className={styles.tileCount}>
+                    <span className={styles.maxBuyIn}>
+                        {maxBuyInLabel({ bigBlind: String(Math.round(stakes.bigBlind * 1_000_000)), gameVariant: GameVariant.TEXAS_HOLDEM, bettingLimit: undefined })}
+                    </span>
+                </span>
             </div>
             <div className={styles.pic}>
                 <MiniTable maxPlayers={9} currentPlayers={0} title={title} sub={sizes} label={open} />

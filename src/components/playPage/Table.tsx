@@ -172,6 +172,7 @@ import { useGameStateSounds } from "../../hooks/notifications/useGameStateSounds
 import NoWalletOverlay from "./NoWalletOverlay";
 import SngPayoutPanel from "./SngPayoutPanel";
 import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
+import { TopUpChip } from "./TopUpChip";
 import { DEFAULT_PREFERRED_SEAT, tableRotation } from "../../utils/preferredSeat";
 
 
@@ -1557,6 +1558,18 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     stakes={blindsLabel(formattedValues.smallBlindFormatted, formattedValues.bigBlindFormatted, formattedValues.isTournamentStyle)}
                     tools={
                         <>
+                            {id && isCurrentUserSeated && !formattedValues.isTournamentStyle && (
+                                <TopUpChip
+                                    tableId={id}
+                                    network={currentNetwork}
+                                    legalActions={playerLegalActions}
+                                    currentStack={currentPlayerData?.stack || "0"}
+                                    minBuyIn={gameOptions?.minBuyIn || "0"}
+                                    maxBuyIn={gameOptions?.maxBuyIn || "0"}
+                                    walletBalance={accountBalance}
+                                    onToppedUp={fetchAccountBalance}
+                                />
+                            )}
                             {id && <ProvablyFairBadge tableId={id} handNumber={handNumber} tableName={gameName} compact />}
                             {radioSlot}
                             {id && (
@@ -1926,6 +1939,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     walletBalance={accountBalance}
                     isCurrentUserSeated={isCurrentUserSeated}
                     isTableFull={isTableFull}
+                    hideTopUpButton={usesFlagshipLayout(tableStyle)}
                     statusSlot={
                         usesFlagshipLayout(tableStyle) && !isCompactMobile ? (
                             <TurnStatusLabel inline nextToAct={isGameInProgress ? nextToAct : 0} mySeat={currentUserSeat} />
