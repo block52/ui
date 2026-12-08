@@ -406,12 +406,14 @@ const FLAGSHIP_PORTRAIT_SEAT_COORDS: Record<number, [number, number][]> = {
         [747.4, 1162.2]
     ]
 };
+// You (6 o'clock) sit 30px below the rim (Dan, 12-08): your bet, the Block52 wordmark
+// and your cards each get room instead of being squeezed together.
 const FLAGSHIP_LANDSCAPE_SEAT_COORDS: Record<number, [number, number][]> = {
-    2: [[800, 886], [800, 292]],
-    4: [[800, 886], [296.6, 574.2], [800, 292], [1303.4, 574.2]],
-    6: [[800, 886], [382, 775.3], [380.2, 372.7], [800, 292], [1219.8, 372.7], [1218, 775.3]],
+    2: [[800, 916], [800, 292]],
+    4: [[800, 916], [296.6, 574.2], [800, 292], [1303.4, 574.2]],
+    6: [[800, 916], [382, 775.3], [380.2, 372.7], [800, 292], [1219.8, 372.7], [1218, 775.3]],
     9: [
-        [800, 886],
+        [800, 916],
         [508.5, 840.6],
         [306.8, 648.9],
         [380.2, 372.7],
@@ -1000,7 +1002,7 @@ export interface FlagshipSeatBox {
 /** Another player: avatar and cards above the coordinate, the plate below it. */
 export const FLAGSHIP_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 84, down: 52 };
 /** You: your two big cards stand above your plate. */
-export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 146, down: 52 };
+export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 152, down: 52 };
 /** The bottom-centre seat when you are not sitting in it (you spectate): his own small cards, ~115px tall, stand above his coordinate. */
 export const FLAGSHIP_BOTTOM_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 118, down: 52 };
 /** You on the phone: bigger cards, and a clear gap between their tips and your bet. */
@@ -1302,7 +1304,8 @@ export function topReserve(): number {
 /** Across a big screen the flagship seats' cards stick out sideways, so leave them room.
  *  The top seat's cards stand above its avatar, so the top gets extra room: the
  *  table sits a little lower, clear of the bar above it. */
-export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 150, bottom: 90 };
+// bottom 60 (was 90): you now sit 30px lower, so the table keeps its size (Dan, 12-08)
+export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 150, bottom: 60 };
 /** The flagship table's size across a big screen, relative to a full fit. */
 export const FLAGSHIP_DESKTOP_SCALE = 0.93;
 
