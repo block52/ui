@@ -28,6 +28,8 @@ const BANNER_MS = 15000;
 const FELT_LINE_GAP_PX = 6;
 /** The Flagship wordmark on the felt: when it shows, the banner rides the conveyor belt over it. */
 const WORDMARK_SELECTOR = ".fs-logo .fs-wordmark";
+/** The "l" in the Block52 wordmark is 27 of the image's 500px: the belt turns half an "l" past the pill or the wordmark (Dan, 12-08). */
+const WORDMARK_L_FRACTION = 27 / 500;
 /** The belt's ease in and out of each stop. */
 const BELT_EASE = "cubic-bezier(.45,0,.2,1)";
 
@@ -127,20 +129,32 @@ const WinnerBanner: React.FC = () => {
         const board = document.querySelector<HTMLElement>('[data-part="board"]')?.getBoundingClientRect();
         // Grows with the table, so it reads the same on a laptop and a big screen.
         const scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
-        const width = Math.min(felt.width * 0.62, 640 * scale);
-        const height = 70 * scale;
-        // Centred on the wordmark, but never up into the community cards.
-        const top = Math.max(board ? board.bottom + 4 : -Infinity, mark.top + mark.height / 2 - height / 2);
-        win.style.left = `${felt.left + felt.width / 2 - width / 2}px`;
-        win.style.top = `${top}px`;
-        win.style.width = `${width}px`;
-        win.style.height = `${height}px`;
-        strip.style.gap = `${width * 0.5}px`;
         const items = Array.from(strip.children) as HTMLElement[];
         const [first, pill, second] = items;
         dressAsWordmark(first, source);
         dressAsWordmark(second, source);
         pill.style.scale = String(scale);
+        // The belt turns under half an "l" beyond whichever is wider, the pill or the
+        // wordmark, so both disappear at the same place, like going round a roller.
+        const l = mark.width * WORDMARK_L_FRACTION;
+        const turn = l / 2;
+        const width = Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn;
+        // Tall enough that the pill's glow fades out on its own, not cut off in a box.
+        const height = 110 * scale;
+        // Centred on the wordmark, but the pill never up into the community cards.
+        const pillHalf = (pill.offsetHeight * scale) / 2;
+        const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
+        const top = middle - height / 2;
+        win.style.left = `${felt.left + felt.width / 2 - width / 2}px`;
+        win.style.top = `${top}px`;
+        win.style.width = `${width}px`;
+        win.style.height = `${height}px`;
+        // Fades out across that half "l" only: the turn.
+        const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
+        win.style.setProperty("mask-image", edge);
+        win.style.setProperty("-webkit-mask-image", edge);
+        // Items follow each other closely, like boxes on a belt.
+        strip.style.gap = `${2 * l + (pill.offsetWidth * (scale - 1)) / 2}px`;
         const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
         const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
         // The real wordmark steps aside while its stand-in rides the belt.
