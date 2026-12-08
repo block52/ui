@@ -23,7 +23,7 @@ import { useLogicalTrack } from "../../context/gameState/LogicalTrackContext";
 import { getGameTypeMnemonic } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { sitAndGoJoinTitle } from "../../utils/createGameType";
 import { isEmpty, hasElements, isBlank, hasValue } from "@block52/ui-sdk/helpers";
-import { formatStartsAt, lateRegistrationEndsAt, lateRegistrationPhase, scheduledSngPhase, waitsForStartTime } from "../../utils/scheduledSng";
+import { formatStartsAt, lateRegistrationEndsAt, lateRegistrationPhase, scheduledSngPhase, tournamentStartRule, waitsForStartTime } from "../../utils/scheduledSng";
 import { GameFormat, GameVariant } from "@block52/poker-vm-sdk";
 import card from "./SitAndGoJoinCard.module.css";
 
@@ -280,7 +280,9 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
     const money = (dollars: string): string => (dollars.endsWith(".00") ? dollars.slice(0, -3) : dollars);
     const playerCountLabel = getGameTypeMnemonic(gameOptions?.maxPlayers);
     const joinTitle = sitAndGoJoinTitle(gameOptions?.scheduledStartTime);
-    const formatLabel = `${gameFormat === GameFormat.TOURNAMENT ? "Tournament" : "Sit & Go"} · ${gameVariant === GameVariant.OMAHA ? "Omaha" : "Hold'em"} · ${playerCountLabel}`;
+    // A scheduled sit-and-go is a Tournament here too (ui#934), like its title.
+    const formatName = gameFormat === GameFormat.TOURNAMENT || joinTitle === "Tournament" ? "Tournament" : "Sit & Go";
+    const formatLabel = `${formatName} · ${gameVariant === GameVariant.OMAHA ? "Omaha" : "Hold'em"} · ${playerCountLabel}`;
     const maxPlayers = gameOptions?.maxPlayers ?? 0;
     const seatsTaken = Math.max(0, maxPlayers - emptySeatIndexes.length);
     const isFull = isEmpty(emptySeatIndexes);
@@ -378,6 +380,10 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
                         {isJoining && <span className={card.spinner} aria-hidden="true" />}
                         {takeLabel}
                     </button>
+
+                    <p className={card.note} data-testid="sng-start-rule">
+                        {tournamentStartRule(gameOptions)}
+                    </p>
 
                     {/* ui#837: always available so a late or underfunded player is never trapped by the card. */}
                     <div className={card.links}>
