@@ -407,6 +407,7 @@
 /* The side boxes (6 o'clock toggle, sit-out, turn status, hand strength) wear the chat
    button's look: night glass inside a fuchsia -> violet -> blue edge. */
 [data-skin="flagship"] [data-part="side-actions"] > :is(div, button),
+[data-skin="flagship"] [data-part="sit-out-panel"] > div,
 [data-skin="flagship"] [data-part="hand-strength"],
 [data-skin="flagship"] [data-part="turn-status"] {
     border: 1.5px solid transparent !important;
@@ -415,10 +416,10 @@
     backdrop-filter: blur(12px) !important;
     box-shadow: 0 10px 30px -14px rgba(var(--fs-vi-rgb), 0.6) !important;
 }
-[data-skin="flagship"] [data-part="side-actions"] input[type="checkbox"] {
+[data-skin="flagship"] :is([data-part="side-actions"], [data-part="sit-out-panel"]) input[type="checkbox"] {
     accent-color: var(--fs-vi);
 }
-[data-skin="flagship"] [data-part="side-actions"] :is(.text-amber-300, .text-blue-300, .text-yellow-300) {
+[data-skin="flagship"] :is([data-part="side-actions"], [data-part="sit-out-panel"]) :is(.text-amber-300, .text-blue-300, .text-yellow-300) {
     color: var(--fs-vi2, #c4b5fd) !important;
 }
 
@@ -888,6 +889,16 @@
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="seat-dealer"] {
     top: -43px;
     left: calc(50% + 78px);
+}
+
+/* ---------- sit-out boxes: top-left corner (desktop), same glass as the turn pill ---------- */
+[data-skin="flagship"] [data-part="sit-out-panel"] > div {
+    padding: 10px 14px !important;
+    gap: 6px !important;
+}
+[data-skin="flagship"] [data-part="sit-out-panel"] label span {
+    color: var(--fs-fg);
+    font-size: 13px;
 }
 
 /* ---------- whose turn: "Your turn" / "Waiting (Seat 5's turn)", opposite the hand strength ---------- */
