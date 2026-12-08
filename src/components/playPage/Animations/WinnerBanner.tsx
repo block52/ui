@@ -154,30 +154,60 @@ const WinnerBanner: React.FC = () => {
         let scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
         const items = Array.from(strip.children) as HTMLElement[];
         const [first, pill, second] = items;
-        dressAsWordmark(first, source);
-        dressAsWordmark(second, source);
-        // The belt turns under half an "l" beyond whichever is wider, the pill or the
-        // wordmark, so both disappear at the same place, like going round a roller.
         const onMark = source.matches(MARK_SELECTOR);
-        const turn = onMark ? MARK_TURN_PX : (mark.width * WORDMARK_L_FRACTION) / 2;
         // Tall enough that the pill's glow fades out on its own, not cut off in a box.
         const height = 110 * scale;
-        // Centred on the logo, but the pill never up into the community cards.
-        const pillHalf = (pill.offsetHeight * scale) / 2;
-        const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
-        const top = middle - height / 2;
-        const centreX = mark.left + mark.width / 2;
-        // Never over a player: on the phone the seats beside the logo set the width,
-        // and the pill shrinks to fit between them.
         const seats = Array.from(document.querySelectorAll('[data-part="seat"],[data-part="hero-seat"]'), el => el.getBoundingClientRect());
-        const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
-        // Too tight to read with the hand name (a small phone): drop it, keep who won what.
-        const hand = pill.querySelector<HTMLElement>(".b52-winner-belt__hand");
-        if (hand && (room - 2 * turn) / pill.offsetWidth < MIN_READABLE_SCALE) hand.style.display = "none";
-        scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
-        pill.style.scale = String(scale);
-        const width = Math.min(Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn, room);
-        win.style.left = `${centreX - width / 2}px`;
+        let width: number;
+        let top: number;
+        let left: number;
+        let turn: number;
+        if (onMark) {
+            // Phone (Dan, 12-08): the "52" mark stays put. The pill alone rides in a lane
+            // just above it, between the board and the mark, centred on the felt, and as
+            // wide as the felt allows without reaching a seat level with it.
+            turn = MARK_TURN_PX;
+            first.style.width = "0px";
+            second.style.width = "0px";
+            const laneTop = board ? board.bottom : mark.top - 48;
+            const lane = Math.max(0, mark.top - laneTop);
+            scale = Math.min(scale, (lane - 4) / pill.offsetHeight);
+            const middle = laneTop + lane / 2;
+            const centreX = felt.left + felt.width / 2;
+            const pillHalf = (pill.offsetHeight * scale) / 2;
+            const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
+            // Too tight to read with the hand name (a small phone): drop it, keep who won what.
+            const hand = pill.querySelector<HTMLElement>(".b52-winner-belt__hand");
+            if (hand && (room - 2 * turn) / pill.offsetWidth < Math.min(scale, MIN_READABLE_SCALE)) hand.style.display = "none";
+            scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
+            width = room;
+            top = middle - height / 2;
+            left = centreX - width / 2;
+            pill.style.scale = String(scale);
+            // The pill comes in at the right edge and goes out at the left, nothing else on the belt.
+            strip.style.gap = `${width / 2 + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        } else {
+            dressAsWordmark(first, source);
+            dressAsWordmark(second, source);
+            // The belt turns under half an "l" beyond whichever is wider, the pill or the
+            // wordmark, so both disappear at the same place, like going round a roller.
+            turn = (mark.width * WORDMARK_L_FRACTION) / 2;
+            // Centred on the wordmark, but the pill never up into the community cards.
+            const pillHalf = (pill.offsetHeight * scale) / 2;
+            const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
+            top = middle - height / 2;
+            const centreX = mark.left + mark.width / 2;
+            // Never over a player.
+            const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
+            scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
+            pill.style.scale = String(scale);
+            width = Math.min(Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn, room);
+            left = centreX - width / 2;
+            // One on, one off: the next item comes in just as the last one goes (beltGap). The pill's scale doesn't
+            // change its layout box, so add back the part of it that spills into the gap.
+            strip.style.gap = `${beltGap(width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        }
+        win.style.left = `${left}px`;
         win.style.top = `${top}px`;
         win.style.width = `${width}px`;
         win.style.height = `${height}px`;
@@ -185,13 +215,10 @@ const WinnerBanner: React.FC = () => {
         const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
         win.style.setProperty("mask-image", edge);
         win.style.setProperty("-webkit-mask-image", edge);
-        // One on, one off: the next item comes in just as the last one goes (beltGap). The pill's scale doesn't
-        // change its layout box, so add back the part of it that spills into the gap.
-        strip.style.gap = `${beltGap(width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
         const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
         const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
-        // The real wordmark steps aside while its stand-in rides the belt.
-        source.style.visibility = "hidden";
+        // On the wordmark, the real one steps aside while its stand-in rides the belt.
+        if (!onMark) source.style.visibility = "hidden";
         // Ride in, then hold until the dealer button lands on the next hand's dealer
         // and a beat more (Dan, 12-08), then ride out. No new hand: ride out anyway.
         const animations: Animation[] = [];
