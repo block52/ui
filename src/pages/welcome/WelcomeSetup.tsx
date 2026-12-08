@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useWalletSetup, type NewWallet } from "../../hooks/wallet/useWalletSetup";
@@ -9,7 +8,7 @@ import styles from "./WelcomeSetup.module.css";
 
 type Step = "start" | "restore" | "address" | "words" | "check" | "money" | "table";
 
-/** The five steps the dots along the top count; restoring skips the words. */
+/** The steps the dots along the top count: a fresh wallet skips the address step, restoring skips the words. */
 const DOTS: Step[] = ["address", "words", "check", "money", "table"];
 
 /**
@@ -40,7 +39,8 @@ const WelcomeSetup: React.FC = () => {
         const w = setup.current() ?? (await setup.create());
         if (w) {
             setWallet(w);
-            setStep("address");
+            // A fresh wallet goes straight to its recovery words; the address is always in My wallet.
+            setStep("words");
         }
     };
     const restore = async () => {
@@ -72,7 +72,7 @@ const WelcomeSetup: React.FC = () => {
             <main className={styles.card}>
                 {DOTS.includes(step) ? (
                     <ol className={styles.dots} aria-label={t("welcome.progress")}>
-                        {DOTS.filter(d => !(restored && (d === "words" || d === "check"))).map(d => (
+                        {DOTS.filter(d => (restored ? d !== "words" && d !== "check" : d !== "address")).map(d => (
                             <li key={d} className={d === step ? styles.dotOn : DOTS.indexOf(d) < DOTS.indexOf(step) ? styles.dotDone : styles.dot} />
                         ))}
                     </ol>
@@ -100,9 +100,6 @@ const WelcomeSetup: React.FC = () => {
                             {t("welcome.haveOne")}
                         </button>
                         {setup.error === "create" ? <p className={styles.error}>{t("welcome.createError")}</p> : null}
-                        <Link to="/" className={styles.skip} onClick={setup.markSeen}>
-                            {t("welcome.lookAround")}
-                        </Link>
                     </section>
                 ) : null}
 
