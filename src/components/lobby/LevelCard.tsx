@@ -1,6 +1,7 @@
 import React from "react";
 import type { ScreenBox, StakeLevel, StakeRow } from "../../utils/lobbyLayout";
-import { LEVEL_DEFAULT_STAKES, busiestRow, feltLabels, levelSummary, lobbyBuyInLabel, tileSizesLabel, tileTable } from "../../utils/lobbyLayout";
+import { GameVariant } from "@block52/poker-vm-sdk";
+import { LEVEL_DEFAULT_STAKES, busiestRow, feltLabels, isCashTable, levelSummary, lobbyBuyInLabel, maxBuyInLabel, tileSizesLabel, tileTable } from "../../utils/lobbyLayout";
 import { cashBlind } from "../../utils/blindsLabel";
 import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
 import { useLanguage } from "../../i18n/useLanguage";
@@ -91,7 +92,10 @@ const LevelCard: React.FC<LevelCardProps> = ({ level, title, rows, gameName, onO
                                                 {row.seated}
                                             </em>
                                         ) : null}
-                                        <i>{t("lobby.tileTables", { count: tables })}</i>
+                                        <span className={styles.levelLineCount}>
+                                            <i>{t("lobby.tileTables", { count: tables })}</i>
+                                            {isCashTable(table) ? <small className={styles.maxBuyIn}>{maxBuyInLabel(table)}</small> : null}
+                                        </span>
                                     </span>
                                 </button>
                             );
@@ -101,7 +105,12 @@ const LevelCard: React.FC<LevelCardProps> = ({ level, title, rows, gameName, onO
                             <b>{readyTitle}</b>
                             <span className={styles.levelLineSub}>{tileSizesLabel([9, 6, 2])}</span>
                             <span className={styles.levelLineNums}>
-                                <i className={styles.levelLineGo}>{t("lobby.openTable")}</i>
+                                <span className={styles.levelLineCount}>
+                                    <i className={styles.levelLineGo}>{t("lobby.openTable")}</i>
+                                    <small className={styles.maxBuyIn}>
+                                        {maxBuyInLabel({ bigBlind: String(Math.round(ready.bigBlind * 1_000_000)), gameVariant: GameVariant.TEXAS_HOLDEM, bettingLimit: undefined })}
+                                    </small>
+                                </span>
                             </span>
                         </button>
                     ) : null}
