@@ -58,6 +58,10 @@ export interface TableModalsProps {
     handleLeaveModalClose: () => void;
     handleLeaveTableConfirm: () => Promise<void>;
     handleClaimWinnings: () => Promise<void>;
+    /** Buys a busted player back in through the chain register (poker-vm#2809); omitted when the table isn't a rebuy tournament. */
+    handleRebuy?: () => Promise<boolean>;
+    /** Whether the tournament allows rebuys (reentries > 0); undefined = unknown, the chain decides. */
+    rebuysAllowed?: boolean;
     currentPlayerStack: string;
     isInActiveHand: boolean;
 
@@ -84,6 +88,8 @@ export const TableModals: React.FC<TableModalsProps> = ({
     handleLeaveModalClose,
     handleLeaveTableConfirm,
     handleClaimWinnings,
+    handleRebuy,
+    rebuysAllowed,
     currentPlayerStack,
     isInActiveHand,
     rebalanceNotice
@@ -128,6 +134,8 @@ export const TableModals: React.FC<TableModalsProps> = ({
                     tableId={tableId}
                     onLeave={handleLeaveTableConfirm}
                     onClaim={handleClaimWinnings}
+                    onRebuy={handleRebuy}
+                    rebuysAllowed={rebuysAllowed}
                     held={holdResults}
                     tournamentResults={tournamentResults}
                     tournamentSize={tournamentSize}

@@ -113,7 +113,11 @@
     -webkit-mask-composite: xor;
     mask-composite: exclude;
     filter: drop-shadow(0 0 10px rgba(var(--fs-vi-rgb), 0.7));
-    animation: fs-spin 12s linear infinite;
+    /* Turns in small steps, 5 a second. Repainting this masked, glowing
+       ring every frame held the whole table page near 28 fps, so every click and
+       scroll felt late; in 6° steps the glow still reads as turning and the page
+       runs at 60. */
+    animation: fs-spin 12s steps(60) infinite;
     pointer-events: none;
     z-index: 0;
 }
@@ -728,7 +732,7 @@
     inset: 3.6% 2.3%;
     border-radius: 9999px;
     background: conic-gradient(from var(--fs-spin), var(--fs-mag), var(--fs-vi), var(--fs-blue), var(--fs-cyan2), var(--fs-vi), var(--fs-mag));
-    animation: fs-spin 8s linear infinite;
+    animation: fs-spin 8s steps(40) infinite; /* 5 steps a second, see above */
     box-shadow:
         0 0 40px rgba(var(--fs-vi-rgb), 0.55),
         0 0 90px rgba(var(--fs-mag-rgb), 0.2);
