@@ -1,5 +1,5 @@
 import type { PlayerHand, PlayerProfile } from "@block52/poker-ui-core/types/players";
-import { isEmpty } from "@block52/ui-sdk/helpers";
+import { hasValue, isEmpty } from "@block52/ui-sdk/helpers";
 
 /**
  * The player awards ("biggest nit" and friends), ranked from the indexer's
@@ -49,7 +49,16 @@ export interface PlayerAward {
     podium: PlayerAwardEntry[];
 }
 
-const handKey = (hand: PlayerHand): string => `${hand.game_id}/${hand.hand_number}`;
+/** A wallet's action counts: the part of its stats the awards read. */
+export type AwardStats = Pick<PlayerProfile, "player_address" | "total_bets" | "total_raises" | "total_calls" | "total_folds" | "total_checks">;
+/** One hand a wallet played: the part of it the awards read. */
+export type AwardHand = Pick<PlayerHand, "game_id" | "hand_number" | "won_amount">;
+/** One seat in one finished hand, as the indexer's hand_players lists it. */
+export interface AwardHandRow extends AwardHand {
+    player_address: string;
+}
+
+const handKey = (hand: AwardHand): string => `${hand.game_id}/${hand.hand_number}`;
 
 /**
  * The hands some wallet is recorded as winning chips in, from every wallet's
@@ -58,9 +67,9 @@ const handKey = (hand: PlayerHand): string => `${hand.game_id}/${hand.hand_numbe
  * table. Don't use `winner_count` for this: it's 0 for a hand everyone folded
  * before the flop, whose winner is recorded.
  */
-export const handsWithRecordedWinner = (hands: PlayerHand[]): Set<string> => new Set(hands.filter(hand => hand.won_amount > 0).map(handKey));
+export const handsWithRecordedWinner = (hands: AwardHand[]): Set<string> => new Set(hands.filter(hand => hand.won_amount > 0).map(handKey));
 
-export const toAwardLine = (profile: PlayerProfile, hands: PlayerHand[], handsWithWinner: Set<string>): PlayerAwardLine => {
+export const toAwardLine = (profile: AwardStats, hands: AwardHand[], handsWithWinner: Set<string>): PlayerAwardLine => {
     const counted = hands.filter(hand => handsWithWinner.has(handKey(hand)));
     return {
         address: profile.player_address,
@@ -72,6 +81,22 @@ export const toAwardLine = (profile: PlayerProfile, hands: PlayerHand[], handsWi
         handsCounted: counted.length,
         handsWon: counted.filter(hand => hand.won_amount > 0).length
     };
+};
+
+/**
+ * A line for every wallet with stats, from the indexer's two lists. Every seat
+ * counts towards the hands with a winner, even one whose wallet has no stats: it
+ * may have won a hand against a wallet that does.
+ */
+export const toAwardLines = (stats: AwardStats[], hands: AwardHandRow[]): PlayerAwardLine[] => {
+    const withWinner = handsWithRecordedWinner(hands);
+    const handsByWallet = new Map<string, AwardHandRow[]>();
+    for (const hand of hands) {
+        const walletHands = handsByWallet.get(hand.player_address);
+        if (hasValue(walletHands)) walletHands.push(hand);
+        else handsByWallet.set(hand.player_address, [hand]);
+    }
+    return stats.map(wallet => toAwardLine(wallet, handsByWallet.get(wallet.player_address) ?? [], withWinner));
 };
 
 const aggressiveActions = (line: PlayerAwardLine): number => line.bets + line.raises;

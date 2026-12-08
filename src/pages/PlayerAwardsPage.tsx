@@ -8,7 +8,7 @@ import { isEmpty } from "@block52/ui-sdk/helpers";
 import { MIN_AWARD_DECISIONS, MIN_AWARD_HANDS, MIN_AWARD_MONEY_ACTIONS } from "../utils/playerAwards";
 
 export default function PlayerAwardsPage() {
-    const { awards, rankedPlayers, failedPlayers, loading, error, refetch } = usePlayerAwards();
+    const { awards, rankedPlayers, loading, error, refetch } = usePlayerAwards();
 
     useEffect(() => {
         document.title = "Player Awards - Block52 Explorer";
@@ -36,11 +36,6 @@ export default function PlayerAwardsPage() {
                         <ExplorerEmpty>Nobody has played enough to win anything yet.</ExplorerEmpty>
                     ) : (
                         <div className="p-3 sm:p-4">
-                            {failedPlayers > 0 && (
-                                <p role="status" className="mb-3 text-sm text-yellow-400">
-                                    {failedPlayers.toLocaleString()} players couldn't be loaded, so some awards may be off. Reload to try again.
-                                </p>
-                            )}
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
                                 {awards.map(award => (
                                     <AwardCard key={award.id} award={award} />
