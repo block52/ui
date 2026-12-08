@@ -48,6 +48,8 @@ export interface PlayerActionButtonsProps {
     walletBalance: string;
     isCurrentUserSeated: boolean;
     isTableFull: boolean;
+    /** The Flagship-style skins buy chips from the top-up chip in their top tools (ui#1031), so no floating button. */
+    hideTopUpButton?: boolean;
     /** Shown at the top of the desktop left column (the flagship's turn status), so the column stacks without overlap. */
     statusSlot?: React.ReactNode;
     /** Desktop: the left column of status and sit-out boxes, so the chat can sit above it. */
@@ -73,6 +75,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     walletBalance,
     isCurrentUserSeated,
     isTableFull,
+    hideTopUpButton = false,
     statusSlot,
     sideColumnRef
 }) => {
@@ -160,7 +163,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     // On portrait phones the top-up entry lives in the hamburger menu
     // (MobileTableHeader) — the floating button is landscape/desktop only.
     const buyChipsElement =
-        !isCompactMobile && isCurrentUserSeated && tableId && !isSNG ? (
+        !isCompactMobile && !hideTopUpButton && isCurrentUserSeated && tableId && !isSNG ? (
             <div data-part="side-actions" className={`fixed z-30 ${buyChipsPositionClass}`}>
                 <BuyChipsButton
                     tableId={tableId}
