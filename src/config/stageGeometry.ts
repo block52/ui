@@ -409,18 +409,18 @@ const FLAGSHIP_PORTRAIT_SEAT_COORDS: Record<number, [number, number][]> = {
 // You (6 o'clock) sit 30px below the rim (Dan, 12-08): your bet, the Block52 wordmark
 // and your cards each get room instead of being squeezed together.
 const FLAGSHIP_LANDSCAPE_SEAT_COORDS: Record<number, [number, number][]> = {
-    // The top seat(s) sit 30 higher (was 292 / 297.1), clear of the pot, so their bets have room (Dan, 12-08)
-    2: [[800, 916], [800, 262]],
-    4: [[800, 916], [296.6, 574.2], [800, 262], [1303.4, 574.2]],
+    // The top seat(s) sit 46 higher (was 292 / 297.1), clear of the pot, so their bets have room (Dan, 12-08)
+    2: [[800, 916], [800, 246]],
+    4: [[800, 916], [296.6, 574.2], [800, 246], [1303.4, 574.2]],
     // the upper side seats sit 24 higher (was 372.7), out on the rail's corner, not in on the felt (Dan, 12-08)
-    6: [[800, 916], [382, 775.3], [380.2, 348.7], [800, 262], [1219.8, 348.7], [1218, 775.3]],
+    6: [[800, 916], [382, 775.3], [380.2, 348.7], [800, 246], [1219.8, 348.7], [1218, 775.3]],
     9: [
         [800, 916],
         [508.5, 840.6],
         [306.8, 648.9],
         [380.2, 348.7],
-        [648.5, 267.1],
-        [951.5, 267.1],
+        [648.5, 251.1],
+        [951.5, 251.1],
         [1219.8, 348.7],
         [1293.2, 648.9],
         [1091.5, 840.6]
@@ -1013,6 +1013,10 @@ export const FLAGSHIP_YOUR_BOX_PORTRAIT: FlagshipSeatBox = { halfW: 100, up: 205
 export const FLAGSHIP_BET_HALF_W = 78;
 export const FLAGSHIP_BET_HALF_H = 17;
 const BET_GAP = 8;
+/** The top seat's plate bottom, below his coordinate (table px; measured on the live table, 12-08). */
+const TOP_SEAT_PLATE_DOWN = 70;
+/** The pot pill's top edge, above the table's centre (table px; measured on the live table, 12-08). */
+const POT_PILL_TOP_ABOVE_CENTRE = 102;
 
 /**
  * The flagship board's keep-out, relative to the felt's centre: the five 85px
@@ -1118,6 +1122,14 @@ export function placeBetSpotsInFront(
         // (the seat at 6 o'clock keeps its agreed spot under the wordmark).
         const [x, inY] = isYou ? [sx + nx * d, sy + ny * d] : keepBetInsideLine(sx + nx * d, sy + ny * d, nx, ny, tableWidth, tableHeight);
         let y = inY;
+        // The top seat (12 o'clock): his bet sits halfway between his plate and the pot,
+        // with even room on both sides, not tucked right under his plate (Dan, 12-08).
+        // Landscape only: the upright phone table keeps its own spacing.
+        const isTop = !isYou && tableWidth > tableHeight && Math.abs(sx - cx) < tableWidth * 0.05 && sy < tableHeight / 2;
+        if (isTop) {
+            const midway = (sy + TOP_SEAT_PLATE_DOWN + (tableHeight / 2 - POT_PILL_TOP_ABOVE_CENTRE)) / 2;
+            y = Math.max(y, midway);
+        }
         // A side seat level with the board: slide the bet straight up or down,
         // whichever is shorter, until it clears the board.
         const board = flagshipBoardKeepOut(tableWidth, tableHeight);
@@ -1350,8 +1362,8 @@ export function topReserve(): number {
  *  The top seat's cards stand above its avatar, so the top gets extra room: the
  *  table sits a little lower, clear of the bar above it. */
 // bottom 60 (was 90): you now sit 30px lower, so the table keeps its size (Dan, 12-08)
-// top 120 (was 150): the top seat now sits 30 higher, so the table keeps its size and place (Dan, 12-08)
-export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 120, bottom: 60 };
+// top 104 (was 150): the top seat now sits 46 higher, so the table keeps its size and place (Dan, 12-08)
+export const FLAGSHIP_DESKTOP_PADDING = { x: 135, top: 104, bottom: 60 };
 /** The flagship table's size across a big screen, relative to a full fit. */
 export const FLAGSHIP_DESKTOP_SCALE = 0.93;
 
