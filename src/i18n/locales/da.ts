@@ -411,7 +411,6 @@ const strings: Translations = {
     "awards.ranked": "{n} spillere rangeret",
     "awards.loading": "Tæller hver fold…",
     "awards.none": "Ingen har spillet nok til at vinde noget endnu.",
-    "awards.partial": "{n} spillere kunne ikke indlæses, så nogle priser kan være forkerte.",
     "awards.note": "Rangeret efter hver handling på kæden. En beslutning er fold, check, call, bet eller raise. Der kræves {decisions} beslutninger for at blive rangeret, {money} bets, raises og calls til aggressionspriserne og {hands} hænder til vinderprocenten.",
     "settings.chipsHelp": "Marmor er fotorealistisk; Flad er skarpest i små størrelser. Cash games viser $ og ¢; turneringer viser almindelige pointværdier.",
     "settings.autoMuck": "Automatisk muck",
