@@ -6,10 +6,10 @@ describe("dealerDealStyle", () => {
         expect(dealerDealStyle(1).fromX).toBe(-BOARD_CARD_PITCH_PX);
         expect(dealerDealStyle(2).fromX).toBe(-2 * BOARD_CARD_PITCH_PX);
     });
-    it("turns the flop over from the third card back to the first", () => {
-        expect(dealerDealStyle(2).flipAtMs).toBe(FLOP_FIRST_FLIP_MS);
+    it("turns the flop over left to right: first, second, third", () => {
+        expect(dealerDealStyle(0).flipAtMs).toBe(FLOP_FIRST_FLIP_MS);
         expect(dealerDealStyle(1).flipAtMs).toBe(FLOP_FIRST_FLIP_MS + FLOP_FLIP_GAP_MS);
-        expect(dealerDealStyle(0).flipAtMs).toBe(FLOP_FIRST_FLIP_MS + 2 * FLOP_FLIP_GAP_MS);
+        expect(dealerDealStyle(2).flipAtMs).toBe(FLOP_FIRST_FLIP_MS + 2 * FLOP_FLIP_GAP_MS);
         expect(dealerDealStyle(0).kind).toBe("flop");
     });
     it("drops the turn and the river on their own spot, then turns them", () => {
