@@ -88,10 +88,10 @@ describe("hasAnte", () => {
 });
 
 describe("blindHold (antes go first, Dan 12-08)", () => {
-    const sb = { seat: 6, action: "post-small-blind", amount: "50" };
-    const bb = { seat: 1, action: "post-big-blind", amount: "100" };
-    const antes = [1, 2, 3, 4, 5, 6].map(seat => ({ seat, action: "ante", amount: "25" }));
-    const base = { anteExpected: true, round: "ante", antesAt: null, now: 1000 };
+    const sb = { seat: 6, action: PlayerActionType.SMALL_BLIND, amount: "50" };
+    const bb = { seat: 1, action: PlayerActionType.BIG_BLIND, amount: "100" };
+    const antes = [1, 2, 3, 4, 5, 6].map(seat => ({ seat, action: NonPlayerActionType.ANTE, amount: "25" }));
+    const base = { anteExpected: true, round: "ante", antesAt: null as number | null, now: 1000 };
 
     it("keeps the small blind back while the antes are still to come", () => {
         expect(blindHold({ ...base, seat: 6, actions: [sb] })).toEqual({ held: true, releaseAt: null });
