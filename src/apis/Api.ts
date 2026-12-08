@@ -1,4 +1,4 @@
-import HTTPClient from "./HTTPClient";
+import HTTPClient, { HTTPClientConfig } from "./HTTPClient";
 import { hasContent, hasValue, isNullish } from "@block52/ui-sdk/helpers";
 import type {
     PlayerSearchParams,
@@ -10,6 +10,8 @@ import type {
 } from "@block52/poker-ui-core/types/players";
 import type { TournamentResponse } from "@block52/poker-ui-core/types/tournament";
 import type { WithdrawalSignatureResponse } from "../utils/withdrawalSignature";
+import { bearerHeader } from "../utils/indexerGraphql";
+import type { GraphQLReply, GraphQLVariables } from "../utils/indexerGraphql";
 
 export class PaymentApi extends HTTPClient {
     public createCryptoPayment = (data: { amount: number; currency: string; cosmosAddress: string }) => this.post("/api/nowpayments/create", data);
@@ -108,7 +110,26 @@ export class CometRpcApi extends HTTPClient {
     public block = (height: number) => this.get(`block?height=${height}`);
 }
 
+/** The indexer client's config: the HTTP settings plus the API key GraphQL needs (REST needs none). */
+export interface IndexerApiConfig extends HTTPClientConfig {
+    apiKey?: string;
+}
+
 export class IndexerApi extends HTTPClient {
+    private readonly apiKey: string | undefined;
+
+    constructor(config: IndexerApiConfig) {
+        super(config);
+        this.apiKey = config.apiKey;
+    }
+
+    /**
+     * POST /graphql (ui#1025): read-only, needs the API key. The reply is 200 with
+     * `data` and/or `errors`; read it with graphqlData.
+     */
+    public graphql = <T>(query: string, variables?: GraphQLVariables) =>
+        this.post<GraphQLReply<T>>("/graphql", { query, variables }, { headers: bearerHeader(this.apiKey, "VITE_INDEXER_API_KEY") });
+
     public getCardStats = () => this.get("/api/v1/stats/cards");
     public getSyncStatus = () => this.get("/api/v1/status");
     public getSummaryStats = () => this.get("/api/v1/stats/summary");
