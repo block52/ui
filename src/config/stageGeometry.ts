@@ -1001,6 +1001,8 @@ export interface FlagshipSeatBox {
 export const FLAGSHIP_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 84, down: 52 };
 /** You: your two big cards stand above your plate. */
 export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 156, down: 52 };
+/** The bottom-centre seat when you are not sitting in it (you spectate): his own small cards, ~115px tall, stand above his coordinate. */
+export const FLAGSHIP_BOTTOM_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 118, down: 52 };
 /** You on the phone: bigger cards, and a clear gap between their tips and your bet. */
 export const FLAGSHIP_YOUR_BOX_PORTRAIT: FlagshipSeatBox = { halfW: 100, up: 205, down: 52 };
 /** The widest bet group the flagship draws (chips plus "$12,345.67"), and half its height. */
@@ -1110,11 +1112,11 @@ export function betBoardFor(tableSize: number, portrait: boolean, tableWidth: nu
  * mode), so every caller gets the same object back.
  */
 const layoutCache = new Map<string, PositionArrays>();
-export function getLayoutPositions(tableSize: TableSize, mode: ViewportMode): PositionArrays {
-    const key = `${stageShape}|${mode}|${tableSize}`;
+export function getLayoutPositions(tableSize: TableSize, mode: ViewportMode, heroSeated = true): PositionArrays {
+    const key = `${stageShape}|${mode}|${tableSize}|${heroSeated ? "you" : "spectate"}`;
     let hit = layoutCache.get(key);
     if (!hit) {
-        hit = withBetSpots(getAllPositions(tableSize), tableSize, mode);
+        hit = withBetSpots(getAllPositions(tableSize), tableSize, mode, heroSeated);
         layoutCache.set(key, hit);
     }
     return hit;
@@ -1163,8 +1165,18 @@ export function badBeatPositions(positions: PositionArrays, tableWidth: number, 
     };
 }
 
+/**
+ * The box the bottom-centre seat's bet must clear: your big cards when you sit
+ * there, his own small cards when you only watch (so his bet sits just above
+ * his cards, under the felt's Block52 wordmark, not on it).
+ */
+export function bottomSeatBox(portrait: boolean, heroSeated: boolean): FlagshipSeatBox {
+    if (portrait) return FLAGSHIP_YOUR_BOX_PORTRAIT;
+    return heroSeated ? FLAGSHIP_YOUR_BOX : FLAGSHIP_BOTTOM_SEAT_BOX;
+}
+
 /** Replace the chip spots with {@link placeBetSpots} for the seat ring. */
-export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mode: ViewportMode): PositionArrays {
+export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mode: ViewportMode, heroSeated = true): PositionArrays {
     const dims = getStageDims();
     const portrait = mode === "mobile-portrait";
     const mobile = mode === "mobile-portrait" || mode === "mobile-landscape";
@@ -1172,7 +1184,7 @@ export function withBetSpots(positions: PositionArrays, tableSize: TableSize, mo
     const camera = threeTableCamera();
     if (camera) return badBeatPositions(positions, dims.tableWidth, dims.tableHeight, camera);
     if (isFlagshipShape()) {
-        return { ...positions, chips: placeBetSpotsInFront(positions.players, dims.tableWidth, dims.tableHeight, portrait ? FLAGSHIP_YOUR_BOX_PORTRAIT : FLAGSHIP_YOUR_BOX) };
+        return { ...positions, chips: placeBetSpotsInFront(positions.players, dims.tableWidth, dims.tableHeight, bottomSeatBox(portrait, heroSeated)) };
     }
     return {
         ...positions,
