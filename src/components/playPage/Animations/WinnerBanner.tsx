@@ -1,7 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
-import { winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
+import { feltChord, feltLineBox, stadiumClipPath } from "../../../utils/feltChord";
+import { type BannerLane, winnerBannerFeltLane, winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
+import { measureBannerLaneInput, measureFeltLaneInput } from "../../../utils/winnerBannerLayout";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
 import { NftAvatarImage } from "../../profile/NftAvatarImage";
 import { hasElements } from "@block52/ui-sdk/helpers";
@@ -9,6 +11,8 @@ import "./WinnerBanner.css";
 
 /** How long the last-pot banner takes to roll across, end to end (ms). */
 const BANNER_MS = 15000;
+/** How far inside the table's oval line the banner's window stops (px). */
+const FELT_LINE_GAP_PX = 6;
 
 /**
  * Last-pot winner banner (ui#848): a brief, non-intrusive readout of who won the
@@ -24,6 +28,8 @@ const WinnerBanner: React.FC = () => {
     const [winnerAddress, setWinnerAddress] = useState<string | null>(null);
     // Measured when a banner starts, so it clears the header at any window size.
     const [top, setTop] = useState<number>(() => winnerBannerTop(null));
+    // On the Flagship table: the clear strip between the top bar and the top seat, so it never crosses anyone's cards.
+    const [lane, setLane] = useState<BannerLane | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const trackRef = useRef<HTMLDivElement>(null);
     const pillRef = useRef<HTMLDivElement>(null);
@@ -33,6 +39,11 @@ const WinnerBanner: React.FC = () => {
         if (!next) return; // no winners this frame — leave the current banner to time out
         setText(next);
         setTop(winnerBannerTop(document.querySelector(".sub-header")?.getBoundingClientRect().bottom ?? null));
+        // First choice: across the felt, between the top player's spot and the pot.
+        const feltInput = measureFeltLaneInput(document);
+        const feltLane = feltInput ? winnerBannerFeltLane(feltInput) : null;
+        const laneInput = feltLane ? null : measureBannerLaneInput(document);
+        setLane(feltLane ?? (laneInput ? winnerBannerLane(laneInput) : null));
         setWinnerAddress(hasElements(winnerInfo) && winnerInfo.length === 1 ? winnerInfo[0].address : null);
         if (timer.current) clearTimeout(timer.current);
         timer.current = setTimeout(() => setText(null), BANNER_MS);
@@ -49,6 +60,31 @@ const WinnerBanner: React.FC = () => {
         const pill = pillRef.current;
         if (!text || !track || !pill || typeof pill.animate !== "function") return;
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        // Keep the roll inside the felt's thin inner line (its dashed ::after oval, Dan
+        // 12-08): the track spans that line edge to edge and is clipped to its exact
+        // stadium shape, so the pill slides out from under the line on one side and
+        // back under it on the other, never over a player.
+        const felt = document.querySelector<HTMLElement>('[data-part="felt"]');
+        const line = felt ? feltLineBox(felt) : null;
+        if (line) {
+            const row = track.getBoundingClientRect();
+            track.style.left = `${line.left}px`;
+            track.style.width = `${line.width}px`;
+            track.style.clipPath = stadiumClipPath(line.width, line.top - row.top, line.height);
+        } else if (felt) {
+            const box = felt.getBoundingClientRect();
+            const row = track.getBoundingClientRect();
+            const chord = feltChord(
+                { left: box.left, top: box.top, width: box.width, height: box.height, radius: parseFloat(getComputedStyle(felt).borderTopLeftRadius) },
+                row.top + (row.height - pill.offsetHeight) / 2,
+                row.top + (row.height + pill.offsetHeight) / 2,
+                FELT_LINE_GAP_PX
+            );
+            if (chord) {
+                track.style.left = `${chord.left}px`;
+                track.style.width = `${chord.width}px`;
+            }
+        }
         const distance = winnerBannerRollDistance(track.clientWidth, pill.offsetWidth);
         // The tiny rotation stops Chrome snapping the layer to whole pixels (which
         // it does to keep text crisp): at this speed the pill moves ~1px a
@@ -73,7 +109,7 @@ const WinnerBanner: React.FC = () => {
         // The track is the visible window (the middle half of the screen); the
         // pill slides out of its right edge and into its left, like a train
         // through a tunnel, clipped rather than faded.
-        <div key={text} ref={trackRef} className="b52-winner-banner-track" style={{ top }} role="status" aria-live="polite">
+        <div key={text} ref={trackRef} className="b52-winner-banner-track" style={lane ? { top: lane.top, left: lane.left, width: lane.width } : { top }} role="status" aria-live="polite">
             <div ref={pillRef} className="b52-winner-banner">
                 {avatarUrl && (
                     <NftAvatarImage
