@@ -8,6 +8,7 @@ import { hasValue } from "@block52/ui-sdk/helpers";
 import { useGameEvents } from "../../../../hooks/game/useGameEvents";
 import { anteRest, antesFor, chipChange, slideStart } from "../../../../utils/chipMotion";
 import { prefersReducedMotion } from "../../../../utils/motion";
+import { useBlindHeldForAntes } from "../../../../hooks/animations/useBlindHeldForAntes";
 
 interface Flight {
     id: number;
@@ -40,7 +41,10 @@ interface PlayerChipDisplayProps {
  * position haven't changed.
  */
 const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIndex, left, bottom, top, side, isDealer = false, isTournament }) => {
-    const { chipAmount, collecting } = usePlayerChipData(seatIndex);
+    const { chipAmount: liveAmount, collecting } = usePlayerChipData(seatIndex);
+    // Antes go first: the blind stays off the felt until the antes are in the pot (Dan, 12-08).
+    const blindHeld = useBlindHeldForAntes(seatIndex);
+    const chipAmount = blindHeld ? "0" : liveAmount;
     const hasBet = !!chipAmount && chipAmount !== "0";
     const playerActed = useGameEvents("playerActed");
 
@@ -98,7 +102,9 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     const flying = flights.map(f => (
         <ChipFlight key={f.id} amount={f.amount} isTournament={isTournament} style={style} ante={f.ante} onDone={() => endFlight(f.id)} />
     ));
-    if (!hasBet && !isDealer) return flying.length ? <>{flying}</> : null;
+    // The flights stay in the same place in the tree whether or not a bet shows, so a blind
+    // appearing mid-flight (antes go first) doesn't restart an ante that is still flying.
+    if (!hasBet && !isDealer) return flying.length ? <>{null}{flying}</> : null;
     return (
         <>
             <div className="chip-position" data-collecting={collecting ? "true" : "false"} style={style}>

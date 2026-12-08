@@ -7,10 +7,14 @@
  * - An ante slides out from the player to the bet spot, waits a beat, then glides
  *   into the pot pill in one smooth move (#7; smoothed 2026-12-08). The pot holds
  *   its number until the antes land, so it never jumps ahead of the chips.
+ * - Antes go first (Dan, 12-08): when the table has antes, the blinds stay off the
+ *   felt until the antes have landed in the pot, then the small blind slides out
+ *   and the big blind right after it. The engine posts the antes with the big
+ *   blind, so the small blind is held back until they arrive.
  *
  * Pure helpers; PlayerChipDisplay and ChipFlight run the motion.
  */
-import { NonPlayerActionType, type ActionDTO } from "@block52/poker-vm-sdk";
+import { NonPlayerActionType, PlayerActionType, type ActionDTO } from "@block52/poker-vm-sdk";
 import type { BetSide } from "../config/stageGeometry";
 import { isBlank, isString } from "@block52/ui-sdk/helpers";
 
@@ -24,6 +28,8 @@ export const ANTE_GLIDE_MS = 560;
 export const ANTE_FLIGHT_MS = ANTE_IN_MS + ANTE_HOLD_MS + ANTE_GLIDE_MS;
 /** When the antes reach the pot pill, ms: the pot shows the new amount then, not before. */
 export const ANTE_LAND_MS = ANTE_FLIGHT_MS - 80;
+/** After the antes land, the small blind slides out, then the big blind this much later, ms: "dunk, dunk". */
+export const BLIND_GAP_MS = 220;
 /** How far, in px, an ante waits from a blind already on the bet spot, so the two never overlap. */
 export const ANTE_BESIDE_PX = 62;
 
@@ -99,4 +105,33 @@ export function towardCentre(element: { left: number; top: number; width: number
 /** The antes this seat posted among the given actions, as amounts. */
 export function antesFor(seat: number, actions: readonly Pick<ActionDTO, "seat" | "action" | "amount">[]): string[] {
     return actions.filter(a => a.seat === seat && a.action === NonPlayerActionType.ANTE && asAmount(a.amount) > 0n).map(a => a.amount);
+}
+
+export interface BlindHoldInput {
+    seat: number;
+    /** The table charges antes this hand (gameOptions.ante above zero). */
+    anteExpected: boolean;
+    /** The hand's round; blinds and antes are posted in the "ante" round. */
+    round: string | undefined;
+    /** This hand's actions so far. */
+    actions: readonly Pick<ActionDTO, "seat" | "action" | "amount">[];
+    /** When this table saw the antes arrive (performance.now()), or null if it didn't see them arrive. */
+    antesAt: number | null;
+    now: number;
+}
+
+/**
+ * Whether a seat's blind is kept off the felt so the antes go first (Dan, 12-08),
+ * and when it comes out. Before the antes arrive, a posted blind waits. Once
+ * they arrive, the small blind slides out when they land in the pot and the big
+ * blind BLIND_GAP_MS later. A table that didn't see the antes arrive (opened
+ * mid-hand) shows the blinds as they are.
+ */
+export function blindHold({ seat, anteExpected, round, actions, antesAt, now }: BlindHoldInput): { held: boolean; releaseAt: number | null } {
+    const blind = actions.find(a => a.seat === seat && (a.action === PlayerActionType.SMALL_BLIND || a.action === PlayerActionType.BIG_BLIND));
+    if (!blind) return { held: false, releaseAt: null };
+    if (!hasAnte(actions)) return { held: anteExpected && round === "ante", releaseAt: null };
+    if (antesAt === null) return { held: false, releaseAt: null };
+    const releaseAt = antesAt + ANTE_LAND_MS + (blind.action === PlayerActionType.BIG_BLIND ? BLIND_GAP_MS : 0);
+    return { held: now < releaseAt, releaseAt };
 }

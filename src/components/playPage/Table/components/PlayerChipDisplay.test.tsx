@@ -20,6 +20,8 @@ const update = (change: () => void) =>
         change();
         mockListeners.forEach(listener => listener());
     });
+let mockBlindHeld = false;
+jest.mock("../../../../hooks/animations/useBlindHeldForAntes", () => ({ useBlindHeldForAntes: () => jest.requireActual("react").useSyncExternalStore(mockSubscribe, () => mockBlindHeld) }));
 jest.mock("../../common/Chip", () => ({ __esModule: true, default: ({ amount }: { amount: string }) => <span data-testid="chip">{amount}</span> }));
 jest.mock("./DealerButtonDisplay", () => ({ __esModule: true, default: () => null }));
 
@@ -31,6 +33,7 @@ describe("PlayerChipDisplay chip motion", () => {
     beforeEach(() => {
         mockAmount = "0";
         mockActed = [];
+        mockBlindHeld = false;
         // A visible felt 600x400 with the chips near the bottom left.
         jest.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
             return (this.classList.contains("chip-flight-measure") || this.classList.contains("chip-to-pot") ? rect(100, 300, 20, 20) : rect(0, 0, 600, 400)) as DOMRect;
@@ -47,6 +50,28 @@ describe("PlayerChipDisplay chip motion", () => {
         const sliding = view.container.querySelector(".chip-slide-in") as HTMLElement;
         expect(sliding).not.toBeNull();
         expect(sliding.style.getPropertyValue("--chip-from-y")).toBe("28px");
+    });
+
+    it("keeps a blind off the felt while the antes go first, then slides it out", () => {
+        mockBlindHeld = true;
+        mockAmount = "100";
+        const view = wrap(seat());
+        expect(view.queryByTestId("chip")).toBeNull();
+        update(() => (mockBlindHeld = false));
+        expect(view.getByTestId("chip").textContent).toBe("100");
+        expect(view.container.querySelector(".chip-slide-in")).not.toBeNull();
+    });
+
+    it("doesn't restart an ante that is still flying when the blind comes out", () => {
+        mockBlindHeld = true;
+        mockAmount = "100";
+        const view = wrap(seat());
+        update(() => (mockActed = [{ type: "playerActed", action: { seat: 2, action: NonPlayerActionType.ANTE, amount: "25" } }]));
+        const ante = view.container.querySelector(".chip-ante");
+        expect(ante).not.toBeNull();
+        update(() => (mockBlindHeld = false));
+        expect(view.container.querySelectorAll(".chip-ante")).toHaveLength(1);
+        expect(view.container.querySelector(".chip-ante")).toBe(ante);
     });
 
     it("flies the bet into the pot when the round's bets are cleared", () => {

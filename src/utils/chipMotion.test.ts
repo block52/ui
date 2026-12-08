@@ -1,5 +1,5 @@
 import { NonPlayerActionType, PlayerActionType } from "@block52/poker-vm-sdk";
-import { anteRest, antesFor, chipChange, hasAnte, screenScale, slideStart, towardCentre, ANTE_FLIGHT_MS, ANTE_LAND_MS, SLIDE_DISTANCE_PX } from "./chipMotion";
+import { anteRest, antesFor, blindHold, chipChange, hasAnte, screenScale, slideStart, towardCentre, ANTE_FLIGHT_MS, ANTE_LAND_MS, BLIND_GAP_MS, SLIDE_DISTANCE_PX } from "./chipMotion";
 
 describe("chipChange", () => {
     it("slides chips in when a bet appears or grows", () => {
@@ -84,5 +84,38 @@ describe("hasAnte", () => {
         expect(hasAnte([{ action: PlayerActionType.BIG_BLIND, amount: "100" }, { action: NonPlayerActionType.ANTE, amount: "25" }])).toBe(true);
         expect(hasAnte([{ action: PlayerActionType.BIG_BLIND, amount: "100" }])).toBe(false);
         expect(hasAnte([{ action: NonPlayerActionType.ANTE, amount: "0" }])).toBe(false);
+    });
+});
+
+describe("blindHold (antes go first, Dan 12-08)", () => {
+    const sb = { seat: 6, action: "post-small-blind", amount: "50" };
+    const bb = { seat: 1, action: "post-big-blind", amount: "100" };
+    const antes = [1, 2, 3, 4, 5, 6].map(seat => ({ seat, action: "ante", amount: "25" }));
+    const base = { anteExpected: true, round: "ante", antesAt: null, now: 1000 };
+
+    it("keeps the small blind back while the antes are still to come", () => {
+        expect(blindHold({ ...base, seat: 6, actions: [sb] })).toEqual({ held: true, releaseAt: null });
+    });
+
+    it("doesn't hold anything on a table without antes", () => {
+        expect(blindHold({ ...base, anteExpected: false, seat: 6, actions: [sb] }).held).toBe(false);
+    });
+
+    it("lets the small blind out when the antes land, then the big blind just after", () => {
+        const actions = [sb, antes[0], bb, ...antes.slice(1)];
+        const sbHold = blindHold({ ...base, seat: 6, actions, antesAt: 1000, now: 1000 });
+        const bbHold = blindHold({ ...base, seat: 1, actions, antesAt: 1000, now: 1000 });
+        expect(sbHold).toEqual({ held: true, releaseAt: 1000 + ANTE_LAND_MS });
+        expect(bbHold).toEqual({ held: true, releaseAt: 1000 + ANTE_LAND_MS + BLIND_GAP_MS });
+        expect(blindHold({ ...base, seat: 6, actions, antesAt: 1000, now: 1000 + ANTE_LAND_MS }).held).toBe(false);
+        expect(blindHold({ ...base, seat: 1, actions, antesAt: 1000, now: 1000 + ANTE_LAND_MS + 10 }).held).toBe(true);
+    });
+
+    it("shows the blinds as they are when the table didn't see the antes arrive", () => {
+        expect(blindHold({ ...base, seat: 6, actions: [sb, bb, ...antes], antesAt: null }).held).toBe(false);
+    });
+
+    it("never holds a seat that posted no blind", () => {
+        expect(blindHold({ ...base, seat: 3, actions: [sb, bb, ...antes], antesAt: 1000 }).held).toBe(false);
     });
 });
