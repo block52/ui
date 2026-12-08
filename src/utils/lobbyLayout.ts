@@ -8,7 +8,7 @@
  * table "Quick seat" picks. They are pure so they can be unit tested; the
  * components only render what they return.
  */
-import { GameFormat } from "@block52/poker-vm-sdk";
+import { BettingLimit, GameFormat, GameVariant } from "@block52/poker-vm-sdk";
 import type { GameWithFormat } from "./convertUtils";
 import { isTournamentFormat, formatTableGameDisplay, toGameVariant } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { formatLateRegistration, formatStartsAt, isScheduledSng, scheduledSngPhase, type ScheduledSngPhase } from "./scheduledSng";
@@ -182,6 +182,18 @@ export const seatedTotal = (games: Pick<GameWithFormat, "currentPlayers">[]): nu
 /** Cash stakes as people say them: "$1 / $2", "$0.25 / $0.50" (no cents on whole dollars). */
 export const lobbyStakesLabel = (game: Pick<GameWithFormat, "smallBlind" | "bigBlind">): string =>
     `${cashBlind(formatMicroAsUsdc(game.smallBlind, 2))} / ${cashBlind(formatMicroAsUsdc(game.bigBlind, 2))}`;
+
+/**
+ * A cash stake as players name it, by its max buy-in of 100 big blinds:
+ * 1c/2c is "2NL", 50c/$1 is "100NL", $2.50/$5 is "500NL"; pot-limit Omaha is "PLO".
+ */
+export const maxBuyInLabel = (game: Pick<GameWithFormat, "bigBlind" | "bettingLimit" | "gameVariant">): string => {
+    const size = Number(game.bigBlind) / 10_000; // micro-USDC big blind x 100, in dollars
+    const amount = Number.isInteger(size) ? String(size) : String(Math.round(size * 100) / 100);
+    if (game.bettingLimit === BettingLimit.POT_LIMIT) return `${amount}${game.gameVariant === GameVariant.OMAHA ? "PLO" : "PL"}`;
+    if (game.bettingLimit === BettingLimit.FIXED_LIMIT) return `${amount}FL`;
+    return `${amount}NL`;
+};
 
 /**
  * Buy-in as the lobby shows it. Cash: the range, "$40 – $200". Sit & Go / tournament: the
