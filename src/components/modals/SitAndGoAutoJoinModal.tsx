@@ -306,83 +306,88 @@ const SitAndGoAutoJoinModal: React.FC<SitAndGoAutoJoinModalProps> = ({ tableId, 
     return (
         <div className={card.backdrop} role="dialog" aria-modal="true" aria-label={joinTitle}>
             <div className={card.card}>
-                <div className={card.eyebrow}>{formatLabel}</div>
-                <div className={card.buyIn}>${money(maxBuyInFormatted)}</div>
-                <div className={card.buyInLabel}>Buy-in</div>
-
-                <div className={card.tiles}>
-                    <div className={card.tile}>
-                        <div className={card.tileLabel}>Stack</div>
-                        <div className={card.tileValue}>{startingStackFormatted}</div>
+                <div className={card.inner}>
+                    <div className={card.eyebrow}>
+                        <span className={card.beat} aria-hidden="true" />
+                        {formatLabel}
                     </div>
-                    <div className={card.tile}>
-                        <div className={card.tileLabel}>Blinds</div>
-                        <div className={card.tileValue}>
-                            {smallBlindFormatted}/{bigBlindFormatted}
+                    <div className={card.buyIn}>${money(maxBuyInFormatted)}</div>
+                    <div className={card.buyInLabel}>Buy-in</div>
+
+                    <div className={card.tiles}>
+                        <div className={card.tile}>
+                            <div className={card.tileLabel}>Stack</div>
+                            <div className={card.tileValue}>{startingStackFormatted}</div>
+                        </div>
+                        <div className={card.tile}>
+                            <div className={card.tileLabel}>Blinds</div>
+                            <div className={card.tileValue}>
+                                {smallBlindFormatted}/{bigBlindFormatted}
+                            </div>
+                        </div>
+                        <div className={card.tile} data-testid="sng-players">
+                            <div className={card.tileLabel}>Players</div>
+                            <div className={card.tileValue}>
+                                {seatsTaken}/{maxPlayers}
+                            </div>
+                            <div className={card.seats} aria-hidden="true">
+                                {Array.from({ length: maxPlayers }, (_, i) => (
+                                    <span key={i} className={`${card.seat} ${i < seatsTaken ? card.seatTaken : ""}`} />
+                                ))}
+                            </div>
                         </div>
                     </div>
-                    <div className={card.tile} data-testid="sng-players">
-                        <div className={card.tileLabel}>Players</div>
-                        <div className={card.tileValue}>
-                            {seatsTaken}/{maxPlayers}
-                        </div>
-                        <div className={card.seats} aria-hidden="true">
-                            {Array.from({ length: maxPlayers }, (_, i) => (
-                                <span key={i} className={`${card.seat} ${i < seatsTaken ? card.seatTaken : ""}`} />
-                            ))}
-                        </div>
-                    </div>
-                </div>
 
-                {feeLine && (
-                    <div className={card.fees} data-testid="sng-fee-breakdown">
-                        {feeLine}
-                    </div>
-                )}
+                    {feeLine && (
+                        <div className={card.fees} data-testid="sng-fee-breakdown">
+                            {feeLine}
+                        </div>
+                    )}
 
-                {isCancelled ? (
-                    <p className={`${card.status} ${card.statusBad}`} data-testid="scheduled-cancelled">
-                        Cancelled: not enough players registered by the start time.
-                    </p>
-                ) : lateRegPhase === "closed" ? (
-                    <p className={`${card.status} ${card.statusBad}`} data-testid="late-registration-closed">
-                        Registration has closed: the tournament is under way.
-                    </p>
-                ) : lateRegPhase === "open" ? (
-                    <p className={`${card.status} ${card.statusGood}`} data-testid="late-registration-open">
-                        Late registration open{hasValue(lateRegEndsAt) ? ` until ${formatStartsAt(lateRegEndsAt)}` : ""}
-                    </p>
-                ) : (
-                    scheduledPhase !== "unscheduled" &&
-                    hasValue(gameOptions?.scheduledStartTime) && (
-                        <p className={`${card.status} ${card.statusInfo}`} data-testid="scheduled-start-info">
-                            Starts {formatStartsAt(gameOptions.scheduledStartTime)} with at least {gameOptions.minPlayers} players
-                            {waitsForStartTime(gameOptions) ? "" : ", or earlier when full"}
+                    {isCancelled ? (
+                        <p className={`${card.status} ${card.statusBad}`} data-testid="scheduled-cancelled">
+                            Cancelled: not enough players registered by the start time.
                         </p>
-                    )
-                )}
+                    ) : lateRegPhase === "closed" ? (
+                        <p className={`${card.status} ${card.statusBad}`} data-testid="late-registration-closed">
+                            Registration has closed: the tournament is under way.
+                        </p>
+                    ) : lateRegPhase === "open" ? (
+                        <p className={`${card.status} ${card.statusGood}`} data-testid="late-registration-open">
+                            Late registration open{hasValue(lateRegEndsAt) ? ` until ${formatStartsAt(lateRegEndsAt)}` : ""}
+                        </p>
+                    ) : (
+                        scheduledPhase !== "unscheduled" &&
+                        hasValue(gameOptions?.scheduledStartTime) && (
+                            <p className={`${card.status} ${card.statusInfo}`} data-testid="scheduled-start-info">
+                                Starts {formatStartsAt(gameOptions.scheduledStartTime)} with at least {gameOptions.minPlayers} players
+                                {waitsForStartTime(gameOptions) ? "" : ", or earlier when full"}
+                            </p>
+                        )
+                    )}
 
-                {buyInError && !isShort && <div className={card.error}>{buyInError}</div>}
+                    {buyInError && !isShort && <div className={card.error}>{buyInError}</div>}
 
-                <button
-                    type="button"
-                    onClick={handleTakeSeat}
-                    disabled={isTakeDisabled}
-                    data-testid="sng-take-seat"
-                    className={`${card.take} ${isShort ? card.takeShort : ""}`}
-                >
-                    {isJoining && <span className={card.spinner} aria-hidden="true" />}
-                    {takeLabel}
-                </button>
-
-                {/* ui#837: always available so a late or underfunded player is never trapped by the card. */}
-                <div className={card.links}>
-                    <button type="button" onClick={handleSpectate} disabled={isJoining} data-testid="sng-spectate" className={card.link}>
-                        Watch
+                    <button
+                        type="button"
+                        onClick={handleTakeSeat}
+                        disabled={isTakeDisabled}
+                        data-testid="sng-take-seat"
+                        className={`${card.take} ${isShort ? card.takeShort : ""}`}
+                    >
+                        {isJoining && <span className={card.spinner} aria-hidden="true" />}
+                        {takeLabel}
                     </button>
-                    <button type="button" onClick={handleReturnToLobby} disabled={isJoining} data-testid="sng-return-to-lobby" className={card.link}>
-                        Lobby
-                    </button>
+
+                    {/* ui#837: always available so a late or underfunded player is never trapped by the card. */}
+                    <div className={card.links}>
+                        <button type="button" onClick={handleSpectate} disabled={isJoining} data-testid="sng-spectate" className={card.link}>
+                            Watch
+                        </button>
+                        <button type="button" onClick={handleReturnToLobby} disabled={isJoining} data-testid="sng-return-to-lobby" className={card.link}>
+                            Lobby
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

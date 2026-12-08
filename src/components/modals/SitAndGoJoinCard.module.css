@@ -1,5 +1,14 @@
-/* The sit-and-go join card in the Flagship look (Dan, 12-08): one compact
-   glass card, no scrolling. Colours come from the Flagship palette (:root). */
+/* The sit-and-go join card in the Flagship look (Dan, 12-08). It wears the
+   table's own signature: the slowly turning magenta → violet → blue rim with
+   its glow, the buy-in in gradient type, Unbounded numbers and the glowing
+   gradient button. Colours come from the Flagship palette (:root), with
+   fallbacks. */
+@property --sng-spin {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
 .backdrop {
     position: fixed;
     inset: 0;
@@ -8,116 +17,185 @@
     align-items: center;
     justify-content: center;
     padding: 16px;
-    background: rgba(4, 3, 9, 0.55);
-    backdrop-filter: blur(6px);
+    background: radial-gradient(40% 45% at 50% 50%, rgba(var(--fs-vi-rgb, 124, 58, 237), 0.22), transparent 70%), rgba(4, 3, 9, 0.72);
+    backdrop-filter: blur(8px);
 }
 
+/* the rim: a 2px gradient ring that turns like the table's */
 .card {
+    --sng-grad: conic-gradient(
+        from var(--sng-spin),
+        var(--fs-mag, #c026d3),
+        var(--fs-vi, #7c3aed),
+        var(--fs-blue, #3b82f6),
+        var(--fs-cyan2, #4d9cf8),
+        var(--fs-vi, #7c3aed),
+        var(--fs-mag, #c026d3)
+    );
     position: relative;
-    width: min(380px, 100%);
+    width: min(400px, 100%);
     max-height: calc(100dvh - 32px);
     overflow-y: auto;
-    padding: 26px 24px 20px;
-    border-radius: 22px;
-    background: rgba(var(--fs-glass-rgb, 13, 11, 23), 0.92);
-    border: 1px solid var(--fs-line2, rgba(255, 255, 255, 0.15));
+    padding: 2px;
+    border-radius: 26px;
+    background: var(--sng-grad);
     box-shadow:
-        0 30px 60px -20px #000,
-        0 0 0 1px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.12),
-        0 0 60px -30px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.6);
-    backdrop-filter: blur(18px);
+        0 0 34px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.55),
+        0 0 90px rgba(var(--fs-mag-rgb, 192, 38, 211), 0.22),
+        0 40px 90px -30px #000;
+    animation:
+        sng-spin 12s linear infinite,
+        card-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.inner {
+    position: relative;
+    overflow: hidden;
+    padding: 28px 26px 20px;
+    border-radius: 24px;
+    background: var(--fs-bg2, #0d0b17);
     color: var(--fs-fg, #f4f2fa);
     font-family: var(--fs-sans, "Inter", ui-sans-serif, system-ui, sans-serif);
     text-align: center;
-    animation: card-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* a hairline of the Block52 gradient along the top edge */
-.card::before {
+/* aurora inside the card, like the lobby behind the table */
+.inner::before,
+.inner::after {
     content: "";
     position: absolute;
-    top: 0;
-    left: 22px;
-    right: 22px;
-    height: 1px;
-    background: var(--fs-grad, linear-gradient(120deg, #c026d3, #7c3aed 50%, #3b82f6));
-    opacity: 0.9;
+    width: 260px;
+    height: 220px;
+    border-radius: 50%;
+    filter: blur(60px);
+    pointer-events: none;
+}
+
+.inner::before {
+    left: -110px;
+    top: -120px;
+    background: rgba(var(--fs-mag-rgb, 192, 38, 211), 0.38);
+}
+
+.inner::after {
+    right: -120px;
+    bottom: -130px;
+    background: rgba(var(--fs-blue-rgb, 59, 130, 246), 0.32);
+}
+
+.inner > * {
+    position: relative;
+    z-index: 1;
 }
 
 .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--fs-line2, rgba(255, 255, 255, 0.15));
     font-family: var(--fs-mono, "Geist Mono", ui-monospace, monospace);
-    font-size: 11px;
+    font-size: 10.5px;
+    font-weight: 600;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: var(--fs-vi-soft, #c4b5fd);
+    color: var(--fs-fg, #f4f2fa);
+}
+
+.beat {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--fs-good, #34d399);
+    box-shadow: 0 0 10px var(--fs-good, #34d399);
+    animation: beat 1.4s steps(1) infinite;
 }
 
 .buyIn {
-    margin-top: 10px;
+    margin-top: 18px;
     font-family: var(--fs-disp, "Unbounded", ui-sans-serif, system-ui, sans-serif);
-    font-size: 44px;
-    font-weight: 600;
+    font-size: 62px;
+    font-weight: 700;
     line-height: 1;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.045em;
+    background: linear-gradient(120deg, #f0abfc 0%, var(--fs-vi-soft, #c4b5fd) 45%, #93c5fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.55));
 }
 
 .buyInLabel {
-    margin-top: 6px;
-    font-size: 12px;
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
     color: var(--fs-muted, #9a95b0);
 }
 
 .tiles {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 20px;
+    margin-top: 22px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid var(--fs-line2, rgba(255, 255, 255, 0.15));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .tile {
-    padding: 10px 6px 9px;
-    border-radius: 12px;
-    background: var(--fs-panel, rgba(255, 255, 255, 0.035));
-    border: 1px solid var(--fs-line, rgba(255, 255, 255, 0.08));
+    padding: 13px 6px 12px;
+}
+
+.tile + .tile {
+    border-left: 1px solid var(--fs-line2, rgba(255, 255, 255, 0.15));
 }
 
 .tileLabel {
     font-size: 10px;
-    letter-spacing: 0.12em;
+    font-weight: 600;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--fs-muted, #9a95b0);
 }
 
 .tileValue {
-    margin-top: 4px;
-    font-family: var(--fs-mono, "Geist Mono", ui-monospace, monospace);
-    font-size: 15px;
+    margin-top: 5px;
+    font-family: var(--fs-disp, "Unbounded", ui-sans-serif, system-ui, sans-serif);
+    font-size: 17px;
     font-weight: 600;
+    letter-spacing: -0.03em;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .seats {
     display: flex;
     justify-content: center;
-    gap: 3px;
-    margin-top: 5px;
+    gap: 4px;
+    margin-top: 7px;
 }
 
 .seat {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.14);
 }
 
 .seatTaken {
-    background: var(--fs-vi-mid, #a78bfa);
-    box-shadow: 0 0 6px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.8);
+    background: linear-gradient(135deg, var(--fs-mag, #c026d3), var(--fs-blue, #3b82f6));
+    box-shadow: 0 0 8px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.9);
 }
 
 .fees {
     margin-top: 12px;
-    font-size: 12px;
+    font-family: var(--fs-mono, "Geist Mono", ui-monospace, monospace);
+    font-size: 11.5px;
     color: var(--fs-muted, #9a95b0);
 }
 
@@ -148,47 +226,61 @@
     border: 1px solid rgba(var(--fs-hot-rgb, 244, 114, 182), 0.3);
 }
 
+/* the concept's xl gradient button */
 .take {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
     width: 100%;
-    margin-top: 20px;
-    padding: 14px 16px;
+    height: 56px;
+    margin-top: 22px;
+    padding: 0 18px;
     border: 0;
-    border-radius: 14px;
-    background: var(--fs-grad, linear-gradient(120deg, #c026d3, #7c3aed 50%, #3b82f6));
+    border-radius: 15px;
+    background: linear-gradient(120deg, var(--fs-mag, #c026d3) 0%, var(--fs-vi, #7c3aed) 50%, var(--fs-blue, #3b82f6) 100%);
     color: #fff;
-    font-size: 15px;
-    font-weight: 600;
-    box-shadow: 0 12px 30px -12px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.9);
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    box-shadow:
+        0 12px 34px -10px rgba(var(--fs-vi-rgb, 124, 58, 237), 0.95),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
     cursor: pointer;
     transition:
-        filter 160ms ease,
-        transform 160ms ease;
+        transform 150ms ease,
+        box-shadow 200ms ease;
 }
 
 .take:hover:not(:disabled) {
-    filter: brightness(1.12);
     transform: translateY(-1px);
+    box-shadow:
+        0 16px 44px -8px rgba(var(--fs-mag-rgb, 192, 38, 211), 0.9),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.take:active:not(:disabled) {
+    transform: scale(0.97);
 }
 
 .take:focus-visible {
-    outline: 2px solid var(--fs-vi-soft, #c4b5fd);
+    outline: 2px solid var(--fs-cyan2, #4d9cf8);
     outline-offset: 3px;
 }
 
+/* can't take a seat: an outlined panel button, still in the family */
 .take:disabled {
     cursor: not-allowed;
-    background: var(--fs-panel2, rgba(255, 255, 255, 0.06));
-    color: var(--fs-muted, #9a95b0);
+    background: rgba(255, 255, 255, 0.06);
+    border: 1.5px solid var(--fs-line2, rgba(255, 255, 255, 0.15));
+    color: var(--fs-fg, #f4f2fa);
     box-shadow: none;
 }
 
 .takeShort:disabled {
     color: var(--fs-hot, #f472b6);
-    border: 1px solid rgba(var(--fs-hot-rgb, 244, 114, 182), 0.35);
+    border-color: rgba(var(--fs-hot-rgb, 244, 114, 182), 0.55);
+    background: rgba(var(--fs-hot-rgb, 244, 114, 182), 0.07);
 }
 
 .spinner {
@@ -211,8 +303,8 @@
     padding: 4px 2px;
     border: 0;
     background: none;
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 13.5px;
+    font-weight: 600;
     color: var(--fs-muted, #9a95b0);
     cursor: pointer;
     transition: color 160ms ease;
@@ -223,7 +315,7 @@
 }
 
 .link:focus-visible {
-    outline: 2px solid var(--fs-vi-soft, #c4b5fd);
+    outline: 2px solid var(--fs-cyan2, #4d9cf8);
     outline-offset: 2px;
     border-radius: 4px;
 }
@@ -233,14 +325,26 @@
     cursor: not-allowed;
 }
 
+@keyframes sng-spin {
+    to {
+        --sng-spin: 360deg;
+    }
+}
+
 @keyframes card-in {
     from {
         opacity: 0;
-        transform: translateY(8px) scale(0.98);
+        transform: translateY(10px) scale(0.97);
     }
     to {
         opacity: 1;
         transform: none;
+    }
+}
+
+@keyframes beat {
+    50% {
+        opacity: 0.35;
     }
 }
 
@@ -251,19 +355,19 @@
 }
 
 @media (max-height: 500px) {
-    .card {
+    .inner {
         padding: 16px 18px 12px;
     }
     .buyIn {
-        margin-top: 6px;
-        font-size: 32px;
+        margin-top: 10px;
+        font-size: 38px;
     }
     .tiles {
         margin-top: 12px;
     }
     .take {
+        height: 44px;
         margin-top: 12px;
-        padding: 10px 14px;
     }
     .links {
         margin-top: 8px;
@@ -272,6 +376,9 @@
 
 @media (prefers-reduced-motion: reduce) {
     .card {
+        animation: none;
+    }
+    .beat {
         animation: none;
     }
 }
