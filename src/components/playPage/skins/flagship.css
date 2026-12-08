@@ -880,7 +880,11 @@
 
 /* your two cards sit low on the plate so your bet stays in clear view above them
    (Dan, 12-08), and the plate is centred under them so neither card hangs off one side.
-   The big suit keeps its usual size and place in the corner. */
+   The big suit keeps its usual size and corner, lifted just enough to sit above the
+   plate instead of hiding behind it (Dan, 12-08: "don't lift it too much"). */
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card .fs-pip {
+    bottom: 31%;
+}
 [data-skin="flagship"] [data-part="hero-seat"] .badge-container {
     left: 50%;
     transform: translateX(-50%);
