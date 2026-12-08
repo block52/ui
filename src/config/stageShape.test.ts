@@ -13,6 +13,8 @@ import {
     FLAGSHIP_SEAT_BOX,
     FLAGSHIP_YOUR_BOX,
     FLAGSHIP_YOUR_BOX_PORTRAIT,
+    FLAGSHIP_BOTTOM_SEAT_BOX,
+    bottomSeatBox,
     inwardNormal,
     flagshipBoardKeepOut,
     STAGE_DIMS,
@@ -146,12 +148,12 @@ describe("flagship bets", () => {
     type Rect = { x0: number; x1: number; y0: number; y1: number; what: string };
     const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-    const layout = (width: number, height: number, size: 2 | 4 | 6 | 9) => {
+    const layout = (width: number, height: number, size: 2 | 4 | 6 | 9, heroSeated = true) => {
         setViewport(width, height);
         setStageShape("flagship");
         clearLayoutCache();
         const mode = width > height ? "desktop" : "mobile-portrait";
-        const { players, chips } = getLayoutPositions(size, mode);
+        const { players, chips } = getLayoutPositions(size, mode, heroSeated);
         const { tableWidth, tableHeight } = getStageDims();
         return { players, chips, tableWidth, tableHeight };
     };
@@ -200,6 +202,48 @@ describe("flagship bets", () => {
         const { players, chips } = layout(1920, 1080, 9);
         expect(parseFloat(chips[0].left)).toBeCloseTo(parseFloat(players[0].left), 0);
         expect(parseFloat(chips[0].top ?? "")).toBeLessThan(parseFloat(players[0].top) - FLAGSHIP_YOUR_BOX.up);
+    });
+
+    it("picks the bottom seat's box: your big cards when you sit, his small cards when you watch", () => {
+        expect(bottomSeatBox(false, true)).toBe(FLAGSHIP_YOUR_BOX);
+        expect(bottomSeatBox(false, false)).toBe(FLAGSHIP_BOTTOM_SEAT_BOX);
+        expect(bottomSeatBox(true, true)).toBe(FLAGSHIP_YOUR_BOX_PORTRAIT);
+        expect(bottomSeatBox(true, false)).toBe(FLAGSHIP_YOUR_BOX_PORTRAIT);
+        expect(FLAGSHIP_BOTTOM_SEAT_BOX.up).toBeLessThan(FLAGSHIP_YOUR_BOX.up);
+    });
+
+    it("while you watch, the bottom seat's bet sits lower, just clear of his own cards", () => {
+        for (const size of [2, 4, 6, 9] as const) {
+            const seated = layout(1920, 1080, size, true);
+            const watching = layout(1920, 1080, size, false);
+            const seatY = parseFloat(watching.players[0].top);
+            const watchBetY = parseFloat(watching.chips[0].top ?? "");
+            expect(parseFloat(watching.chips[0].left)).toBeCloseTo(parseFloat(watching.players[0].left), 0);
+            expect(watchBetY).toBeGreaterThan(parseFloat(seated.chips[0].top ?? ""));
+            expect(seatY - watchBetY).toBeGreaterThanOrEqual(FLAGSHIP_BOTTOM_SEAT_BOX.up + FLAGSHIP_BET_HALF_H);
+            // every other seat's bet is the same either way
+            watching.chips.slice(1).forEach((c, i) => {
+                expect(c.left).toBe(seated.chips[i + 1].left);
+                expect(c.top).toBe(seated.chips[i + 1].top);
+            });
+        }
+    });
+
+    it("keeps your phone bet where it was whether you sit or watch", () => {
+        const seated = layout(390, 844, 9, true);
+        const watching = layout(390, 844, 9, false);
+        expect(watching.chips[0]).toEqual(seated.chips[0]);
+    });
+
+    it("caches the sitting and watching layouts apart", () => {
+        setViewport(1920, 1080);
+        setStageShape("flagship");
+        clearLayoutCache();
+        const seated = getLayoutPositions(9, "desktop", true);
+        const watching = getLayoutPositions(9, "desktop", false);
+        expect(watching).not.toBe(seated);
+        expect(getLayoutPositions(9, "desktop", false)).toBe(watching);
+        expect(getLayoutPositions(9, "desktop")).toBe(seated);
     });
 
     it("points straight across on the sides and at the end's centre on the round ends", () => {
