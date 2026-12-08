@@ -1,4 +1,4 @@
-import { feltChord } from "./feltChord";
+import { stadiumClipPath, feltChord } from "./feltChord";
 
 // An 800 x 400 stadium: ends are half circles of radius 200 centred at x 300 and x 700, y 300.
 const felt = { left: 100, top: 100, width: 800, height: 400, radius: 250 };
@@ -30,5 +30,14 @@ describe("feltChord", () => {
         expect(feltChord(felt, 99, 101, 0)).toBeNull();
         expect(feltChord(felt, 100, 110, 250)).toBeNull();
         expect(feltChord({ ...felt, width: 0 }, 290, 310, 0)).toBeNull();
+    });
+});
+
+describe("stadiumClipPath", () => {
+    it("draws the line's stadium in the track's coordinates", () => {
+        expect(stadiumClipPath(600, -40, 300)).toBe('path("M 150 -40 H 450 A 150 150 0 0 1 450 260 H 150 A 150 150 0 0 1 150 -40 Z")');
+    });
+    it("keeps the ends round when the line is taller than it is wide", () => {
+        expect(stadiumClipPath(100, 0, 200)).toBe('path("M 50 0 H 50 A 50 50 0 0 1 50 200 H 50 A 50 50 0 0 1 50 0 Z")');
     });
 });

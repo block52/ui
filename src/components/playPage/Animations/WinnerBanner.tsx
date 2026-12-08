@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
-import { feltChord } from "../../../utils/feltChord";
+import { feltChord, feltLineBox, stadiumClipPath } from "../../../utils/feltChord";
 import { type BannerLane, winnerBannerFeltLane, winnerBannerLane, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
 import { measureBannerLaneInput, measureFeltLaneInput } from "../../../utils/winnerBannerLayout";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
@@ -60,10 +60,18 @@ const WinnerBanner: React.FC = () => {
         const pill = pillRef.current;
         if (!text || !track || !pill || typeof pill.animate !== "function") return;
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-        // Keep the roll inside the table's oval line: narrow the window to where the
-        // felt's edge crosses the banner's row, so the pill glides in and out behind it.
+        // Keep the roll inside the felt's thin inner line (its dashed ::after oval, Dan
+        // 12-08): the track spans that line edge to edge and is clipped to its exact
+        // stadium shape, so the pill slides out from under the line on one side and
+        // back under it on the other, never over a player.
         const felt = document.querySelector<HTMLElement>('[data-part="felt"]');
-        if (felt) {
+        const line = felt ? feltLineBox(felt) : null;
+        if (line) {
+            const row = track.getBoundingClientRect();
+            track.style.left = `${line.left}px`;
+            track.style.width = `${line.width}px`;
+            track.style.clipPath = stadiumClipPath(line.width, line.top - row.top, line.height);
+        } else if (felt) {
             const box = felt.getBoundingClientRect();
             const row = track.getBoundingClientRect();
             const chord = feltChord(

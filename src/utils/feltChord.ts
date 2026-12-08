@@ -39,3 +39,41 @@ export function feltChord(felt: FeltBox, bandTop: number, bandBottom: number, in
     const width = Math.round(right - left);
     return width > 0 ? { left: Math.round(left), width } : null;
 }
+
+export interface LineBox {
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+}
+
+/**
+ * The felt's thin inner line (its ::after oval), in viewport px. The insets are
+ * read in the felt's own px and scaled by however much the table stage is scaled.
+ * Null when the skin draws no such line.
+ */
+export function feltLineBox(felt: HTMLElement): LineBox | null {
+    const after = getComputedStyle(felt, "::after");
+    if (!after.content || after.content === "none" || after.position !== "absolute") return null;
+    const box = felt.getBoundingClientRect();
+    const scale = felt.offsetWidth > 0 ? box.width / felt.offsetWidth : 1;
+    const top = parseFloat(after.top) * scale;
+    const left = parseFloat(after.left) * scale;
+    const right = parseFloat(after.right) * scale;
+    const bottom = parseFloat(after.bottom) * scale;
+    if (![top, left, right, bottom].every(Number.isFinite)) return null;
+    const width = box.width - left - right;
+    const height = box.height - top - bottom;
+    return width > 0 && height > 0 ? { left: Math.round(box.left + left), top: Math.round(box.top + top), width: Math.round(width), height: Math.round(height) } : null;
+}
+
+/**
+ * A CSS clip-path for a stadium (fully rounded ends) `width` wide and `height`
+ * tall, starting `y` px below the clipped element's top: the shape of the felt's
+ * inner line, in the banner track's own coordinates.
+ */
+export function stadiumClipPath(width: number, y: number, height: number): string {
+    const r = Math.min(height, width) / 2;
+    const f = (n: number) => Math.round(n * 10) / 10;
+    return `path("M ${f(r)} ${f(y)} H ${f(width - r)} A ${f(r)} ${f(r)} 0 0 1 ${f(width - r)} ${f(y + height)} H ${f(r)} A ${f(r)} ${f(r)} 0 0 1 ${f(r)} ${f(y)} Z")`;
+}
