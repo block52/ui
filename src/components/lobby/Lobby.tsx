@@ -20,7 +20,6 @@ import {
     occupiedTables,
     similarOpenTable,
     toggleBand,
-    seatedTotal,
     type SizeBand,
     type StakeBand,
     type ScreenBox
@@ -44,6 +43,7 @@ import DeleteTableModal from "../modals/DeleteTableModal";
 import ForceCloseTableModal from "../modals/ForceCloseTableModal";
 import UpcomingEvents from "./UpcomingEvents";
 import LobbySide from "./LobbySide";
+import { useLiveNow } from "../../hooks/lobby/useLiveNow";
 import LevelCard from "./LevelCard";
 import LobbyFooter from "./LobbyFooter";
 import StakeTile, { ReadyTile } from "./StakeTile";
@@ -119,6 +119,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     }, [searchOpen]);
 
     const rawGames = useMemo(() => allGames.filter(g => isListedTable(g, nowMs)), [allGames, nowMs]);
+    const live = useLiveNow(rawGames);
     const games = useMemo(
         () =>
             filterLobbyGames(rawGames, {
@@ -192,7 +193,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 <div className={styles.tabBar}>
                     <span className={styles.liveLine}>
                         <span className={styles.dot} />
-                        {t("lobby.liveLine", { tables: rawGames.length, players: seatedTotal(rawGames) })}
+                        {live.ready ? t("lobby.liveLine", { tables: live.tables, players: live.players }) : t("lobby.liveNow")}
                     </span>
                     <div className={styles.tabs} role="group" aria-label={t("lobby.areas")}>
                         {LOBBY_TABS.map(tb => (
@@ -452,7 +453,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                         ))
                     )}
                 </div>
-                <LobbySide games={rawGames} />
+                <LobbySide games={rawGames} live={live} />
             </div>
 
             <LobbyFooter />
