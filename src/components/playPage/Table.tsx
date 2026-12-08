@@ -1013,7 +1013,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
         return () => setChatTableSkin(undefined);
     }, [tableStyle]);
     // The flagship skin brings its own phone table shape (a wide oval).
-    const tableLayout = useTableLayout((tableSize || 9) as 2 | 4 | 6 | 9, tableContainerRef, stageShapeFor(tableStyle));
+    const tableLayout = useTableLayout((tableSize || 9) as 2 | 4 | 6 | 9, tableContainerRef, stageShapeFor(tableStyle), isUserAlreadyPlaying);
     const { dealerSeat } = useDealerPosition();
 
     // Portrait phones get a decluttered UI + the vertical portrait stage —
