@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n}명 순위",
     "awards.loading": "폴드를 세는 중…",
     "awards.none": "아직 수상할 만큼 플레이한 사람이 없습니다.",
-    "awards.partial": "{n}명을 불러오지 못해 일부 어워드가 정확하지 않을 수 있습니다.",
     "awards.note": "체인에 기록된 모든 액션으로 순위를 매깁니다. 결정은 폴드, 체크, 콜, 벳, 레이즈입니다. 순위에는 결정 {decisions}회, 공격성 어워드에는 벳·레이즈·콜 {money}회, 승률 어워드에는 {hands}핸드가 필요합니다.",
     "settings.chipsHelp": "Marble은 사실적이고 Flat은 작은 크기에서 가장 선명합니다. 캐시 게임은 $와 ¢, 토너먼트는 포인트로 표시합니다.",
     "settings.autoMuck": "자동 머크",

@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n} 人がランクイン",
     "awards.loading": "フォールドを数えています…",
     "awards.none": "まだ受賞できるほどプレイした人はいません。",
-    "awards.partial": "{n} 人を読み込めなかったため、一部のアワードがずれている可能性があります。",
     "awards.note": "チェーンに記録された全アクションから集計。判断とはフォールド、チェック、コール、ベット、レイズのこと。ランク入りには {decisions} 回の判断、アグレッション系には {money} 回のベット・レイズ・コール、勝率系には {hands} ハンドが必要です。",
     "settings.chipsHelp": "Marbleは写実的で、Flatは小さいサイズで最も鮮明です。キャッシュは$と¢、トーナメントはポイントを表示します。",
     "settings.autoMuck": "オートマック",

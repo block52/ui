@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n} pelaajaa listalla",
     "awards.loading": "Lasketaan jokaista foldia…",
     "awards.none": "Kukaan ei ole vielä pelannut tarpeeksi voittaakseen mitään.",
-    "awards.partial": "{n} pelaajaa ei latautunut, joten osa palkinnoista voi olla pielessä.",
     "awards.note": "Järjestetty jokaisesta ketjuun kirjatusta toiminnosta. Päätös on fold, check, call, bet tai raise. Listalle pääsee {decisions} päätöksellä, aggressiopalkintoihin tarvitaan {money} betiä, raisea ja callia ja voittoprosenttipalkintoihin {hands} kättä.",
     "settings.chipsHelp": "Marmori on valokuvamainen; Tasainen on terävin pienissä koissa. Käteispeleissä näkyy $ ja ¢; turnauksissa pelkät pistearvot.",
     "settings.autoMuck": "Automaattinen muck",

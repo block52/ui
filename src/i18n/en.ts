@@ -423,7 +423,6 @@ export const en = {
     "awards.ranked": "{n} players ranked",
     "awards.loading": "Counting every fold…",
     "awards.none": "Nobody has played enough to win anything yet.",
-    "awards.partial": "{n} players couldn't be loaded, so some awards may be off.",
     "awards.note": "Ranked from every action recorded on chain. A decision is a fold, check, call, bet or raise. Players need {decisions} decisions to be ranked, {money} bets, raises and calls for the aggression awards, and {hands} hands for the win-rate awards.",
     "settings.chipsHelp": "Marble is photoreal; Flat is sharpest at small sizes. Cash games show $ and ¢; tournaments show plain point values.",
     "settings.autoMuck": "Auto Muck",

@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n} người chơi được xếp hạng",
     "awards.loading": "Đang đếm từng lần bỏ bài…",
     "awards.none": "Chưa ai chơi đủ để thắng gì.",
-    "awards.partial": "Không tải được {n} người chơi nên một số giải có thể lệch.",
     "awards.note": "Xếp hạng từ mọi hành động ghi trên chuỗi. Quyết định là bỏ bài, check, theo, cược hoặc tố. Cần {decisions} quyết định để được xếp hạng, {money} lần cược, tố và theo cho giải hung hăng, và {hands} ván cho giải tỉ lệ thắng.",
     "settings.chipsHelp": "Marble trông như thật; Flat sắc nét nhất ở cỡ nhỏ. Cash game hiện $ và ¢; giải đấu hiện điểm.",
     "settings.autoMuck": "Tự động giấu bài",

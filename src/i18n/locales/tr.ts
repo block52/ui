@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n} oyuncu sıralandı",
     "awards.loading": "Her fold sayılıyor…",
     "awards.none": "Henüz kimse bir şey kazanacak kadar oynamadı.",
-    "awards.partial": "{n} oyuncu yüklenemedi, bazı ödüller hatalı olabilir.",
     "awards.note": "Zincirde kaydedilen her işlemden sıralanır. Karar; fold, check, call, bet veya raise'dir. Sıralanmak için {decisions} karar, agresiflik ödülleri için {money} bet, raise ve call, kazanma oranı ödülleri için {hands} el gerekir.",
     "settings.chipsHelp": "Marble fotogerçekçidir; Flat küçük boyutlarda en nettir. Nakit oyunlar $ ve ¢, turnuvalar puan gösterir.",
     "settings.autoMuck": "Otomatik muck",

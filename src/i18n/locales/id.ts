@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n} pemain diperingkat",
     "awards.loading": "Menghitung setiap fold…",
     "awards.none": "Belum ada yang main cukup banyak untuk menang.",
-    "awards.partial": "{n} pemain gagal dimuat, beberapa penghargaan mungkin meleset.",
     "awards.note": "Diperingkat dari setiap aksi di chain. Keputusan adalah fold, check, call, bet, atau raise. Butuh {decisions} keputusan untuk masuk peringkat, {money} bet, raise, dan call untuk penghargaan agresivitas, dan {hands} hand untuk penghargaan tingkat menang.",
     "settings.chipsHelp": "Marble tampak nyata; Flat paling tajam pada ukuran kecil. Cash game menampilkan $ dan ¢; turnamen menampilkan poin.",
     "settings.autoMuck": "Muck otomatis",

@@ -410,7 +410,6 @@ const strings: Translations = {
     "awards.ranked": "{n} joueurs classés",
     "awards.loading": "On compte chaque fold…",
     "awards.none": "Personne n'a encore assez joué pour gagner quoi que ce soit.",
-    "awards.partial": "{n} joueurs n'ont pas pu être chargés, certaines récompenses peuvent être faussées.",
     "awards.note": "Classement tiré de chaque action enregistrée sur la chaîne. Une décision est un fold, check, call, mise ou relance. Il faut {decisions} décisions pour être classé, {money} mises, relances et calls pour les récompenses d'agressivité et {hands} mains pour celles de taux de victoire.",
     "settings.chipsHelp": "Marble est photoréaliste ; Flat est le plus net en petit format. Le cash affiche $ et ¢ ; les tournois, des points.",
     "settings.autoMuck": "Muck automatique",
