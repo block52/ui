@@ -146,10 +146,10 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 const chips = gameTypesIn(rawGames, tb);
                 const type = activeGameType(chips, prefs.types[tb]);
                 const list = gamesFor(games, tb, type);
-                return { tab: tb, chips, type, rows: groupStakeRows(treasuryOnly ? preferTreasuryTables(list, treasuryAddress) : list) };
+                return { tab: tb, chips, type, rows: groupStakeRows(treasuryOnly ? preferTreasuryTables(list, treasuryAddress) : list, live.isLive) };
             }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [tabs.join(","), rawGames, games, prefs.types, treasuryOnly]
+        [tabs.join(","), rawGames, games, prefs.types, treasuryOnly, live.isLive]
     );
     const [openStake, setOpenStake] = useState<string | null>(null);
     const [openFrom, setOpenFrom] = useState<ScreenBox | null>(null);
@@ -470,6 +470,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                     clubOf={clubOf}
                     isTreasury={gameId => rawGames.some(g => g.gameId === gameId && isTreasuryTable(g, treasuryAddress))}
                     nowMs={nowMs}
+                    isLive={live.isLive}
                     onPick={setPreviewId}
                     onClose={() => setOpenStake(null)}
                 />

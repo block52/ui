@@ -408,8 +408,11 @@ export interface StakeRow {
     open: number;
 }
 
-/** Group a section's tables into stake rows (all sizes together). */
-export const groupStakeRows = (games: GameWithFormat[]): StakeRow[] => {
+/**
+ * Group a section's tables into stake rows (all sizes together). `isLive` says which tables count as
+ * being played (the lobby passes useLiveNow's answer); seats taken still count towards open seats.
+ */
+export const groupStakeRows = (games: GameWithFormat[], isLive: (g: GameWithFormat) => boolean = () => true): StakeRow[] => {
     const map = new Map<string, GameWithFormat[]>();
     for (const g of games) map.set(stakeKeyOf(g), [...(map.get(stakeKeyOf(g)) ?? []), g]);
     return [...map.entries()].map(([key, tables]) => {
@@ -417,8 +420,8 @@ export const groupStakeRows = (games: GameWithFormat[]): StakeRow[] => {
         for (const t of tables) bySize.set(t.maxPlayers, [...(bySize.get(t.maxPlayers) ?? []), t]);
         const sizes = [...bySize.entries()]
             .sort(([a], [b]) => b - a)
-            .map(([size, list]) => ({ size, tables: list, seated: seatedTotal(list), inPlay: list.filter(isInPlay).length }));
-        return { key, sample: tables[0], sizes, seated: seatedTotal(tables), open: totalOpenSeats(tables) };
+            .map(([size, list]) => ({ size, tables: list, seated: seatedTotal(list.filter(isLive)), inPlay: list.filter(g => isInPlay(g) && isLive(g)).length }));
+        return { key, sample: tables[0], sizes, seated: seatedTotal(tables.filter(isLive)), open: totalOpenSeats(tables) };
     });
 };
 

@@ -31,3 +31,19 @@ describe("liveTotals", () => {
         expect(liveTotals([t("g", 3, "u2")], last, NOW)).toEqual({ tables: 1, players: 3 });
     });
 });
+
+describe("groupStakeRows with isLive", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { groupStakeRows } = require("./lobbyLayout");
+    it("counts players only at tables being played, but keeps taken seats out of the open count", () => {
+        const base = { gameFormat: "cash", gameVariant: "texas-holdem", smallBlind: "1", bigBlind: "2", status: "", maxPlayers: 6 };
+        const games = [
+            { ...base, gameId: "live", currentPlayers: 4 },
+            { ...base, gameId: "stale", currentPlayers: 5 }
+        ];
+        const [row] = groupStakeRows(games, (g: { gameId: string }) => g.gameId === "live");
+        expect(row.seated).toBe(4);
+        expect(row.sizes[0].inPlay).toBe(1);
+        expect(row.open).toBe(3);
+    });
+});

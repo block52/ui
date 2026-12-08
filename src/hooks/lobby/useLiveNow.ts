@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCosmosApi } from "../../context/CosmosApiContext";
 import type { GameWithFormat } from "../../utils/convertUtils";
-import { DEAD_AFTER_MS, lastActionMs, liveCandidates, liveKey, liveTotals } from "../../utils/liveNow";
+import { DEAD_AFTER_MS, LIVE_WINDOW_MS, lastActionMs, liveCandidates, liveKey, liveTotals } from "../../utils/liveNow";
 
 /** How often the lobby re-reads tables that might be in play. */
 export const LIVE_NOW_POLL_MS = 60_000;
@@ -15,7 +15,15 @@ const lastActionCache = new Map<string, number>();
  * Reads each seated table's public state (a few at a time), every minute while the lobby is open.
  * `ready` is false until the first pass has finished.
  */
-export const useLiveNow = (games: GameWithFormat[]): { tables: number; players: number; ready: boolean } => {
+export interface LiveNow {
+    tables: number;
+    players: number;
+    ready: boolean;
+    /** Is this table being played right now? False for every table until the first pass lands. */
+    isLive: (g: GameWithFormat) => boolean;
+}
+
+export const useLiveNow = (games: GameWithFormat[]): LiveNow => {
     const api = useCosmosApi();
     const [version, setVersion] = useState(0);
     const [ready, setReady] = useState(false);
@@ -60,5 +68,9 @@ export const useLiveNow = (games: GameWithFormat[]): { tables: number; players: 
     }, [api, seatedKey]);
 
     const totals = useMemo(() => liveTotals(games, lastActionCache, nowMs), [games, nowMs, version]); // eslint-disable-line react-hooks/exhaustive-deps
-    return { ...totals, ready };
+    const isLive = useCallback(
+        (g: GameWithFormat) => ready && nowMs - (lastActionCache.get(liveKey(g)) ?? 0) <= LIVE_WINDOW_MS,
+        [ready, nowMs, version] // eslint-disable-line react-hooks/exhaustive-deps
+    );
+    return { ...totals, ready, isLive };
 };
