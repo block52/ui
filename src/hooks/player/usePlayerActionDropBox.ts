@@ -1,10 +1,8 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useGameStateContext } from "../../context/GameStateContext";
 import { useGameEvents } from "../game/useGameEvents";
 import { ActionDTO, PlayerActionType, NonPlayerActionType } from "@block52/poker-vm-sdk";
 import { formatDisplayAmount, formatForSitAndGo, formatUSDCToSimpleDollars } from "@block52/poker-ui-core/utils/numberUtils";
 import { getStreetCommitTotalForAction } from "@block52/poker-ui-core/utils/raiseUtils";
-import { isTournamentFormat } from "@block52/poker-ui-core/utils/gameFormatUtils";
 import { isBlank, isEmpty } from "@block52/ui-sdk/helpers";
 import { useClosingBetPresentation } from "./useClosingBetPresentation";
 
@@ -57,7 +55,26 @@ const ACTION_DISPLAY_MAP: Record<string, string> = {
 // Actions that should NOT trigger the display (too frequent/not relevant).
 // A time-bank use is not a move: the seat's countdown must stay on screen, and
 // the alarm clock on the pill already shows the bank is armed (ui#944).
-const FILTERED_ACTIONS: string[] = ["join", "deal", "new-hand", NonPlayerActionType.TIME_BANK];
+// Nor does posting a blind, an ante or a missed blind (Dan, 12-08): the chips going
+// out already show it, so a "POST BB" pill only doubles up.
+const FILTERED_ACTIONS: string[] = [
+  "join",
+  "deal",
+  "new-hand",
+  NonPlayerActionType.TIME_BANK,
+  PlayerActionType.SMALL_BLIND,
+  PlayerActionType.BIG_BLIND,
+  NonPlayerActionType.DEAD_SMALL_BLIND,
+  NonPlayerActionType.ANTE,
+  NonPlayerActionType.POST
+];
+
+/**
+ * The word on a seat's action pill: CHECK, BET, CALL, RAISE, FOLD, ALL IN (Dan, 12-08).
+ * No amount: the chips that go out in front of the seat already show it, so the pill
+ * would only double up.
+ */
+export const actionBadgeWord = (action: string): string => ACTION_DISPLAY_MAP[action] || action.toUpperCase();
 
 /** Whether a recorded action shows the action badge on its seat. */
 export const showsActionBadge = (action: string): boolean => !FILTERED_ACTIONS.includes(action.toLowerCase());
@@ -134,16 +151,12 @@ export const getActionBadgeDisplay = (
  * the words leave with the pill, not before it.
  */
 export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay => {
-  // Tournament/SNG amounts are raw chips; cash amounts are USDC micro-units.
-  // gameState supplies previousActions for the street-total computation — the
-  // rendered track, i.e. the same committed frame the events came from.
-  const { gameState, gameFormat } = useGameStateContext();
-  const isTournament = isTournamentFormat(gameFormat);
-
   // Newest actions committed this frame (index-ordered; last is globally newest).
   const playerActedEvents = useGameEvents("playerActed");
   const closing = useClosingBetPresentation();
-  const forced = closing.phase === "off" ? undefined : closing.actionBySeat.get(seatIndex);
+  const closingAction = closing.phase === "off" ? undefined : closing.actionBySeat.get(seatIndex);
+  // A blind that closed the street gets no pill either.
+  const forced = closingAction && showsActionBadge(closingAction.action) ? closingAction : undefined;
 
   const [displayState, setDisplayState] = useState<PlayerActionDisplay>(HIDDEN);
 
@@ -177,7 +190,7 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
     if (forced) {
       heldClosingLabel.current = true;
       clearTimers();
-      const badge = getActionBadgeDisplay(forced, gameState?.previousActions ?? [], isTournament);
+      const badge = { action: actionBadgeWord(forced.action), amount: "" };
       setDisplayState({
         action: badge.action,
         amount: badge.amount,
@@ -205,7 +218,7 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
 
     // This seat performed the newest action — show it, then run the choreography.
     clearTimers();
-    const badge = getActionBadgeDisplay(latestAction, gameState?.previousActions ?? [], isTournament);
+    const badge = { action: actionBadgeWord(latestAction.action), amount: "" };
     setDisplayState({
       action: badge.action,
       amount: badge.amount,
@@ -215,10 +228,7 @@ export const usePlayerActionDropBox = (seatIndex: number): PlayerActionDisplay =
     });
 
     timersRef.current.push(setTimeout(fadeOut, SHOW_DURATION));
-    // previousActions is safe as a dep: a commit without new actions yields no
-    // playerActed events, so latestAction is null and the effect early-returns
-    // before it could disturb an in-progress badge.
-  }, [latestAction, seatIndex, isTournament, gameState?.previousActions, forced]);
+  }, [latestAction, seatIndex, forced]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Cleanup timeouts on unmount

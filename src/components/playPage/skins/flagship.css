@@ -1072,7 +1072,7 @@
    made the pill jump sideways and snap back. */
 [data-skin="flagship"] [data-part="seat"] .seat-banner-shell:has(.action-display-content) {
     top: auto;
-    bottom: calc(100% + 9px);
+    bottom: calc(100% + 1px); /* level with the avatar's lower half: clear of the dealer button on its top corner */
     width: max-content;
     height: auto;
     margin: 0;
@@ -1083,11 +1083,11 @@
 /* cards to the right of the avatar: the pill goes out to its left */
 [data-skin="flagship"] [data-part="seat"]:not([data-card-side="left"]) .seat-banner-shell:has(.action-display-content) {
     left: auto;
-    right: calc(50% + 35px);
+    right: calc(50% + 38px);
 }
 /* cards to the left: the pill goes out to its right */
 [data-skin="flagship"] [data-part="seat"][data-card-side="left"] .seat-banner-shell:has(.action-display-content) {
-    left: calc(50% + 35px);
+    left: calc(50% + 38px);
     right: auto;
 }
 /* you: your cards stand above your plate, so your pill comes out under it */
