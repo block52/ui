@@ -8,6 +8,7 @@ import {
     BELT_TOTAL_MS,
     type BannerLane,
     type BannerParts,
+    beltGap,
     beltStops,
     winnerBannerFeltLane,
     winnerBannerLane,
@@ -153,8 +154,10 @@ const WinnerBanner: React.FC = () => {
         const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
         win.style.setProperty("mask-image", edge);
         win.style.setProperty("-webkit-mask-image", edge);
-        // Items follow each other closely, like boxes on a belt.
-        strip.style.gap = `${2 * l + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        // Spaced so the pill only comes in once the wordmark's "o" has gone, and the
+        // wordmark only once the pill is as far gone (beltGap). The pill's scale doesn't
+        // change its layout box, so add back the part of it that spills into the gap.
+        strip.style.gap = `${beltGap(width, mark.width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
         const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
         const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
         // The real wordmark steps aside while its stand-in rides the belt.

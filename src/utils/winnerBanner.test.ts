@@ -1,4 +1,4 @@
-import { BELT_TOTAL_MS, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
+import { BELT_TOTAL_MS, beltGap, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
 
 describe("winnerBannerText", () => {
     it("returns null when there are no winners", () => {
@@ -148,5 +148,25 @@ describe("beltStops", () => {
 
     it("takes ride in + 5s hold + ride out", () => {
         expect(BELT_TOTAL_MS).toBe(7200);
+    });
+});
+
+describe("beltGap", () => {
+    it("brings the pill in only once the wordmark's 'o' has left the window", () => {
+        // 400px window, 300px wordmark: its "o" ends 106.2px in.
+        const gap = beltGap(400, 300);
+        expect(gap).toBe(206);
+        // Wordmark's left edge when the "o" has just gone off the left (window 0..400):
+        const markLeft = -300 * (177 / 500);
+        // ...the pill's front edge is then at the window's right edge.
+        expect(Math.round(markLeft + 300 + gap)).toBe(400);
+    });
+
+    it("leaves nothing of the wordmark showing while the pill is stopped in the middle", () => {
+        const width = 400, mark = 300, pill = 360;
+        const gap = beltGap(width, mark);
+        const pillLeft = width / 2 - pill / 2;
+        expect(pillLeft - gap).toBeLessThanOrEqual(0); // the wordmark's right edge is off the left
+        expect(pillLeft + pill + gap).toBeGreaterThanOrEqual(width); // the next one is off the right
     });
 });
