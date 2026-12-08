@@ -11,12 +11,17 @@
 
 /** One board card's width plus the gap between cards, in table px (85 + 8). */
 export const BOARD_CARD_PITCH_PX = 93;
-/** The flop's drop and fan, one animation: the pile lands by 30%, fans out 30%–62%. */
-export const FLOP_MOVE_MS = 1250;
+/**
+ * The flop's drop and fan, one animation: the pile lands by 300ms, rests, then
+ * fans out from 360ms to the end, all three cards together on one smooth
+ * ease-in-out, so they spread like a ribbon and reach their spots at the same
+ * moment (Dan, 12-08: no card shooting out ahead).
+ */
+export const FLOP_MOVE_MS = 900;
 /** When the first flop card (the one on the left) starts to turn over. */
-export const FLOP_FIRST_FLIP_MS = 820;
+export const FLOP_FIRST_FLIP_MS = 920;
 /** Gap between one flop card turning and the next. */
-export const FLOP_FLIP_GAP_MS = 180;
+export const FLOP_FLIP_GAP_MS = 150;
 /** How long one card takes to turn over. */
 export const FLIP_MS = 340;
 /** The turn's and the river's drop. */
