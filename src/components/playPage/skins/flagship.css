@@ -481,8 +481,8 @@
 [data-skin="flagship"] .fs-logo .fs-wordmark {
     position: absolute;
     left: 50%;
-    top: 72%;
-    width: 270px;
+    top: 69.5%; /* a little higher and smaller, so your bet sits clear under it (Dan, 12-08) */
+    width: 250px;
     aspect-ratio: 500 / 107;
     transform: translate(-50%, -50%);
     background: var(--fs-grad);
@@ -877,10 +877,14 @@
     width: auto !important;
 }
 
-/* your two cards stand on the plate (Dan, 12-08): only their bottom edge tucks behind
-   it, and the plate is centred under them, so neither card hangs off to one side */
-[data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] {
-    bottom: 92px;
+/* your two cards sit low on the plate so your bet stays in clear view above them
+   (Dan, 12-08), and the plate is centred under them so neither card hangs off one side.
+   The big suit sits higher and larger, so it shows above the plate. */
+[data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] .fs-card .fs-pip {
+    top: 27%;
+    bottom: auto;
+    right: 9%;
+    font-size: 62cqw;
 }
 [data-skin="flagship"] [data-part="hero-seat"] .badge-container {
     left: 50%;
