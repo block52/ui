@@ -19,7 +19,7 @@
     overflow: hidden;
     contain: layout paint;
     transform: translateZ(0); /* its own compositor layer */
-    z-index: 60;
+    z-index: 45; /* under any card and its backdrop (the sit-and-go join card is z 50) */
     pointer-events: none; /* never block the game underneath */
 }
 
@@ -102,7 +102,7 @@
 .b52-winner-belt {
     position: fixed;
     overflow: hidden;
-    z-index: 60;
+    z-index: 45; /* under any card and its backdrop (the sit-and-go join card is z 50) */
     pointer-events: none;
     -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
     mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
