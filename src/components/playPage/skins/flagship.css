@@ -1638,8 +1638,8 @@
 }
 
 /* ---------- the dealer's deal (utils/dealerDeal, Dan 12-07) ----------
-   Flop: three cards drop as one face-down pile on the first spot, are fanned out to
-   their spots, then turn over left to right (first, second, third).
+   Flop: three cards drop as one face-down pile on the first spot; the top card is fanned
+   out to the third spot and the middle one to the second, then turn over left to right (first, second, third).
    Turn and river: drop face down on their spot, then turn over. */
 [data-skin="flagship"] .card.fs-deal {
     height: 119px;
@@ -1649,10 +1649,11 @@
 [data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"] {
     animation: fs-deal-flop 1250ms cubic-bezier(0.25, 0.7, 0.25, 1) both;
 }
-/* the pile: the first card on top, so fanning slides the others out from under it */
-[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(1) { z-index: 3; }
+/* the pile, the way a dealer fans it (Dan, 12-08): the top card slides furthest, out to
+   the third spot, the middle one to the second, and the bottom card stays on the first */
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(1) { z-index: 1; }
 [data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(2) { z-index: 2; }
-[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(3) { z-index: 1; }
+[data-skin="flagship"] .card.fs-deal[data-deal-kind="flop"]:nth-child(3) { z-index: 3; }
 [data-skin="flagship"] .card.fs-deal[data-deal-kind="single"] {
     animation: fs-deal-drop 420ms cubic-bezier(0.3, 0.75, 0.3, 1) both;
 }
