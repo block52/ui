@@ -15,6 +15,7 @@ import {
     isListedTable,
     isTableCreator,
     isTreasuryTable,
+    preferTreasuryTables,
     othersAtLevel,
     occupiedTables,
     similarOpenTable,
@@ -124,12 +125,13 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 query,
                 stakes,
                 sizes,
-                treasuryOnly,
+                // Treasury tables only is applied per game type below, so it never empties a section.
+                treasuryOnly: false,
                 treasuryAddress,
                 hideFull,
                 hideEmpty
             }),
-        [rawGames, query, stakes, sizes, treasuryOnly, hideFull, hideEmpty]
+        [rawGames, query, stakes, sizes, hideFull, hideEmpty]
     );
     const counts = useMemo(() => tabCounts(rawGames), [rawGames]);
     // The areas switched on (Cash games, Sit & Go, Tournaments); several stack one under another.
@@ -142,10 +144,11 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
             tabs.map(tb => {
                 const chips = gameTypesIn(rawGames, tb);
                 const type = activeGameType(chips, prefs.types[tb]);
-                return { tab: tb, chips, type, rows: groupStakeRows(gamesFor(games, tb, type)) };
+                const list = gamesFor(games, tb, type);
+                return { tab: tb, chips, type, rows: groupStakeRows(treasuryOnly ? preferTreasuryTables(list, treasuryAddress) : list) };
             }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [tabs.join(","), rawGames, games, prefs.types]
+        [tabs.join(","), rawGames, games, prefs.types, treasuryOnly]
     );
     const [openStake, setOpenStake] = useState<string | null>(null);
     const [openFrom, setOpenFrom] = useState<ScreenBox | null>(null);

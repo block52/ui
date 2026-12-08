@@ -95,6 +95,17 @@ export interface LobbyFilter {
 export const passesShowFilters = (game: GameWithFormat, f: Pick<LobbyFilter, "hideFull" | "hideEmpty">): boolean =>
     !(f.hideFull && openSeats(game) <= 0) && !(f.hideEmpty && game.currentPlayers <= 0);
 
+/**
+ * "Treasury tables only" picks the treasury's own tables, but never empties the
+ * lobby: when none of these tables are the treasury's, all of them show instead
+ * (the live lobby showed "No tables here yet" with 19 cash tables open, 12-08).
+ */
+export const preferTreasuryTables = <T extends Pick<GameWithFormat, "creator">>(games: T[], treasuryAddress: string): T[] => {
+    if (!hasContent(treasuryAddress)) return games;
+    const own = games.filter(g => g.creator === treasuryAddress);
+    return own.length > 0 ? own : games;
+};
+
 /** All tables that pass the lobby filters. */
 export const filterLobbyGames = (games: GameWithFormat[], f: LobbyFilter): GameWithFormat[] =>
     games.filter(
