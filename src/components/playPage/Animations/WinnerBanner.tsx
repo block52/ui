@@ -38,6 +38,8 @@ const MARK_SELECTOR = ".fs-logo .fs-mark";
 const WORDMARK_L_FRACTION = 27 / 500;
 /** On the phone's small mark, the belt's soft edges (px), about as wide as the desktop's. */
 const MARK_TURN_PX = 7;
+/** Below this the pill's text gets too small to read on a phone, so it drops the hand name. */
+const MIN_READABLE_SCALE = 0.6;
 /** One steady speed for the whole slide, then it stops: no speeding up or creeping in at the end (Dan, 12-08). */
 const BELT_EASE = "linear";
 
@@ -169,6 +171,9 @@ const WinnerBanner: React.FC = () => {
         // and the pill shrinks to fit between them.
         const seats = Array.from(document.querySelectorAll('[data-part="seat"],[data-part="hero-seat"]'), el => el.getBoundingClientRect());
         const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
+        // Too tight to read with the hand name (a small phone): drop it, keep who won what.
+        const hand = pill.querySelector<HTMLElement>(".b52-winner-belt__hand");
+        if (hand && (room - 2 * turn) / pill.offsetWidth < MIN_READABLE_SCALE) hand.style.display = "none";
         scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
         pill.style.scale = String(scale);
         const width = Math.min(Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn, room);
