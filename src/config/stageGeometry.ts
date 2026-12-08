@@ -1000,7 +1000,7 @@ export interface FlagshipSeatBox {
 /** Another player: avatar and cards above the coordinate, the plate below it. */
 export const FLAGSHIP_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 84, down: 52 };
 /** You: your two big cards stand above your plate. */
-export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 156, down: 52 };
+export const FLAGSHIP_YOUR_BOX: FlagshipSeatBox = { halfW: 92, up: 146, down: 52 };
 /** The bottom-centre seat when you are not sitting in it (you spectate): his own small cards, ~115px tall, stand above his coordinate. */
 export const FLAGSHIP_BOTTOM_SEAT_BOX: FlagshipSeatBox = { halfW: 72, up: 118, down: 52 };
 /** You on the phone: bigger cards, and a clear gap between their tips and your bet. */

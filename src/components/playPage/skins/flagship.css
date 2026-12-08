@@ -648,7 +648,7 @@
 [data-skin="flagship"] [data-part="hero-seat"] [data-part="hole-cards"] {
     position: absolute;
     left: 50%;
-    bottom: 75px;
+    bottom: 63px; /* 12px lower (Dan, 12-08): your bet sits clear of the Block52 wordmark */
     transform: translateX(-50%);
     gap: 0;
     z-index: 0;
