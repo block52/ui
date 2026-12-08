@@ -286,6 +286,12 @@
     background: linear-gradient(180deg, transparent, rgba(var(--fs-bg-rgb), 0.92) 35%) !important;
     backdrop-filter: none !important;
 }
+/* desktop: your hand ("Pair of Jacks") is the same height as the turn pill it lines up with */
+@media (min-width: 1024px) {
+    [data-skin="flagship"]:not([data-orient="portrait"]) [data-part="hand-strength"] {
+        padding: 10px 14px !important;
+    }
+}
 /* desktop: your action buttons sit 30px higher, level with the chat and turn pills,
    not hard on the screen's bottom edge (Dan, 12-08) */
 @media (min-width: 1024px) {

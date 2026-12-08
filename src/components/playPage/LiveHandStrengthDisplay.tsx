@@ -22,14 +22,13 @@ const LiveHandStrengthDisplay: React.FC = () => {
         return null;
     }
 
-    // Sit clear of the action bar in both layouts: its height plus a small gap.
-    // Desktop's footer is 160px (hence 168px). On phones the on-demand action
-    // bar measures 161px once it is showing bet sizing, so the old 100px put
-    // this bubble INSIDE it — "A high" sat on top of the bet buttons (#684).
-    // Both offsets are the bar's own height + 8px; the phone one adds the home
-    // indicator, which the bar also pads for.
+    // Desktop: on the bottom row in the right-hand corner, level with the chat and
+    // turn pills on the left (38px up, Dan 12-08); the action buttons sit in the
+    // middle, clear of it. On phones the on-demand action bar spans the screen and
+    // measures 161px once it is showing bet sizing, so this bubble sits above it
+    // (the bar's height + 8px, plus the home indicator the bar also pads for; #684).
     const isCompactMobile = viewportMode === "mobile-portrait" || viewportMode === "mobile-landscape";
-    const bottomStyle = isCompactMobile ? { bottom: "calc(env(safe-area-inset-bottom) + 169px)" } : { bottom: "168px" };
+    const bottomStyle = isCompactMobile ? { bottom: "calc(env(safe-area-inset-bottom) + 169px)" } : { bottom: "38px" };
 
     return (
         <div data-part="hand-strength" style={bottomStyle} className="fixed right-4 bg-black/80 backdrop-blur-sm p-3 rounded-lg border border-blue-500/20 shadow-lg z-50">
