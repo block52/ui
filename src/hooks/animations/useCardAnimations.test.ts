@@ -78,6 +78,21 @@ describe("useCardAnimations", () => {
         expect(result.current.showThreeCards).toBe(true);
     });
 
+    it("puts the flop down together for the Flagship dealer deal (dealTogether)", () => {
+        const { result, rerender } = renderHook(() => useCardAnimations(undefined, { dealTogether: true }));
+        setCommunityCards(["AH", "KD", "2C"]);
+        setLatestItem(
+            makeItem(
+                [{ type: "roundAdvanced", from: TexasHoldemRound.PREFLOP, to: TexasHoldemRound.FLOP, newCommunityCards: ["AH", "KD", "2C"] }],
+                [dealHint(["AH", "KD", "2C"], TexasHoldemRound.FLOP)]
+            )
+        );
+        rerender();
+        expect(result.current.revealedSlots.slice(0, 3)).toEqual([false, false, false]);
+        act(() => jest.advanceTimersByTime(100));
+        expect(result.current.revealedSlots.slice(0, 3)).toEqual([true, true, true]);
+    });
+
     it("acks the bus when the last card's drop completes (Phase 5)", () => {
         const { result, rerender } = renderHook(() => useCardAnimations());
 

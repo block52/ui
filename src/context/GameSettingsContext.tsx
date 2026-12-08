@@ -10,6 +10,7 @@
 
 import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
 import { parseAutoRebuyMode, type AutoRebuyMode } from "../utils/autoRebuy";
+import { parsePreferredSeat, storePreferredSeat, type PreferredSeat } from "../utils/preferredSeat";
 import { findChipStyle } from "@block52/poker-ui-core/config/chipSets";
 import { getAutoDealEnabled, getAutoPostBlindsEnabled, getAutoNewHandEnabled, getAutoFoldEnabled, getCallClockEnabled } from "../utils/urlParams";
 import { isNullish } from "@block52/ui-sdk/helpers";
@@ -23,6 +24,8 @@ const LS_KEY_CALL_CLOCK = "setting_callclock";
 const LS_KEY_TURN_SOUND = "setting_turnsound";
 const LS_KEY_PLAYER_ACTION_SOUNDS = "setting_playeractionsounds";
 const LS_KEY_SEAT_AT_BOTTOM = "setting_seatatbottom";
+/** Where on the table you always see yourself (ui#1032); replaces the 6 o'clock switch, which it reads once. */
+const LS_KEY_PREFERRED_SEAT = "setting_preferredseat";
 const LS_KEY_STACKS_BB_CASH = "setting_stacksbbcash";
 const LS_KEY_STACKS_BB_TOURNAMENT = "setting_stacksbbtournament";
 const LS_KEY_SITIN_OPTIONS = "setting_sitinoptions";
@@ -52,7 +55,8 @@ export interface GameSettings {
     callClock: boolean;
     turnNotificationSound: boolean;
     playerActionSounds: boolean;
-    seatAtBottom: boolean;
+    /** The spot you always see yourself at (utils/preferredSeat), or null to not turn the table. Desktop only; phones use 6 o'clock. */
+    preferredSeat: PreferredSeat;
     // Show every stack in big blinds instead of $ (cash) / chips (tournaments),
     // chosen separately per format (ui#895). Both OFF by default.
     stacksInBBCash: boolean;
@@ -93,7 +97,7 @@ export interface GameSettingsContextValue extends GameSettings {
     toggleCallClock: () => void;
     toggleTurnNotificationSound: () => void;
     togglePlayerActionSounds: () => void;
-    toggleSeatAtBottom: () => void;
+    setPreferredSeat: (seat: PreferredSeat) => void;
     toggleStacksInBBCash: () => void;
     toggleStacksInBBTournament: () => void;
     toggleSitInOptions: () => void;
@@ -132,8 +136,8 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
     const [playerActionSounds, setPlayerActionSounds] = useState<boolean>(() =>
         readBoolSetting(LS_KEY_PLAYER_ACTION_SOUNDS, true)
     );
-    const [seatAtBottom, setSeatAtBottom] = useState<boolean>(() =>
-        readBoolSetting(LS_KEY_SEAT_AT_BOTTOM, true)
+    const [preferredSeat, setPreferredSeatState] = useState<PreferredSeat>(() =>
+        parsePreferredSeat(localStorage.getItem(LS_KEY_PREFERRED_SEAT), localStorage.getItem(LS_KEY_SEAT_AT_BOTTOM))
     );
     const [stacksInBBCash, setStacksInBBCash] = useState<boolean>(() => readBoolSetting(LS_KEY_STACKS_BB_CASH, false));
     const [stacksInBBTournament, setStacksInBBTournament] = useState<boolean>(() => readBoolSetting(LS_KEY_STACKS_BB_TOURNAMENT, false));
@@ -218,12 +222,9 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         });
     }, []);
 
-    const toggleSeatAtBottom = useCallback(() => {
-        setSeatAtBottom(prev => {
-            const next = !prev;
-            localStorage.setItem(LS_KEY_SEAT_AT_BOTTOM, String(next));
-            return next;
-        });
+    const setPreferredSeat = useCallback((seat: PreferredSeat) => {
+        localStorage.setItem(LS_KEY_PREFERRED_SEAT, storePreferredSeat(seat));
+        setPreferredSeatState(seat);
     }, []);
 
     const toggleStacksInBBCash = useCallback(() => {
@@ -303,7 +304,7 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             callClock,
             turnNotificationSound,
             playerActionSounds,
-            seatAtBottom,
+            preferredSeat,
             stacksInBBCash,
             stacksInBBTournament,
             sitInOptions,
@@ -321,7 +322,7 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             toggleCallClock,
             toggleTurnNotificationSound,
             togglePlayerActionSounds,
-            toggleSeatAtBottom,
+            setPreferredSeat,
             toggleStacksInBBCash,
             toggleStacksInBBTournament,
             toggleSitInOptions,
@@ -341,7 +342,7 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             callClock,
             turnNotificationSound,
             playerActionSounds,
-            seatAtBottom,
+            preferredSeat,
             stacksInBBCash,
             stacksInBBTournament,
             sitInOptions,
@@ -358,7 +359,7 @@ export const GameSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
             toggleAutoMuck,
             toggleTurnNotificationSound,
             togglePlayerActionSounds,
-            toggleSeatAtBottom,
+            setPreferredSeat,
             toggleStacksInBBCash,
             toggleStacksInBBTournament,
             toggleSitInOptions,
