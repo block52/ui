@@ -32,7 +32,9 @@ export interface UseTableLayoutReturn {
 export const useTableLayout = (
     tableSize: TableSize,
     containerRef?: RefObject<HTMLDivElement | null>,
-    shape: StageShape = "standard"
+    shape: StageShape = "standard",
+    /** You sit at this table (the bottom-centre seat is yours); false while you watch. */
+    heroSeated = true
 ): UseTableLayoutReturn => {
     // The stage shape lives in the geometry engine (it picks the felt and seat
     // ring); set it before anything below reads positions. Idempotent.
@@ -130,9 +132,9 @@ export const useTableLayout = (
     // flip must recompute positions even when tableSize/container are unchanged.
     // Bets (and the dealer button beside them, ui#835) sit under or above
     // their own seat, centred on it.
-    // Keyed only on (tableSize, viewportMode) and cached per pair in
+    // Keyed only on (tableSize, viewportMode, heroSeated) and cached per combo in
     // stageGeometry, so game-state ticks never recompute placements.
-    const positions = useMemo(() => getLayoutPositions(tableSize, viewportMode), [tableSize, viewportMode, shape]);
+    const positions = useMemo(() => getLayoutPositions(tableSize, viewportMode, heroSeated), [tableSize, viewportMode, shape, heroSeated]);
 
     const { width: cw, height: ch } = containerSize;
 
