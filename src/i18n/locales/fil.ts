@@ -191,6 +191,8 @@ const strings: Translations = {
     "banner.withHand": "{won} gamit ang {hand}",
     "banner.split": "Hati ang pot — {shares}",
     "banner.seatAmount": "Upuan {seat} {amount}",
+    "banner.seat": "Upuan {seat}",
+    "banner.wins": "nanalo ng {amount}",
     "banner.potToSeat": "{pot} {amount} sa upuan {seat}",
     "banner.potSplit": "{pot} hati: {shares}",
     "banner.mainPot": "Main pot",

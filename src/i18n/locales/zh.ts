@@ -191,6 +191,8 @@ const strings: Translations = {
     "banner.withHand": "{won},牌型:{hand}",
     "banner.split": "平分底池:{shares}",
     "banner.seatAmount": "{seat} 号座位 {amount}",
+    "banner.seat": "{seat} 号座位",
+    "banner.wins": "赢得 {amount}",
     "banner.potToSeat": "{pot} {amount} 归 {seat} 号座位",
     "banner.potSplit": "{pot} 平分:{shares}",
     "banner.mainPot": "主池",
