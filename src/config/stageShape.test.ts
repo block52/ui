@@ -16,6 +16,8 @@ import {
     FLAGSHIP_BOTTOM_SEAT_BOX,
     bottomSeatBox,
     inwardNormal,
+    keepBetInsideLine,
+    outsideFeltLine,
     flagshipBoardKeepOut,
     STAGE_DIMS,
     clearLayoutCache,
@@ -406,5 +408,23 @@ describe("Chip and a Chair stage", () => {
         clearLayoutCache();
         const t = parse(getTableTransform(calculateZoom(9, 390, 790), 9, 390, 790));
         expect(t.ty + getContentBounds(9).centerY * t.zoom).toBeCloseTo((790 - CHIPCHAIR_PORTRAIT_DOCK) / 2, 0);
+    });
+});
+
+describe("flagship bets stay inside the felt's inner line (Dan, 12-08)", () => {
+    it("measures the stadium: inside is negative, outside positive", () => {
+        expect(outsideFeltLine(500, 250, 1000, 500)).toBeLessThan(0);
+        expect(outsideFeltLine(500, 40, 1000, 500)).toBeGreaterThan(0);
+        expect(Math.round(outsideFeltLine(500, 60, 1000, 500))).toBe(0);
+    });
+
+    it("slides a bet that crosses the line in along its normal until the whole group is inside", () => {
+        const [x, y] = keepBetInsideLine(500, 62, 0, 1, 1000, 500);
+        expect(x).toBe(500);
+        expect(outsideFeltLine(x, y - 16, 1000, 500)).toBeLessThanOrEqual(-8);
+    });
+
+    it("leaves a bet already inside where it is", () => {
+        expect(keepBetInsideLine(500, 250, 0, 1, 1000, 500)).toEqual([500, 250]);
     });
 });

@@ -412,15 +412,16 @@ const FLAGSHIP_LANDSCAPE_SEAT_COORDS: Record<number, [number, number][]> = {
     // The top seat(s) sit 30 higher (was 292 / 297.1), clear of the pot, so their bets have room (Dan, 12-08)
     2: [[800, 916], [800, 262]],
     4: [[800, 916], [296.6, 574.2], [800, 262], [1303.4, 574.2]],
-    6: [[800, 916], [382, 775.3], [380.2, 372.7], [800, 262], [1219.8, 372.7], [1218, 775.3]],
+    // the upper side seats sit 24 higher (was 372.7), out on the rail's corner, not in on the felt (Dan, 12-08)
+    6: [[800, 916], [382, 775.3], [380.2, 348.7], [800, 262], [1219.8, 348.7], [1218, 775.3]],
     9: [
         [800, 916],
         [508.5, 840.6],
         [306.8, 648.9],
-        [380.2, 372.7],
+        [380.2, 348.7],
         [648.5, 267.1],
         [951.5, 267.1],
-        [1219.8, 372.7],
+        [1219.8, 348.7],
         [1293.2, 648.9],
         [1091.5, 840.6]
     ]
@@ -1046,6 +1047,47 @@ export function inwardNormal(x: number, y: number, tableWidth: number, tableHeig
 }
 
 /**
+ * The faint inner line on the Flagship felt (felt::after, inset 12% 9%), in
+ * table-div pixels: a stadium. A bet should sit inside it, never across it
+ * (Dan, 12-08).
+ */
+export const FLAGSHIP_FELT_LINE_INSET = { x: 0.09, y: 0.12 };
+/** Half the size of a typical bet group (chips plus "1,250"), and the gap it keeps inside the line. */
+const BET_IN_LINE_HALF_W = 44;
+const BET_IN_LINE_HALF_H = 16;
+const BET_LINE_MARGIN = 8;
+
+/** How far (px) a point sits outside the felt's inner line; negative = inside. */
+export function outsideFeltLine(x: number, y: number, tableWidth: number, tableHeight: number): number {
+    const left = tableWidth * FLAGSHIP_FELT_LINE_INSET.x;
+    const right = tableWidth - left;
+    const top = tableHeight * FLAGSHIP_FELT_LINE_INSET.y;
+    const bottom = tableHeight - top;
+    const radius = (bottom - top) / 2;
+    const cy = (top + bottom) / 2;
+    const cx = Math.min(Math.max(x, left + radius), right - radius);
+    return Math.hypot(x - cx, y - cy) - radius;
+}
+
+/** Slide a bet in along (nx, ny) until its whole group sits inside the felt's inner line. */
+export function keepBetInsideLine(x: number, y: number, nx: number, ny: number, tableWidth: number, tableHeight: number): [number, number] {
+    const worst = (px: number, py: number) =>
+        Math.max(
+            outsideFeltLine(px - BET_IN_LINE_HALF_W, py - BET_IN_LINE_HALF_H, tableWidth, tableHeight),
+            outsideFeltLine(px + BET_IN_LINE_HALF_W, py - BET_IN_LINE_HALF_H, tableWidth, tableHeight),
+            outsideFeltLine(px - BET_IN_LINE_HALF_W, py + BET_IN_LINE_HALF_H, tableWidth, tableHeight),
+            outsideFeltLine(px + BET_IN_LINE_HALF_W, py + BET_IN_LINE_HALF_H, tableWidth, tableHeight)
+        );
+    let px = x;
+    let py = y;
+    for (let step = 0; step < 200 && worst(px, py) > -BET_LINE_MARGIN; step++) {
+        px += nx;
+        py += ny;
+    }
+    return [px, py];
+}
+
+/**
  * The flagship's bet spots: every bet goes straight out in front of its player
  * (along the rim's inward normal), just far enough to clear that player's own
  * avatar, cards and plate, for the widest bet. You are the seat alone at the
@@ -1072,8 +1114,10 @@ export function placeBetSpotsInFront(
         const vertical = ny < 0 ? box.up : box.down;
         const along = Math.abs(ny) > 1e-6 ? (vertical + FLAGSHIP_BET_HALF_H + BET_GAP) / Math.abs(ny) : Infinity;
         const d = Math.min(across, along);
-        const x = sx + nx * d;
-        let y = sy + ny * d;
+        // In front of the player, then in far enough to sit inside the felt's inner line
+        // (the seat at 6 o'clock keeps its agreed spot under the wordmark).
+        const [x, inY] = isYou ? [sx + nx * d, sy + ny * d] : keepBetInsideLine(sx + nx * d, sy + ny * d, nx, ny, tableWidth, tableHeight);
+        let y = inY;
         // A side seat level with the board: slide the bet straight up or down,
         // whichever is shorter, until it clears the board.
         const board = flagshipBoardKeepOut(tableWidth, tableHeight);
