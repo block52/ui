@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isNullish } from "@block52/ui-sdk/helpers";
 import { useCosmosApi } from "../../context/CosmosApiContext";
 import type { GameWithFormat } from "../../utils/convertUtils";
 import { DEAD_AFTER_MS, LIVE_WINDOW_MS, lastActionMs, liveCandidates, liveKey, liveTotals } from "../../utils/liveNow";
@@ -39,7 +40,7 @@ export const useLiveNow = (games: GameWithFormat[]): LiveNow => {
             const now = Date.now();
             const toRead = liveCandidates(gamesRef.current).filter(g => {
                 const at = lastActionCache.get(liveKey(g));
-                return at === undefined || now - at < DEAD_AFTER_MS;
+                return isNullish(at) || now - at < DEAD_AFTER_MS;
             });
             for (let i = 0; i < toRead.length && !stopped; i += PARALLEL) {
                 await Promise.all(

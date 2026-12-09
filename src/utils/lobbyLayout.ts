@@ -103,7 +103,7 @@ export const passesShowFilters = (game: GameWithFormat, f: Pick<LobbyFilter, "hi
 export const preferTreasuryTables = <T extends Pick<GameWithFormat, "creator">>(games: T[], treasuryAddress: string): T[] => {
     if (!hasContent(treasuryAddress)) return games;
     const own = games.filter(g => g.creator === treasuryAddress);
-    return own.length > 0 ? own : games;
+    return hasElements(own) ? own : games;
 };
 
 /** All tables that pass the lobby filters. */
