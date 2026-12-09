@@ -428,3 +428,20 @@ describe("flagship bets stay inside the felt's inner line (Dan, 12-08)", () => {
         expect(keepBetInsideLine(500, 250, 0, 1, 1000, 500)).toEqual([500, 250]);
     });
 });
+
+describe("flagship: the top seat's bet sits halfway between his plate and the pot (Dan, 12-08)", () => {
+    it("gives the top seat's bet even room above and below, on a 6-max desktop table", () => {
+        setViewport(1440, 900);
+        setStageShape("flagship");
+        clearLayoutCache();
+        const layout = getLayoutPositions(6, "desktop", false);
+        const seat = parseFloat(layout.players[3].top ?? "0");
+        const bet = parseFloat(layout.chips[3].top ?? "0");
+        const plateBottom = seat + 70;
+        const potTop = 250 - 102;
+        const above = bet - FLAGSHIP_BET_HALF_H - plateBottom;
+        const below = potTop - (bet + FLAGSHIP_BET_HALF_H);
+        expect(above).toBeGreaterThanOrEqual(20);
+        expect(Math.abs(above - below)).toBeLessThanOrEqual(2);
+    });
+});
