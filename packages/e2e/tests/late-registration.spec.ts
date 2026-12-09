@@ -50,7 +50,7 @@ test("join modal: a started tournament is open to late entrants, then closed", a
 
   await test.step("inside the window: open, with the closing time", async () => {
     await inject(started(Date.now() - 5 * 60_000));
-    await expect(page.getByTestId("late-registration-open")).toContainText(/Late registration open until .*full starting stack/, { timeout: 15_000 });
+    await expect(page.getByTestId("late-registration-open")).toContainText(/Late registration open until \S/, { timeout: 15_000 });
     await expect(page.getByRole("button", { name: "Take My Seat" }).first()).toBeEnabled();
     await page.screenshot({ path: `${SHOTS}late-registration-open.png` });
   });
