@@ -172,6 +172,7 @@ import { useGameStateSounds } from "../../hooks/notifications/useGameStateSounds
 import NoWalletOverlay from "./NoWalletOverlay";
 import SngPayoutPanel from "./SngPayoutPanel";
 import ProvablyFairPanel from "./ProvablyFair/ProvablyFairPanel";
+import { TopUpChip } from "./TopUpChip";
 import { DEFAULT_PREFERRED_SEAT, tableRotation } from "../../utils/preferredSeat";
 
 
@@ -1016,7 +1017,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
         return () => setChatTableSkin(undefined);
     }, [tableStyle]);
     // The flagship skin brings its own phone table shape (a wide oval).
-    const tableLayout = useTableLayout((tableSize || 9) as 2 | 4 | 6 | 9, tableContainerRef, stageShapeFor(tableStyle));
+    const tableLayout = useTableLayout((tableSize || 9) as 2 | 4 | 6 | 9, tableContainerRef, stageShapeFor(tableStyle), isUserAlreadyPlaying);
     const { dealerSeat } = useDealerPosition();
 
     // Portrait phones get a decluttered UI + the vertical portrait stage —
@@ -1561,6 +1562,18 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     stakes={blindsLabel(formattedValues.smallBlindFormatted, formattedValues.bigBlindFormatted, formattedValues.isTournamentStyle)}
                     tools={
                         <>
+                            {id && isCurrentUserSeated && !formattedValues.isTournamentStyle && (
+                                <TopUpChip
+                                    tableId={id}
+                                    network={currentNetwork}
+                                    legalActions={playerLegalActions}
+                                    currentStack={currentPlayerData?.stack || "0"}
+                                    minBuyIn={gameOptions?.minBuyIn || "0"}
+                                    maxBuyIn={gameOptions?.maxBuyIn || "0"}
+                                    walletBalance={accountBalance}
+                                    onToppedUp={fetchAccountBalance}
+                                />
+                            )}
                             {id && <ProvablyFairBadge tableId={id} handNumber={handNumber} tableName={gameName} compact />}
                             {radioSlot}
                             {id && (
@@ -1894,12 +1907,14 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
             )}
 
             {/* Table chat (block52-chat#1): chat box with Quick chat stickers and settings.
-                Hidden in replay mode (a read-only view of a past hand). */}
+                Hidden in replay mode (a read-only view of a past hand).
+                No table chat on phones for now (Dan, 12-07): the box covered your chips and
+                buttons. It comes back once the phone layout has a proper place for it. */}
             {/* Desktop: the chat pill sits in the bottom-left corner, under the turn/status
                 column (PlayerActionButtons) beside it on the same line (ui#1032). The open
                 panel is lifted to clear that column. */}
-            {!isReplayMode && (
-                <div style={isCompactMobile ? undefined : chatCornerStyle(sideColumnHeight)}>
+            {!isReplayMode && !isCompactMobile && (
+                <div style={chatCornerStyle(sideColumnHeight)}>
                     <TableChatBox players={chatPlayers} />
                 </div>
             )}
@@ -1929,6 +1944,7 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                     walletBalance={accountBalance}
                     isCurrentUserSeated={isCurrentUserSeated}
                     isTableFull={isTableFull}
+                    hideTopUpButton={usesFlagshipLayout(tableStyle)}
                     statusSlot={
                         usesFlagshipLayout(tableStyle) && !isCompactMobile ? (
                             <TurnStatusLabel inline nextToAct={isGameInProgress ? nextToAct : 0} mySeat={currentUserSeat} />

@@ -48,6 +48,8 @@ export interface PlayerActionButtonsProps {
     walletBalance: string;
     isCurrentUserSeated: boolean;
     isTableFull: boolean;
+    /** The Flagship-style skins buy chips from the top-up chip in their top tools (ui#1031), so no floating button. */
+    hideTopUpButton?: boolean;
     /** Shown at the top of the desktop left column (the flagship's turn status), so the column stacks without overlap. */
     statusSlot?: React.ReactNode;
     /** Desktop: the left column of status and sit-out boxes, so the chat can sit above it. */
@@ -73,12 +75,15 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     walletBalance,
     isCurrentUserSeated,
     isTableFull,
+    hideTopUpButton = false,
     statusSlot,
     sideColumnRef
 }) => {
     const { t } = useLanguage();
     const isCompact = isMobile || isMobileLandscape || isCompactMobile;
-    const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-[18px] left-[56px]"; // desktop: beside the chat pill (36px at left 10px), on its baseline
+    // Desktop: the top-left corner under the top bar, on the chat pill's left edge (10px).
+    const SIT_OUT_PANEL_POSITION = "top-[54px] left-[10px]";
+    const positionClass = isMobileLandscape ? "bottom-2 left-2" : isMobile ? "bottom-[260px] right-4" : "bottom-[38px] left-[56px]"; // desktop: beside the chat pill (36px at left 10px), on its baseline, 38px up (Dan, 12-08)
     // Compact phones: panels sit above the on-demand action bar's zone, clear of
     // the home-indicator safe area; the bar style is for content that can never
     // coexist with the action bar (waiting/spectating).
@@ -158,7 +163,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     // On portrait phones the top-up entry lives in the hamburger menu
     // (MobileTableHeader) — the floating button is landscape/desktop only.
     const buyChipsElement =
-        !isCompactMobile && isCurrentUserSeated && tableId && !isSNG ? (
+        !isCompactMobile && !hideTopUpButton && isCurrentUserSeated && tableId && !isSNG ? (
             <div data-part="side-actions" className={`fixed z-30 ${buyChipsPositionClass}`}>
                 <BuyChipsButton
                     tableId={tableId}
@@ -182,7 +187,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     // instead) and center the panel above the action-bar zone. Panels that can
     // never coexist with the action bar (waiting-for-players — no hand, no
     // legal actions) pass atBar to sit at bar level, OUTSIDE the felt.
-    const seatedFrame = (panel: React.ReactNode, opts?: { atBar?: boolean }) =>
+    const seatedFrame = (panel: React.ReactNode, opts?: { atBar?: boolean; topLeft?: boolean }) =>
         isCompactMobile ? (
             <>
                 {buyChipsElement}
@@ -197,8 +202,15 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                 {buyChipsElement}
                 <div ref={sideColumnRef} data-part="side-actions" className={`fixed z-30 ${positionClass} flex flex-col gap-2`}>
                     {statusSlot}
-                    {panel}
+                    {!opts?.topLeft && panel}
                 </div>
+                {/* Desktop: the sit-out boxes sit in the top-left corner, under the top bar
+                    (Dan, 12-08), leaving the turn/waiting pill alone beside the chat. */}
+                {opts?.topLeft && panel && (
+                    <div data-part="sit-out-panel" className={`fixed z-30 ${SIT_OUT_PANEL_POSITION}`}>
+                        {panel}
+                    </div>
+                )}
             </>
         );
 
@@ -345,7 +357,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                         </span>
                     </label>
                 </div>
-            );
+            , { topLeft: true });
 
         case "waiting-for-players":
             // Compact phones: an inline status chip, not a panel — placed at bar
