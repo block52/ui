@@ -7,9 +7,8 @@ import type { UseTableLayoutReturn } from "../../../../hooks/game/useTableLayout
 jest.mock("../../Players/Player", () => ({ __esModule: true, default: (p: { index: number }) => <div data-testid={`player-${p.index}`} /> }));
 jest.mock("../../Players/OppositePlayer", () => ({ __esModule: true, default: (p: { index: number }) => <div data-testid={`opponent-${p.index}`} /> }));
 jest.mock("../../Players/VacantPlayer", () => ({ __esModule: true, default: (p: { index: number }) => <div data-testid={`vacant-${p.index}`} /> }));
-jest.mock("../../Animations/TurnAnimation", () => ({ __esModule: true, default: () => null }));
-jest.mock("../../Animations/WinAnimation", () => ({ __esModule: true, default: () => null }));
 jest.mock("../../../../context/GameSettingsContext", () => ({ useGameSettings: () => ({ winCelebration: false }) }));
+jest.mock("../../../../context/GameStateContext", () => ({ useGameStateContext: () => ({ gameState: undefined, gameFormat: "cash" }) }));
 
 const layoutFor = (size: 2 | 4 | 6 | 9): UseTableLayoutReturn => {
     const seats = getSeatPositions(size);
