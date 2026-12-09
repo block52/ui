@@ -107,7 +107,7 @@ const PlayerChipDisplay: React.FC<PlayerChipDisplayProps> = React.memo(({ seatIn
     if (!hasBet && !isDealer) return flying.length ? <>{null}{flying}</> : null;
     return (
         <>
-            <div className="chip-position" data-collecting={collecting ? "true" : "false"} style={style}>
+            <div className="chip-position" data-side={side} data-collecting={collecting ? "true" : "false"} style={style}>
                 {/* With no bet, an empty box keeps the bet's footprint so the button sits where it would beside chips. */}
                 {hasBet ? (
                     <div className={collecting ? "chip-collecting" : undefined} data-collect-dir={collectDir}>
