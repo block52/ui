@@ -46,8 +46,8 @@ beforeEach(() => {
 it("lets an underfunded player dismiss the prompt to spectate", async () => {
     mockBalance.mockResolvedValue("0");
     renderModal();
-    await waitFor(() => expect(screen.getByText("Insufficient Balance")).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "Spectate" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Not enough funds/ })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Watch" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mockJoin).not.toHaveBeenCalled();
 });
@@ -57,7 +57,7 @@ it("lets a late player dismiss the prompt once registration has closed", async (
     mockBalance.mockResolvedValue("50000000");
     renderModal();
     expect(await screen.findByTestId("late-registration-closed")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Spectate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Watch" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(mockJoin).not.toHaveBeenCalled();
 });
@@ -74,16 +74,16 @@ it("still offers the seat to a funded player while registration is open", async 
     mockLatePhase = "open";
     mockBalance.mockResolvedValue("50000000");
     renderModal();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Take My Seat" })).toBeEnabled());
-    expect(screen.getByRole("button", { name: "Spectate" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take my seat · $10" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Watch" })).toBeInTheDocument();
 });
 
 it("offers both exits to an underfunded player and Return to Lobby goes to the lobby", async () => {
     mockBalance.mockResolvedValue("0");
     renderModal();
-    await waitFor(() => expect(screen.getByText("Insufficient Balance")).toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Spectate" })).toBeEnabled();
-    fireEvent.click(screen.getByRole("button", { name: "Return to Lobby" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Not enough funds/ })).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Watch" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Lobby" }));
     expect(mockNavigate).toHaveBeenCalledWith("/");
     expect(mockJoin).not.toHaveBeenCalled();
 });
@@ -92,24 +92,37 @@ it("ignores Escape and disables both exits while a join is in flight", async () 
     mockBalance.mockResolvedValue("50000000");
     mockJoin.mockReturnValue(new Promise(() => {}));
     renderModal();
-    await waitFor(() => expect(screen.getByRole("button", { name: "Take My Seat" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Take My Seat" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Spectate" })).toBeDisabled());
-    expect(screen.getByRole("button", { name: "Return to Lobby" })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take my seat · $10" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take my seat · $10" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Watch" })).toBeDisabled());
+    expect(screen.getByRole("button", { name: "Lobby" })).toBeDisabled();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 });
 
-it("takes a drawn seat: joins without naming one and says the seat is random (ui#969)", async () => {
+it("takes a drawn seat: joins without naming one, and doesn't spell out that seats are random (ui#969)", async () => {
     mockBalance.mockResolvedValue("50000000");
     mockJoin.mockReturnValue(new Promise(() => {}));
     renderModal();
-    expect(await screen.findByTestId("seat-draw-note")).toHaveTextContent("Your seat is drawn at random");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Take My Seat" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Take My Seat" }));
+    await screen.findByRole("dialog");
+    expect(screen.queryByText(/drawn at random/)).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take my seat · $10" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take my seat · $10" }));
     await waitFor(() => expect(mockJoin).toHaveBeenCalledTimes(1));
     const [tableId, options] = mockJoin.mock.calls[0];
     expect(tableId).toBe("fixture-table");
     expect(options).toEqual({ amount: "10", format: "sit-and-go", gameState: mockTrackState });
     expect(options).not.toHaveProperty("seatNumber");
+});
+
+it("fits the table's facts on one card: format, buy-in, stack, blinds and players", async () => {
+    mockBalance.mockResolvedValue("50000000");
+    renderModal();
+    await screen.findByRole("dialog");
+    expect(screen.getByText("Sit & Go · Hold'em · 6-Max")).toBeInTheDocument();
+    expect(screen.getByText("$10")).toBeInTheDocument();
+    expect(screen.getByText("10,000")).toBeInTheDocument();
+    expect(screen.getByText("100/200")).toBeInTheDocument();
+    expect(screen.getByTestId("sng-players")).toHaveTextContent("3/6");
+    expect(screen.queryByText(/Join this exciting/)).not.toBeInTheDocument();
 });
