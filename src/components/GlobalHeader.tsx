@@ -7,7 +7,6 @@ import { ProfileAvatarButton } from "./profile";
 import { hasElements } from "@block52/ui-sdk/helpers";
 import styles from "./GlobalHeader.module.css";
 import { LanguagePicker } from "./LanguagePicker";
-import { SiteLookSwitch } from "./SiteLookSwitch";
 import { useLanguage } from "../i18n/useLanguage";
 import { isTournamentTablePath } from "@block52/poker-ui-core/utils/tableUrl";
 
@@ -181,7 +180,6 @@ export const GlobalHeader: React.FC = () => {
 
                     {/* Right: Admin + Network Status & Selector */}
                     <div className="flex items-center gap-4 flex-shrink-0">
-                        <SiteLookSwitch />
                         <LanguagePicker variant="icon" />
                         <NetworkStatusAndSelector latestBlockHeight={latestBlockHeight} hasError={hasError} />
                         {/* Admin icon - discreet access */}
@@ -259,9 +257,6 @@ export const GlobalHeader: React.FC = () => {
                                     )}
                                 </Link>
                             ))}
-                            <div className="px-4 py-2">
-                                <SiteLookSwitch wide />
-                            </div>
                         </div>
                     </nav>
                 )}
