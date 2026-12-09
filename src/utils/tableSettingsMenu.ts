@@ -6,12 +6,14 @@ import { hasContent } from "@block52/ui-sdk/helpers";
  */
 
 /** The menu's sections, in the order they are listed. */
-export const SETTINGS_SECTIONS = ["history", "share", "look", "sound", "play", "account"] as const;
+// "blinds" shows only at sit-and-gos and tournaments (Dan, 12-08).
+export const SETTINGS_SECTIONS = ["history", "blinds", "share", "look", "sound", "play", "account"] as const;
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 /** Translation key for each section's name. */
 export const SETTINGS_SECTION_LABEL_KEYS: Record<SettingsSection, string> = {
     history: "table.handHistory",
+    blinds: "settingsMenu.blinds",
     share: "settingsMenu.share",
     look: "settingsMenu.look",
     sound: "settingsMenu.sound",

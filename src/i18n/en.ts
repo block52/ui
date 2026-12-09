@@ -776,6 +776,7 @@ export const en = {
     "settingsMenu.sound": "Sound",
     "settingsMenu.play": "Gameplay",
     "settingsMenu.account": "Account",
+    "settingsMenu.blinds": "Blinds & payouts",
     "club.radio": "Radio",
     "club.radioLast": "(last)",
     "club.volume": "Volume",

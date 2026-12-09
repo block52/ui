@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "소리",
     "settingsMenu.play": "게임 플레이",
     "settingsMenu.account": "계정",
+    "settingsMenu.blinds": "블라인드 및 상금",
     "club.radio": "라디오",
     "club.radioLast": "(마지막)",
     "club.volume": "볼륨",
