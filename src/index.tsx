@@ -10,6 +10,7 @@ import { Profiler } from "react";
 import { NetworkProvider } from "./context/NetworkContext";
 import { getCosmosMnemonic, setCosmosMnemonic, setCosmosAddress } from "./utils/cosmos/storage";
 import { WELCOME_PENDING_KEY } from "./utils/welcomeSetup";
+import { markMiniReplayDocument } from "./utils/miniReplay";
 
 
 const projectId = import.meta.env.VITE_PROJECT_ID;
@@ -39,6 +40,9 @@ if (!getCosmosMnemonic()) {
         console.error("Failed to auto-generate Cosmos wallet:", err);
     }
 }
+
+// ui#1033: the mini replay page has no background from its first paint.
+markMiniReplayDocument(document, window.location.search);
 
 initLanguage();
 

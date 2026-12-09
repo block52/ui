@@ -23,6 +23,13 @@
     pointer-events: none; /* never block the game underneath */
 }
 
+/* Fills the track; its clip-path (set from WinnerBanner.tsx) has a hole for every
+   player in the banner's way, so the pill rolls behind them, never over them. */
+.b52-winner-banner-window {
+    position: absolute;
+    inset: 0;
+}
+
 .b52-winner-banner {
     position: absolute;
     top: 0;
@@ -85,4 +92,100 @@
         transform: translateX(-50%);
         animation: b52-winner-banner-fade 15000ms linear forwards;
     }
+}
+
+/* ---------- Conveyor belt over the Flagship wordmark (Dan, 12-08) ----------
+   A window over the felt's Block52 wordmark with soft left/right edges. Inside,
+   a strip of [wordmark][win][wordmark] slides right to left: the wordmark rides
+   off, the win rides in and holds, then rides off as the wordmark comes back
+   round. Position, size and the slide are set from WinnerBanner.tsx. */
+.b52-winner-belt {
+    position: fixed;
+    overflow: hidden;
+    z-index: 60;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.b52-winner-belt__strip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    will-change: transform;
+}
+
+.b52-winner-belt__mark {
+    display: block;
+    flex: none;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+}
+
+/* The Flagship pill: gradient border, violet glow, avatar orb. */
+.b52-winner-belt__pill {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    height: 46px;
+    padding: 0 20px 0 6px;
+    border-radius: 9999px;
+    background: linear-gradient(#0d0b17, #0d0b17) padding-box, linear-gradient(120deg, #c026d3, #7c3aed 50%, #3b82f6) border-box;
+    border: 1.5px solid transparent;
+    box-shadow: 0 0 22px rgba(124, 58, 237, 0.5), 0 10px 24px -12px #000;
+    font-family: Inter, system-ui, sans-serif;
+    color: #f4f2fa;
+    white-space: nowrap;
+}
+
+.b52-winner-belt__avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.b52-winner-belt__orb {
+    background: radial-gradient(circle at 35% 30%, #e9d5ff, #a855f7 45%, #6d28d9);
+    box-shadow: 0 0 10px rgba(168, 85, 247, 0.8);
+}
+
+.b52-winner-belt__who {
+    font-family: "Geist Mono", ui-monospace, monospace;
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #c4b5fd;
+}
+
+.b52-winner-belt__amount {
+    font-family: Unbounded, system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    background: linear-gradient(120deg, #f0abfc, #c4b5fd 45%, #93c5fd);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.b52-winner-belt__hand {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #d6d1ea;
+}
+
+/* Split and side pots: the one-line text. */
+.b52-winner-belt__text {
+    font-size: 14px;
+    font-weight: 600;
 }

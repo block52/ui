@@ -12,9 +12,12 @@ import { formatTimestampRelative } from "@block52/poker-ui-core/utils/formatUtil
 import { formatAmount } from "../../utils/accountUtils";
 import { truncateMiddle } from "@block52/poker-ui-core/utils/stringUtils";
 import { hasElements, hasValue, isEmpty } from "@block52/ui-sdk/helpers";
-import { HANDS_FILTERS, HANDS_FILTER_LABELS, HandsFilter, biggestWin, filterHands, handsCounts, replayUrlFor, winShare } from "../../utils/handsView";
+import { HANDS_FILTERS, HANDS_FILTER_LABELS, HandsView, biggestWin, filterHands, handsCounts, replayUrlFor, winShare } from "../../utils/handsView";
 import type { PlayerHand } from "@block52/poker-ui-core/types/players";
 import { FlagshipCard } from "../../components/playPage/Card/FlagshipCard";
+import { useFavouriteHands } from "../../hooks/player/useFavouriteHands";
+import { favouriteHandKey } from "../../utils/favouriteHands";
+import { FaStar } from "react-icons/fa";
 import { HandVerificationModal } from "../../components/playPage/ProvablyFair/HandVerificationModal";
 import styles from "./HandsHome.module.css";
 
@@ -24,6 +27,7 @@ const PAGE_SIZE = 25;
  * My hands (Flagship look): every indexed hand this wallet played, newest
  * first, as rows with the board drawn as cards; a few totals up top and
  * chips to show only the pots won, lost or folded. Each hand opens its replay.
+ * The Favourites chip lists the hands starred from a replay instead.
  */
 const HandsHome: React.FC = () => {
     const { t } = useLanguage();
@@ -32,7 +36,8 @@ const HandsHome: React.FC = () => {
     const indexerStatus = useIndexerStatus();
     const { hands, total, loading, error, hasMore, loadMore, reload } = useMyHandHistory(address, `${currentNetwork.name}|${currentNetwork.rest}`, PAGE_SIZE);
     const formats = useTableFormats(useMemo(() => hands.map(h => h.game_id), [hands]));
-    const [filter, setFilter] = useState<HandsFilter>("all");
+    const [filter, setFilter] = useState<HandsView>("all");
+    const { favourites, toggle: toggleFavourite } = useFavouriteHands();
     const [verifying, setVerifying] = useState<PlayerHand | null>(null);
 
     useEffect(() => {
@@ -102,11 +107,48 @@ const HandsHome: React.FC = () => {
                                     {t(HANDS_FILTER_LABELS[f])} <i>{counts[f]}</i>
                                 </button>
                             ))}
+                            <button
+                                type="button"
+                                aria-pressed={filter === "favourites"}
+                                className={filter === "favourites" ? styles.chipOn : styles.chip}
+                                onClick={() => setFilter("favourites")}
+                                data-testid="hands-favourites"
+                            >
+                                <FaStar className={styles.starIcon} aria-hidden="true" /> {t("hands.filterFavourites")} <i>{favourites.length}</i>
+                            </button>
                         </div>
                         {indexerStatus ? <p className={styles.note}>{describeIndexing(indexerStatus)}</p> : null}
                     </div>
 
-                    {error && isEmpty(hands) ? (
+                    {filter === "favourites" ? (
+                        isEmpty(favourites) ? (
+                            <div className={styles.empty}>{t("hands.noFavourites")}</div>
+                        ) : (
+                            <ul className={styles.list} data-testid="favourite-hands">
+                                {favourites.map(fav => (
+                                    <li key={favouriteHandKey(fav)} className={styles.row}>
+                                        <Link to={replayUrlFor({ game_id: fav.tableId, hand_number: fav.handNumber })} className={styles.rowMain}>
+                                            <div className={styles.rowHead}>
+                                                <b>{t("hands.hand", { n: fav.handNumber })}</b>
+                                                <FaStar className={styles.starIcon} aria-hidden="true" />
+                                            </div>
+                                            <p className={styles.meta}>
+                                                {fav.label} · <span className={styles.mono}>{truncateMiddle(fav.tableId, 8, 6)}</span> · {t("hands.saved", { when: formatTimestampRelative(new Date(fav.savedAt)) })}
+                                            </p>
+                                        </Link>
+                                        <div className={styles.actions}>
+                                            <Link to={replayUrlFor({ game_id: fav.tableId, hand_number: fav.handNumber })} className={styles.btnGrad}>
+                                                ▶ {t("hands.replay")}
+                                            </Link>
+                                            <button type="button" className={styles.btnO} onClick={() => toggleFavourite(fav)}>
+                                                {t("hands.unfavourite")}
+                                            </button>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ul>
+                        )
+                    ) : error && isEmpty(hands) ? (
                         <div className={styles.empty}>{error}</div>
                     ) : loading && isEmpty(hands) ? (
                         <div className={styles.empty}>{t("hands.loading")}</div>

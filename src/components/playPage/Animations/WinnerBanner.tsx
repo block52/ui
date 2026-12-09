@@ -1,7 +1,22 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
-import { winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "../../../utils/winnerBanner";
+import { type BannerHole, feltChord, feltLineBox, holesClipPath, stadiumClipPath } from "../../../utils/feltChord";
+import {
+    BELT_HOLD_MS,
+    BELT_MOVE_MS,
+    BELT_TOTAL_MS,
+    type BannerLane,
+    type BannerParts,
+    beltStops,
+    winnerBannerFeltLane,
+    winnerBannerLane,
+    winnerBannerParts,
+    winnerBannerRollDistance,
+    winnerBannerText,
+    winnerBannerTop
+} from "../../../utils/winnerBanner";
+import { measureBannerLaneInput, measureFeltLaneInput } from "../../../utils/winnerBannerLayout";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
 import { NftAvatarImage } from "../../profile/NftAvatarImage";
 import { hasElements } from "@block52/ui-sdk/helpers";
@@ -9,37 +24,166 @@ import "./WinnerBanner.css";
 
 /** How long the last-pot banner takes to roll across, end to end (ms). */
 const BANNER_MS = 15000;
+/** How far inside the table's oval line the banner's window stops (px). */
+const FELT_LINE_GAP_PX = 6;
+/** The Flagship wordmark on the felt: when it shows, the banner rides the conveyor belt over it. */
+const WORDMARK_SELECTOR = ".fs-logo .fs-wordmark";
+/** The "l" in the Block52 wordmark is 27 of the image's 500px: the belt turns half an "l" past the pill or the wordmark (Dan, 12-08). */
+const WORDMARK_L_FRACTION = 27 / 500;
+/** The belt's ease in and out of each stop. */
+const BELT_EASE = "cubic-bezier(.45,0,.2,1)";
+
+/** The wordmark, if it's on screen (landscape Flagship); null otherwise. */
+function visibleWordmark(): HTMLElement | null {
+    const el = document.querySelector<HTMLElement>(WORDMARK_SELECTOR);
+    if (!el) return null;
+    const box = el.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 ? el : null;
+}
+
+/** Copy the wordmark's look onto a stand-in that rides the belt. */
+function dressAsWordmark(mark: HTMLElement, source: HTMLElement): void {
+    const cs = getComputedStyle(source);
+    const box = source.getBoundingClientRect();
+    const mask = cs.getPropertyValue("mask-image") || cs.getPropertyValue("-webkit-mask-image");
+    mark.style.width = `${box.width}px`;
+    mark.style.height = `${box.height}px`;
+    mark.style.backgroundImage = cs.backgroundImage;
+    mark.style.opacity = cs.opacity;
+    mark.style.filter = cs.filter;
+    mark.style.setProperty("mask-image", mask);
+    mark.style.setProperty("-webkit-mask-image", mask);
+}
 
 /**
  * Last-pot winner banner (ui#848): a brief, non-intrusive readout of who won the
  * last pot and how much. After a pot is awarded it rolls right-to-left across the
  * middle of the screen above the table, in and out through invisible edges — a
  * calmer alternative to the gold celebration (ui#847) that still tells you who won. Handles split pots.
+ *
+ * On the landscape Flagship table it rides a conveyor belt over the felt's Block52
+ * wordmark instead (Dan, 12-08): the wordmark slides off to the left, the win slides
+ * in from the right and stops in the middle for 5 seconds, then slides off left as
+ * the wordmark comes back round from the right. Nothing on the table is covered.
  */
-const WinnerBanner: React.FC = () => {
+interface WinnerBannerProps {
+    /** False hides the banner: a replay rolls it only once playback reaches the hand's end (winnerBannerAllowed). */
+    active: boolean;
+}
+
+const WinnerBanner: React.FC<WinnerBannerProps> = ({ active }) => {
     const { winnerInfo } = useWinnerInfo();
     const { getAvatarForAddress } = useProfileAvatar();
     const [text, setText] = useState<string | null>(null);
+    // The belt pill's parts (single winner, single pot); null shows the text line.
+    const [parts, setParts] = useState<BannerParts | null>(null);
+    // True when the wordmark is on screen: the banner rides the belt over it.
+    const [belt, setBelt] = useState(false);
     // The sole winner's address, for their avatar/NFT; null for a split pot.
     const [winnerAddress, setWinnerAddress] = useState<string | null>(null);
     // Measured when a banner starts, so it clears the header at any window size.
     const [top, setTop] = useState<number>(() => winnerBannerTop(null));
+    // On the Flagship table: the clear strip between the top bar and the top seat, so it never crosses anyone's cards.
+    const [lane, setLane] = useState<BannerLane | null>(null);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    // The result on show: the table re-sends it while the hand ends, which mustn't restart the clock.
+    const shown = useRef<string | null>(null);
     const trackRef = useRef<HTMLDivElement>(null);
     const pillRef = useRef<HTMLDivElement>(null);
+    const windowRef = useRef<HTMLDivElement>(null);
+    const beltRef = useRef<HTMLDivElement>(null);
+    const stripRef = useRef<HTMLDivElement>(null);
+
+    // Stop the clock when the table closes.
+    useEffect(() => () => {
+        if (timer.current) clearTimeout(timer.current);
+    }, []);
 
     useEffect(() => {
+        if (!active) {
+            shown.current = null; // a replay can roll the same win again once it reaches the end
+            setText(null);
+            return;
+        }
         const next = winnerBannerText(winnerInfo);
-        if (!next) return; // no winners this frame — leave the current banner to time out
+        if (!next) {
+            shown.current = null; // no winners this frame — leave the current banner to time out
+            return;
+        }
+        if (next === shown.current) return; // the same result again: let it finish
+        shown.current = next;
         setText(next);
+        setParts(winnerBannerParts(winnerInfo));
+        const onBelt = !!visibleWordmark() && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        setBelt(onBelt);
         setTop(winnerBannerTop(document.querySelector(".sub-header")?.getBoundingClientRect().bottom ?? null));
+        // First choice: across the felt, between the top player's spot and the pot.
+        const feltInput = measureFeltLaneInput(document);
+        const feltLane = feltInput ? winnerBannerFeltLane(feltInput) : null;
+        const laneInput = feltLane ? null : measureBannerLaneInput(document);
+        setLane(feltLane ?? (laneInput ? winnerBannerLane(laneInput) : null));
         setWinnerAddress(hasElements(winnerInfo) && winnerInfo.length === 1 ? winnerInfo[0].address : null);
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => setText(null), BANNER_MS);
+        timer.current = setTimeout(() => setText(null), onBelt ? BELT_TOTAL_MS + 200 : BANNER_MS);
+    }, [winnerInfo, active]);
+
+    // The conveyor belt: a soft-edged window over the wordmark, and a strip inside
+    // it holding [wordmark][win][wordmark] that slides right to left in two moves.
+    useLayoutEffect(() => {
+        const win = beltRef.current;
+        const strip = stripRef.current;
+        const source = visibleWordmark();
+        if (!belt || !text || !win || !strip || !source || typeof strip.animate !== "function") return;
+        const mark = source.getBoundingClientRect();
+        const felt = document.querySelector<HTMLElement>('[data-part="felt"]')?.getBoundingClientRect() ?? mark;
+        const board = document.querySelector<HTMLElement>('[data-part="board"]')?.getBoundingClientRect();
+        // Grows with the table, so it reads the same on a laptop and a big screen.
+        const scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
+        const items = Array.from(strip.children) as HTMLElement[];
+        const [first, pill, second] = items;
+        dressAsWordmark(first, source);
+        dressAsWordmark(second, source);
+        pill.style.scale = String(scale);
+        // The belt turns under half an "l" beyond whichever is wider, the pill or the
+        // wordmark, so both disappear at the same place, like going round a roller.
+        const l = mark.width * WORDMARK_L_FRACTION;
+        const turn = l / 2;
+        const width = Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn;
+        // Tall enough that the pill's glow fades out on its own, not cut off in a box.
+        const height = 110 * scale;
+        // Centred on the wordmark, but the pill never up into the community cards.
+        const pillHalf = (pill.offsetHeight * scale) / 2;
+        const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
+        const top = middle - height / 2;
+        win.style.left = `${felt.left + felt.width / 2 - width / 2}px`;
+        win.style.top = `${top}px`;
+        win.style.width = `${width}px`;
+        win.style.height = `${height}px`;
+        // Fades out across that half "l" only: the turn.
+        const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
+        win.style.setProperty("mask-image", edge);
+        win.style.setProperty("-webkit-mask-image", edge);
+        // Items follow each other closely, like boxes on a belt.
+        strip.style.gap = `${2 * l + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
+        const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
+        // The real wordmark steps aside while its stand-in rides the belt.
+        source.style.visibility = "hidden";
+        const move = BELT_MOVE_MS / BELT_TOTAL_MS;
+        const ride = strip.animate(
+            [
+                { transform: `translate3d(${x0}px, 0, 0)`, offset: 0, easing: BELT_EASE },
+                { transform: `translate3d(${x1}px, 0, 0)`, offset: move },
+                { transform: `translate3d(${x1}px, 0, 0)`, offset: (BELT_MOVE_MS + BELT_HOLD_MS) / BELT_TOTAL_MS, easing: BELT_EASE },
+                { transform: `translate3d(${x2}px, 0, 0)`, offset: 1 }
+            ],
+            { duration: BELT_TOTAL_MS, fill: "both" }
+        );
         return () => {
-            if (timer.current) clearTimeout(timer.current);
+            ride.cancel();
+            source.style.visibility = "";
         };
-    }, [winnerInfo]);
+    }, [belt, text]);
 
     // The roll, in plain pixels measured once per banner, via the Web Animations
     // API: a pixel translate runs on the compositor, so it stays smooth while the
@@ -47,8 +191,53 @@ const WinnerBanner: React.FC = () => {
     useLayoutEffect(() => {
         const track = trackRef.current;
         const pill = pillRef.current;
-        if (!text || !track || !pill || typeof pill.animate !== "function") return;
+        if (belt || !text || !track || !pill || typeof pill.animate !== "function") return;
         if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        // Keep the roll inside the felt's thin inner line (its dashed ::after oval, Dan
+        // 12-08): the track spans that line edge to edge and is clipped to its exact
+        // stadium shape, so the pill slides out from under the line on one side and
+        // back under it on the other, never over a player.
+        const felt = document.querySelector<HTMLElement>('[data-part="felt"]');
+        const line = felt ? feltLineBox(felt) : null;
+        if (line) {
+            const row = track.getBoundingClientRect();
+            track.style.left = `${line.left}px`;
+            track.style.width = `${line.width}px`;
+            track.style.clipPath = stadiumClipPath(line.width, line.top - row.top, line.height);
+        } else if (felt) {
+            const box = felt.getBoundingClientRect();
+            const row = track.getBoundingClientRect();
+            const chord = feltChord(
+                { left: box.left, top: box.top, width: box.width, height: box.height, radius: parseFloat(getComputedStyle(felt).borderTopLeftRadius) },
+                row.top + (row.height - pill.offsetHeight) / 2,
+                row.top + (row.height + pill.offsetHeight) / 2,
+                FELT_LINE_GAP_PX
+            );
+            if (chord) {
+                track.style.left = `${chord.left}px`;
+                track.style.width = `${chord.width}px`;
+            }
+        }
+        // Behind every player (Dan, 12-08): the window inside the track has a hole
+        // wherever a player sits (one box around their avatar, plate and cards), so the
+        // pill passes under them.
+        const win = windowRef.current;
+        if (win) {
+            const box = track.getBoundingClientRect();
+            const holes: BannerHole[] = [];
+            const PAD = 3;
+            document.querySelectorAll<HTMLElement>('[data-part="seat"], [data-part="hero-seat"]').forEach(seat => {
+                let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+                seat.querySelectorAll<HTMLElement>('[data-part="seat-avatar"], .badge-container, [data-part="hole-cards"] .fs-card, [data-part="hole-cards"] .card').forEach(el => {
+                    const e = el.getBoundingClientRect();
+                    if (e.width === 0 || e.height === 0) return;
+                    l = Math.min(l, e.left); t = Math.min(t, e.top); r = Math.max(r, e.right); b = Math.max(b, e.bottom);
+                });
+                if (l === Infinity || b < box.top || t > box.bottom || r < box.left || l > box.right) return;
+                holes.push({ left: l - box.left - PAD, top: t - box.top - PAD, width: r - l + 2 * PAD, height: b - t + 2 * PAD });
+            });
+            win.style.clipPath = holes.length ? holesClipPath(box.width, box.height, holes) : "";
+        }
         const distance = winnerBannerRollDistance(track.clientWidth, pill.offsetWidth);
         // The tiny rotation stops Chrome snapping the layer to whole pixels (which
         // it does to keep text crisp): at this speed the pill moves ~1px a
@@ -59,12 +248,46 @@ const WinnerBanner: React.FC = () => {
             fill: "forwards"
         });
         return () => roll.cancel();
-    }, [text]);
+    }, [belt, text]);
 
     if (!text) return null;
 
     // The winner's avatar (an NFT when they've linked one) leads the banner.
     const avatarUrl = winnerAddress ? getAvatarForAddress(winnerAddress) : null;
+
+    if (belt) {
+        return createPortal(
+            <div key={text} ref={beltRef} className="b52-winner-belt" role="status" aria-live="polite">
+                <div ref={stripRef} className="b52-winner-belt__strip">
+                    <span className="b52-winner-belt__mark" aria-hidden="true" />
+                    <div className="b52-winner-belt__pill">
+                        {avatarUrl ? (
+                            <NftAvatarImage
+                                src={avatarUrl}
+                                alt="Winner avatar"
+                                imgClassName="b52-winner-belt__avatar"
+                                chipClassName="b52-winner-belt__avatar"
+                                fallbackClassName="b52-winner-belt__avatar"
+                            />
+                        ) : (
+                            <span className="b52-winner-belt__avatar b52-winner-belt__orb" aria-hidden="true" />
+                        )}
+                        {parts ? (
+                            <>
+                                <span className="b52-winner-belt__who">{parts.who}</span>
+                                <span className="b52-winner-belt__amount">{parts.amount}</span>
+                                {parts.hand && <span className="b52-winner-belt__hand">{parts.hand}</span>}
+                            </>
+                        ) : (
+                            <span className="b52-winner-belt__text">{text}</span>
+                        )}
+                    </div>
+                    <span className="b52-winner-belt__mark" aria-hidden="true" />
+                </div>
+            </div>,
+            document.body
+        );
+    }
 
     // Portal to <body>: the banner rolls across the screen, so it must not be
     // positioned (or scaled) by the table stage it's mounted from. Keyed on the
@@ -73,7 +296,8 @@ const WinnerBanner: React.FC = () => {
         // The track is the visible window (the middle half of the screen); the
         // pill slides out of its right edge and into its left, like a train
         // through a tunnel, clipped rather than faded.
-        <div key={text} ref={trackRef} className="b52-winner-banner-track" style={{ top }} role="status" aria-live="polite">
+        <div key={text} ref={trackRef} className="b52-winner-banner-track" style={lane ? { top: lane.top, left: lane.left, width: lane.width } : { top }} role="status" aria-live="polite">
+            <div ref={windowRef} className="b52-winner-banner-window">
             <div ref={pillRef} className="b52-winner-banner">
                 {avatarUrl && (
                     <NftAvatarImage
@@ -88,6 +312,7 @@ const WinnerBanner: React.FC = () => {
                     🏆
                 </span>
                 <span className="b52-winner-banner__text">{text}</span>
+            </div>
             </div>
         </div>,
         document.body

@@ -26,7 +26,7 @@ const HexagonPattern = React.memo(() => {
  */
 /** The Flagship look's page backdrop: violet-black with two slow aurora glows. */
 const FlagshipBackdrop: React.FC = () => (
-    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ background: "#07060d" }} aria-hidden="true">
+    <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden" style={{ background: "#07060d" }} aria-hidden="true" data-part="animated-background">
         <div className="absolute rounded-full" style={{ width: 640, height: 640, left: "8%", top: -200, background: "#6d28d9", filter: "blur(110px)", opacity: 0.4 }} />
         <div className="absolute rounded-full" style={{ width: 520, height: 520, right: -140, top: "35%", background: "#1d4ed8", filter: "blur(110px)", opacity: 0.28 }} />
     </div>
