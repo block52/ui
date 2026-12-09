@@ -1,4 +1,4 @@
-import { winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
+import { BELT_TOTAL_MS, beltStops, winnerBannerLane, winnerBannerFeltLane, winnerBannerParts, winnerBannerRollDistance, winnerBannerText, winnerBannerTop } from "./winnerBanner";
 
 describe("winnerBannerText", () => {
     it("returns null when there are no winners", () => {
@@ -62,5 +62,91 @@ describe("winnerBannerRollDistance", () => {
 
     it("rounds to whole pixels", () => {
         expect(winnerBannerRollDistance(640.4, 452.3)).toBe(1105);
+    });
+});
+
+describe("winnerBannerLane", () => {
+    it("centres the track in the strip between the top bar and the top seat", () => {
+        // Strip 48..117 (69px): the 48px track sits 10px down, its pill clear of both.
+        expect(winnerBannerLane({ headerBottom: 48, topSeatTop: 117, toolsLeft: null, viewportWidth: 1440 })).toEqual({ top: 59, left: 270, width: 900 });
+    });
+
+    it("stops short of the tool buttons, staying centred", () => {
+        // Tools start at 955 on a 1231px window: the track ends 12px before them.
+        expect(winnerBannerLane({ headerBottom: 48, topSeatTop: 117, toolsLeft: 955, viewportWidth: 1231 })).toEqual({ top: 59, left: 288, width: 655 });
+    });
+
+    it("keeps the default width when the tools are further right", () => {
+        expect(winnerBannerLane({ headerBottom: 48, topSeatTop: 140, toolsLeft: 1400, viewportWidth: 1440 })?.width).toBe(900);
+    });
+
+    it("gives up when the strip is too thin for the pill", () => {
+        expect(winnerBannerLane({ headerBottom: 80, topSeatTop: 110, toolsLeft: null, viewportWidth: 1440 })).toBeNull();
+        expect(winnerBannerLane({ headerBottom: 80, topSeatTop: Number.NaN, toolsLeft: null, viewportWidth: 1440 })).toBeNull();
+    });
+});
+
+describe("winnerBannerFeltLane", () => {
+    it("centres the track in the gap between the top spot and the pot, inside the felt", () => {
+        expect(winnerBannerFeltLane({ above: 243, below: 334, feltLeft: 205, feltRight: 1026 })).toEqual({ top: 265, left: 238, width: 755 });
+    });
+    it("still fits a tight gap with the top player's bet out", () => {
+        const lane = winnerBannerFeltLane({ above: 278, below: 334, feltLeft: 205, feltRight: 1026 });
+        expect(lane?.top).toBe(282);
+    });
+    it("is null when the gap is too short for the pill", () => {
+        expect(winnerBannerFeltLane({ above: 300, below: 340, feltLeft: 205, feltRight: 1026 })).toBeNull();
+    });
+    it("is null without a felt", () => {
+        expect(winnerBannerFeltLane({ above: 100, below: 300, feltLeft: 400, feltRight: 400 })).toBeNull();
+    });
+});
+
+describe("winnerBannerParts (conveyor belt pill)", () => {
+    it("splits a single winner into seat, amount and hand", () => {
+        expect(winnerBannerParts([{ seat: 6, formattedAmount: "950 chips", handName: "Two Pair", description: "Two Pair, Kings and 9s", winType: "showdown" }])).toEqual({
+            who: "Seat 6",
+            amount: "wins 950 chips",
+            hand: "Two Pair"
+        });
+    });
+
+    it("shows cash with a dollar sign and no hand when uncontested", () => {
+        expect(winnerBannerParts([{ seat: 2, formattedAmount: "12.50", handName: "Pair", winType: "uncontested" }])).toEqual({ who: "Seat 2", amount: "wins $12.50", hand: null });
+    });
+
+    it("is null for a split pot, so the one-line text is used", () => {
+        expect(
+            winnerBannerParts([
+                { seat: 1, formattedAmount: "5" },
+                { seat: 2, formattedAmount: "5" }
+            ])
+        ).toBeNull();
+        expect(winnerBannerParts([])).toBeNull();
+    });
+
+    it("is null when one player scoops side pots too", () => {
+        expect(
+            winnerBannerParts([
+                {
+                    seat: 4,
+                    formattedAmount: "30",
+                    pots: [
+                        { pot: 0, formattedAmount: "20" },
+                        { pot: 1, formattedAmount: "10" }
+                    ]
+                }
+            ])
+        ).toBeNull();
+    });
+});
+
+describe("beltStops", () => {
+    it("puts each item's centre in the middle of the window", () => {
+        expect(beltStops(600, [135, 600, 1065])).toEqual([165, -300, -765]);
+    });
+
+    it("takes ride in + 5s hold + ride out", () => {
+        expect(BELT_TOTAL_MS).toBe(7200);
     });
 });

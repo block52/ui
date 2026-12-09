@@ -191,6 +191,8 @@ const strings: Translations = {
     "banner.withHand": "{won} với {hand}",
     "banner.split": "Chia pot: {shares}",
     "banner.seatAmount": "Ghế {seat} {amount}",
+    "banner.seat": "Ghế {seat}",
+    "banner.wins": "thắng {amount}",
     "banner.potToSeat": "{pot} {amount} cho ghế {seat}",
     "banner.potSplit": "{pot} chia: {shares}",
     "banner.mainPot": "Pot chính",
