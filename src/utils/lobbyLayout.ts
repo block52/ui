@@ -95,6 +95,17 @@ export interface LobbyFilter {
 export const passesShowFilters = (game: GameWithFormat, f: Pick<LobbyFilter, "hideFull" | "hideEmpty">): boolean =>
     !(f.hideFull && openSeats(game) <= 0) && !(f.hideEmpty && game.currentPlayers <= 0);
 
+/**
+ * "Treasury tables only" picks the treasury's own tables, but never empties the
+ * lobby: when none of these tables are the treasury's, all of them show instead
+ * (the live lobby showed "No tables here yet" with 19 cash tables open, 12-08).
+ */
+export const preferTreasuryTables = <T extends Pick<GameWithFormat, "creator">>(games: T[], treasuryAddress: string): T[] => {
+    if (!hasContent(treasuryAddress)) return games;
+    const own = games.filter(g => g.creator === treasuryAddress);
+    return hasElements(own) ? own : games;
+};
+
 /** All tables that pass the lobby filters. */
 export const filterLobbyGames = (games: GameWithFormat[], f: LobbyFilter): GameWithFormat[] =>
     games.filter(
@@ -397,8 +408,11 @@ export interface StakeRow {
     open: number;
 }
 
-/** Group a section's tables into stake rows (all sizes together). */
-export const groupStakeRows = (games: GameWithFormat[]): StakeRow[] => {
+/**
+ * Group a section's tables into stake rows (all sizes together). `isLive` says which tables count as
+ * being played (the lobby passes useLiveNow's answer); seats taken still count towards open seats.
+ */
+export const groupStakeRows = (games: GameWithFormat[], isLive: (g: GameWithFormat) => boolean = () => true): StakeRow[] => {
     const map = new Map<string, GameWithFormat[]>();
     for (const g of games) map.set(stakeKeyOf(g), [...(map.get(stakeKeyOf(g)) ?? []), g]);
     return [...map.entries()].map(([key, tables]) => {
@@ -406,8 +420,8 @@ export const groupStakeRows = (games: GameWithFormat[]): StakeRow[] => {
         for (const t of tables) bySize.set(t.maxPlayers, [...(bySize.get(t.maxPlayers) ?? []), t]);
         const sizes = [...bySize.entries()]
             .sort(([a], [b]) => b - a)
-            .map(([size, list]) => ({ size, tables: list, seated: seatedTotal(list), inPlay: list.filter(isInPlay).length }));
-        return { key, sample: tables[0], sizes, seated: seatedTotal(tables), open: totalOpenSeats(tables) };
+            .map(([size, list]) => ({ size, tables: list, seated: seatedTotal(list.filter(isLive)), inPlay: list.filter(g => isInPlay(g) && isLive(g)).length }));
+        return { key, sample: tables[0], sizes, seated: seatedTotal(tables.filter(isLive)), open: totalOpenSeats(tables) };
     });
 };
 

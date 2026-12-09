@@ -12,6 +12,8 @@ interface TableCardProps {
     clubName: string;
     isTreasury: boolean;
     nowMs: number;
+    /** False when nobody has acted here lately (useLiveNow): seats are taken but no one is playing. */
+    live?: boolean;
     onOpen: (gameId: string) => void;
 }
 
@@ -21,7 +23,8 @@ interface TableCardProps {
  * / Empty table / when it starts, and the seats taken ("3/9"). Nothing below
  * the table. Tapping opens the preview.
  */
-const TableCard: React.FC<TableCardProps> = ({ game, clubName, isTreasury, nowMs, onOpen }) => {
+const TableCard: React.FC<TableCardProps> = ({ game, clubName, isTreasury, nowMs, live = true, onOpen }) => {
+    const inPlay = live && isInPlay(game);
     const { t } = useLanguage();
     const tournament = isTournamentFormat(game.gameFormat);
     const schedule = lobbyScheduleLabel(game, nowMs);
@@ -33,12 +36,12 @@ const TableCard: React.FC<TableCardProps> = ({ game, clubName, isTreasury, nowMs
     return (
         <button
             type="button"
-            className={`${styles.card} ${isInPlay(game) ? styles.cardLive : ""} ${game.currentPlayers === 0 ? styles.cardEmpty : ""}`}
+            className={`${styles.card} ${inPlay ? styles.cardLive : ""} ${game.currentPlayers === 0 ? styles.cardEmpty : ""}`}
             onClick={() => onOpen(game.gameId)}
             aria-label={`${felt.title} ${felt.sub}, ${clubName}, ${game.currentPlayers} of ${game.maxPlayers} seats taken`}
         >
             <div className={styles.cardTop}>
-                {isInPlay(game) ? (
+                {inPlay ? (
                     <span className={`${styles.pill} ${styles.pillGood}`}>
                         <span className={styles.dot} />
                         {t("lobby.inPlay")}

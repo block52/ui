@@ -2,6 +2,7 @@ import { BettingLimit, GameFormat, GameVariant } from "@block52/poker-vm-sdk";
 import type { GameWithFormat } from "./convertUtils";
 import type { SizeBand, StakeBand } from "./lobbyLayout";
 import {
+    preferTreasuryTables,
     filterLobbyGames,
     groupLobbySections,
     matchesSearch,
@@ -634,5 +635,23 @@ describe("maxBuyInLabel", () => {
 
     it("says PLO for pot-limit Omaha", () => {
         expect(maxBuyInLabel({ bigBlind: "20000", gameVariant: GameVariant.OMAHA, bettingLimit: BettingLimit.POT_LIMIT })).toBe("2PLO");
+    });
+});
+
+describe("preferTreasuryTables", () => {
+    const treasury = "b521treasury";
+    const theirs = { creator: "b521someone" };
+    const ours = { creator: treasury };
+
+    it("keeps only the treasury's tables when it has some", () => {
+        expect(preferTreasuryTables([theirs, ours], treasury)).toEqual([ours]);
+    });
+
+    it("shows every table when none are the treasury's, so the lobby is never empty", () => {
+        expect(preferTreasuryTables([theirs, { creator: "b521other" }], treasury)).toEqual([theirs, { creator: "b521other" }]);
+    });
+
+    it("leaves the list alone when there's no treasury address", () => {
+        expect(preferTreasuryTables([theirs, ours], "")).toEqual([theirs, ours]);
     });
 });
