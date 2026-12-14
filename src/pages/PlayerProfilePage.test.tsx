@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import type { PlayerProfile, PlayerSession, PlayerSessionsResponse } from "@block52/poker-ui-core/types/players";
 import PlayerProfilePage from "./PlayerProfilePage";
 import { useIndexerApi } from "../context/IndexerApiContext";
+import type { ProfileStatsRow, SessionRow } from "../utils/indexerProfile";
 
 // A factory mock: the real module reads import.meta.env, which Jest can't parse.
 jest.mock("../context/IndexerApiContext", () => ({ useIndexerApi: jest.fn() }));
@@ -11,20 +11,35 @@ jest.mock("../components/common/AnimatedBackground", () => ({ AnimatedBackground
 jest.mock("../components/common", () => ({ Pagination: () => null }));
 
 const ADDRESS = "b521profiletest";
-const getPlayerProfile = jest.fn();
-const getPlayerSessions = jest.fn();
 
-const profile = (overrides: Partial<PlayerProfile> = {}): PlayerProfile => ({
+// One `graphql(query, vars)` spy stands in for the three queries the page runs
+// (ui#1025 step 2): profile stats, the paged session list, and the unfiltered
+// session-game counts. Tests set the stats row, the session page and the game
+// rows; the spy routes by the query text. Each reply is { data: … } (graphqlData).
+const graphql = jest.fn();
+let statsRow: ProfileStatsRow | null;
+let sessionRows: SessionRow[];
+let gameRows: { game: { game_format: string; game_variant: string } | null }[];
+let sessionsCount: number;
+
+function routeGraphql(query: string): unknown {
+    if (query.includes("PlayerProfile")) {
+        return { data: { rows: statsRow ? [statsRow] : [], sessions: { aggregate: { count: sessionsCount } } } };
+    }
+    if (query.includes("PlayerSessionGames")) {
+        return { data: { rows: gameRows } };
+    }
+    return { data: { rows: sessionRows, total: { aggregate: { count: sessionRows.length } } } };
+}
+
+const stats = (overrides: Partial<ProfileStatsRow> = {}): ProfileStatsRow => ({
     player_address: ADDRESS,
     total_hands: 200,
     total_actions: 1000,
-    total_buy_ins: 5_000_000,
-    total_cash_outs: 6_000_000,
+    total_buy_in: 5_000_000,
+    total_cash_out: 6_000_000,
     net_profit: 1_000_000,
-    session_count: 3,
-    avg_session_length: 100,
     vip_tier: "bronze",
-    rakeback_pct: 0,
     vip_points: 0,
     total_rake_contributed: 0,
     current_month_rake: 0,
@@ -41,30 +56,32 @@ const profile = (overrides: Partial<PlayerProfile> = {}): PlayerProfile => ({
     biggest_pot_won: 0,
     biggest_hand_profit: 0,
     longest_session_blocks: 0,
+    first_seen_block: 100,
     ...overrides
 });
 
-const session = (game_id: string, overrides: Partial<PlayerSession> = {}): PlayerSession => ({
-    player_address: ADDRESS,
+const session = (game_id: string, overrides: Partial<SessionRow> = {}): SessionRow => ({
     game_id,
     join_block: 100,
     leave_block: 150,
     buy_in_amount: 2_000_000,
     cash_out_amount: 2_500_000,
-    created_at: "2026-11-20T00:00:00Z",
+    indexed_at: "2026-11-20T00:00:00Z",
+    tournament_id: null,
+    game: null,
     ...overrides
 });
 
-const page = (data: PlayerSession[], extra: Partial<PlayerSessionsResponse> = {}): PlayerSessionsResponse => ({
-    data,
-    pagination: { limit: 20, offset: 0, total: data.length },
-    ...extra
-});
-
-const GAMES = [
-    { game_format: "sit-and-go", game_variant: "texas-holdem", sessions: 2 },
-    { game_format: "cash", game_variant: "omaha", sessions: 1 }
+// Three sit-and-go + one cash session, for the unfiltered game-count menu.
+const GAME_ROWS = [
+    { game: { game_format: "sit-and-go", game_variant: "texas-holdem" } },
+    { game: { game_format: "sit-and-go", game_variant: "texas-holdem" } },
+    { game: { game_format: "cash", game_variant: "omaha" } }
 ];
+
+/** The variables the paged-session query (not the game-count query) was last called with. */
+const lastSessionVars = (): Record<string, unknown> | undefined =>
+    [...graphql.mock.calls].reverse().find(([q]: [string]) => q.includes("query PlayerSessions("))?.[1];
 
 function renderProfile() {
     return render(
@@ -78,28 +95,25 @@ function renderProfile() {
 
 describe("PlayerProfilePage", () => {
     beforeEach(() => {
-        getPlayerProfile.mockReset();
-        getPlayerSessions.mockReset();
-        (useIndexerApi as jest.Mock).mockReturnValue({ getPlayerProfile, getPlayerSessions });
-        getPlayerProfile.mockResolvedValue(profile());
+        graphql.mockReset();
+        statsRow = stats();
+        sessionRows = [];
+        gameRows = GAME_ROWS;
+        sessionsCount = 3;
+        graphql.mockImplementation((query: string) => Promise.resolve(routeGraphql(query)));
+        (useIndexerApi as jest.Mock).mockReturnValue({ graphql });
         Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
     });
 
     it("labels each session with its game, and shows an unfinished one as open", async () => {
-        getPlayerSessions.mockResolvedValue(
-            page(
-                [
-                    session("0xopen000000000000000000000000000001", {
-                        leave_block: undefined,
-                        cash_out_amount: undefined,
-                        game_format: "sit-and-go",
-                        game_variant: "texas-holdem"
-                    }),
-                    session("0xcash000000000000000000000000000002", { game_format: "cash", game_variant: "omaha" })
-                ],
-                { games: GAMES }
-            )
-        );
+        sessionRows = [
+            session("0xopen000000000000000000000000000001", {
+                leave_block: null,
+                cash_out_amount: null,
+                game: { game_format: "sit-and-go", game_variant: "texas-holdem" }
+            }),
+            session("0xcash000000000000000000000000000002", { game: { game_format: "cash", game_variant: "omaha" } })
+        ];
         renderProfile();
 
         const rows = await screen.findAllByRole("row");
@@ -113,7 +127,7 @@ describe("PlayerProfilePage", () => {
     });
 
     it("filters the history by game on the indexer, from page 1", async () => {
-        getPlayerSessions.mockResolvedValue(page([session("0xa")], { games: GAMES }));
+        sessionRows = [session("0xa", { game: { game_format: "cash", game_variant: "omaha" } })];
         renderProfile();
 
         const menu = await screen.findByRole("combobox", { name: "Filter sessions by game" });
@@ -124,14 +138,17 @@ describe("PlayerProfilePage", () => {
         ).toEqual(["All games", "Sit & Go · Texas Hold'em (2)", "Cash Game · Omaha (1)"]);
 
         fireEvent.change(menu, { target: { value: "cash:omaha" } });
-        await waitFor(() => expect(getPlayerSessions).toHaveBeenLastCalledWith(ADDRESS, 20, 0, { game_format: "cash", game_variant: "omaha" }));
+        await waitFor(() =>
+            expect(lastSessionVars()?.where).toEqual({ player_address: { _eq: ADDRESS }, game: { game_format: { _eq: "cash" }, game_variant: { _eq: "omaha" } } })
+        );
 
         fireEvent.change(menu, { target: { value: "all" } });
-        await waitFor(() => expect(getPlayerSessions).toHaveBeenLastCalledWith(ADDRESS, 20, 0, { game_format: undefined, game_variant: undefined }));
+        await waitFor(() => expect(lastSessionVars()?.where).toEqual({ player_address: { _eq: ADDRESS } }));
     });
 
     it("shows plain game ids and no menu on an indexer without game details", async () => {
-        getPlayerSessions.mockResolvedValue(page([session("0xabcdef0000000000000000000000000000123456")]));
+        sessionRows = [session("0xabcdef0000000000000000000000000000123456")]; // game: null
+        gameRows = []; // no game relations anywhere → no filter menu
         renderProfile();
 
         await screen.findByText("Session History");
@@ -141,8 +158,8 @@ describe("PlayerProfilePage", () => {
     });
 
     it("shows dashes, not 0%, for playing style when the player has no hands", async () => {
-        getPlayerProfile.mockResolvedValue(profile({ total_hands: 0, vpip: 0, pfr: 0, wtsd: 0, won_at_showdown: 0, aggression_factor: 0 }));
-        getPlayerSessions.mockResolvedValue(page([]));
+        statsRow = stats({ total_hands: 0, vpip: 0, pfr: 0, wtsd: 0, won_at_showdown: 0, aggression_factor: 0 });
+        sessionRows = [];
         renderProfile();
 
         await screen.findByText("Playing Style");
@@ -152,27 +169,31 @@ describe("PlayerProfilePage", () => {
     });
 
     it("refreshes when the tab comes back, keeping the page on screen, and keeps it if the refresh fails", async () => {
-        getPlayerSessions.mockResolvedValue(page([session("0xa")], { games: GAMES }));
+        sessionRows = [session("0xa", { game: { game_format: "sit-and-go", game_variant: "texas-holdem" } })];
+        const profileCalls = () => graphql.mock.calls.filter(([q]: [string]) => q.includes("PlayerProfile")).length;
         renderProfile();
         await screen.findByText("Playing Style");
-        expect(getPlayerProfile).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(profileCalls()).toBe(1));
 
-        getPlayerProfile.mockResolvedValueOnce(profile({ vpip: 4100 }));
+        statsRow = stats({ vpip: 4100 });
         act(() => {
             window.dispatchEvent(new Event("focus"));
         });
         expect(screen.queryByText("Loading player...")).not.toBeInTheDocument();
         await screen.findByText("41.00%");
-        expect(getPlayerSessions).toHaveBeenCalledTimes(2);
+        await waitFor(() => expect(profileCalls()).toBe(2));
 
         jest.spyOn(console, "error").mockImplementation(() => {});
-        getPlayerProfile.mockRejectedValueOnce(new Error("indexer down"));
+        // Next profile query rejects; the page keeps what it has.
+        graphql.mockImplementationOnce((query: string) =>
+            query.includes("PlayerProfile") ? Promise.reject(new Error("indexer down")) : Promise.resolve(routeGraphql(query))
+        );
         await act(async () => {
             // Past the focus coalescing window.
             await new Promise(resolve => setTimeout(resolve, 300));
             window.dispatchEvent(new Event("focus"));
         });
-        await waitFor(() => expect(getPlayerProfile).toHaveBeenCalledTimes(3));
+        await waitFor(() => expect(profileCalls()).toBe(3));
         expect(screen.getByText("41.00%")).toBeInTheDocument();
         expect(screen.queryByText("indexer down")).not.toBeInTheDocument();
     });
