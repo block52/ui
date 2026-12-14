@@ -3,12 +3,16 @@ import { createPortal } from "react-dom";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
 import { type BannerHole, feltChord, feltLineBox, holesClipPath, stadiumClipPath } from "../../../utils/feltChord";
 import {
-    BELT_HOLD_MS,
+    BELT_AFTER_DEALER_MS,
+    BELT_MAX_HOLD_MS,
+    BELT_MAX_TOTAL_MS,
     BELT_MOVE_MS,
-    BELT_TOTAL_MS,
     type BannerLane,
     type BannerParts,
+    beltGap,
+    beltRoom,
     beltStops,
+    dealerButtonMoved,
     winnerBannerFeltLane,
     winnerBannerLane,
     winnerBannerParts,
@@ -28,29 +32,46 @@ const BANNER_MS = 15000;
 const FELT_LINE_GAP_PX = 6;
 /** The Flagship wordmark on the felt: when it shows, the banner rides the conveyor belt over it. */
 const WORDMARK_SELECTOR = ".fs-logo .fs-wordmark";
+/** The upright phone table shows the Block52 mark instead: the belt rides over that. */
+const MARK_SELECTOR = ".fs-logo .fs-mark";
 /** The "l" in the Block52 wordmark is 27 of the image's 500px: the belt turns half an "l" past the pill or the wordmark (Dan, 12-08). */
 const WORDMARK_L_FRACTION = 27 / 500;
-/** The belt's ease in and out of each stop. */
-const BELT_EASE = "cubic-bezier(.45,0,.2,1)";
+/** On the phone's small mark, the belt's soft edges (px), about as wide as the desktop's. */
+const MARK_TURN_PX = 7;
+/** Below this the pill's text gets too small to read on a phone, so it drops the hand name. */
+const MIN_READABLE_SCALE = 0.6;
+/** One steady speed for the whole slide, then it stops: no speeding up or creeping in at the end (Dan, 12-08). */
+const BELT_EASE = "linear";
 
-/** The wordmark, if it's on screen (landscape Flagship); null otherwise. */
+/** The felt logo the belt rides over, if it's on screen: the wordmark (landscape) or the mark (phone). */
 function visibleWordmark(): HTMLElement | null {
-    const el = document.querySelector<HTMLElement>(WORDMARK_SELECTOR);
-    if (!el) return null;
-    const box = el.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 ? el : null;
+    for (const selector of [WORDMARK_SELECTOR, MARK_SELECTOR]) {
+        const el = document.querySelector<HTMLElement>(selector);
+        if (!el) continue;
+        const box = el.getBoundingClientRect();
+        if (box.width > 0 && box.height > 0) return el;
+    }
+    return null;
 }
 
-/** Copy the wordmark's look onto a stand-in that rides the belt. */
+/** Copy the logo's look onto a stand-in that rides the belt. */
 function dressAsWordmark(mark: HTMLElement, source: HTMLElement): void {
     const cs = getComputedStyle(source);
     const box = source.getBoundingClientRect();
-    const mask = cs.getPropertyValue("mask-image") || cs.getPropertyValue("-webkit-mask-image");
     mark.style.width = `${box.width}px`;
     mark.style.height = `${box.height}px`;
-    mark.style.backgroundImage = cs.backgroundImage;
     mark.style.opacity = cs.opacity;
     mark.style.filter = cs.filter;
+    if (source instanceof HTMLImageElement) {
+        // The phone's mark is a picture: show it as one.
+        mark.style.backgroundImage = `url("${source.currentSrc || source.src}")`;
+        mark.style.backgroundSize = "contain";
+        mark.style.backgroundRepeat = "no-repeat";
+        mark.style.backgroundPosition = "center";
+        return;
+    }
+    const mask = cs.getPropertyValue("mask-image") || cs.getPropertyValue("-webkit-mask-image");
+    mark.style.backgroundImage = cs.backgroundImage;
     mark.style.setProperty("mask-image", mask);
     mark.style.setProperty("-webkit-mask-image", mask);
 }
@@ -63,7 +84,8 @@ function dressAsWordmark(mark: HTMLElement, source: HTMLElement): void {
  *
  * On the landscape Flagship table it rides a conveyor belt over the felt's Block52
  * wordmark instead (Dan, 12-08): the wordmark slides off to the left, the win slides
- * in from the right and stops in the middle for 5 seconds, then slides off left as
+ * in from the right and stops in the middle until the next hand's dealer button has
+ * landed, plus a second, then slides off left as
  * the wordmark comes back round from the right. Nothing on the table is covered.
  */
 const WinnerBanner: React.FC = () => {
@@ -114,7 +136,8 @@ const WinnerBanner: React.FC = () => {
         setLane(feltLane ?? (laneInput ? winnerBannerLane(laneInput) : null));
         setWinnerAddress(hasElements(winnerInfo) && winnerInfo.length === 1 ? winnerInfo[0].address : null);
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => setText(null), onBelt ? BELT_TOTAL_MS + 200 : BANNER_MS);
+        // On the belt the ride out clears it; this is only a backstop.
+        timer.current = setTimeout(() => setText(null), onBelt ? BELT_MAX_TOTAL_MS + 500 : BANNER_MS);
     }, [winnerInfo]);
 
     // The conveyor belt: a soft-edged window over the wordmark, and a strip inside
@@ -128,24 +151,63 @@ const WinnerBanner: React.FC = () => {
         const felt = document.querySelector<HTMLElement>('[data-part="felt"]')?.getBoundingClientRect() ?? mark;
         const board = document.querySelector<HTMLElement>('[data-part="board"]')?.getBoundingClientRect();
         // Grows with the table, so it reads the same on a laptop and a big screen.
-        const scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
+        let scale = Math.min(1.35, Math.max(0.75, felt.width / 819));
         const items = Array.from(strip.children) as HTMLElement[];
         const [first, pill, second] = items;
-        dressAsWordmark(first, source);
-        dressAsWordmark(second, source);
-        pill.style.scale = String(scale);
-        // The belt turns under half an "l" beyond whichever is wider, the pill or the
-        // wordmark, so both disappear at the same place, like going round a roller.
-        const l = mark.width * WORDMARK_L_FRACTION;
-        const turn = l / 2;
-        const width = Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn;
+        const onMark = source.matches(MARK_SELECTOR);
         // Tall enough that the pill's glow fades out on its own, not cut off in a box.
         const height = 110 * scale;
-        // Centred on the wordmark, but the pill never up into the community cards.
-        const pillHalf = (pill.offsetHeight * scale) / 2;
-        const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
-        const top = middle - height / 2;
-        win.style.left = `${felt.left + felt.width / 2 - width / 2}px`;
+        const seats = Array.from(document.querySelectorAll('[data-part="seat"],[data-part="hero-seat"]'), el => el.getBoundingClientRect());
+        let width: number;
+        let top: number;
+        let left: number;
+        let turn: number;
+        if (onMark) {
+            // Phone (Dan, 12-08): the "52" mark stays put. The pill alone rides in a lane
+            // just above it, between the board and the mark, centred on the felt, and as
+            // wide as the felt allows without reaching a seat level with it.
+            turn = MARK_TURN_PX;
+            first.style.width = "0px";
+            second.style.width = "0px";
+            const laneTop = board ? board.bottom : mark.top - 48;
+            const lane = Math.max(0, mark.top - laneTop);
+            scale = Math.min(scale, (lane - 4) / pill.offsetHeight);
+            const middle = laneTop + lane / 2;
+            const centreX = felt.left + felt.width / 2;
+            const pillHalf = (pill.offsetHeight * scale) / 2;
+            const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
+            // Too tight to read with the hand name (a small phone): drop it, keep who won what.
+            const hand = pill.querySelector<HTMLElement>(".b52-winner-belt__hand");
+            if (hand && (room - 2 * turn) / pill.offsetWidth < Math.min(scale, MIN_READABLE_SCALE)) hand.style.display = "none";
+            scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
+            width = room;
+            top = middle - height / 2;
+            left = centreX - width / 2;
+            pill.style.scale = String(scale);
+            // The pill comes in at the right edge and goes out at the left, nothing else on the belt.
+            strip.style.gap = `${width / 2 + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        } else {
+            dressAsWordmark(first, source);
+            dressAsWordmark(second, source);
+            // The belt turns under half an "l" beyond whichever is wider, the pill or the
+            // wordmark, so both disappear at the same place, like going round a roller.
+            turn = (mark.width * WORDMARK_L_FRACTION) / 2;
+            // Centred on the wordmark, but the pill never up into the community cards.
+            const pillHalf = (pill.offsetHeight * scale) / 2;
+            const middle = Math.max(board ? board.bottom + 4 + pillHalf : -Infinity, mark.top + mark.height / 2);
+            top = middle - height / 2;
+            const centreX = mark.left + mark.width / 2;
+            // Never over a player.
+            const room = beltRoom(centreX, middle - pillHalf, middle + pillHalf, felt, seats);
+            scale = Math.min(scale, (room - 2 * turn) / pill.offsetWidth);
+            pill.style.scale = String(scale);
+            width = Math.min(Math.max(pill.offsetWidth * scale, mark.width) + 2 * turn, room);
+            left = centreX - width / 2;
+            // One on, one off: the next item comes in just as the last one goes (beltGap). The pill's scale doesn't
+            // change its layout box, so add back the part of it that spills into the gap.
+            strip.style.gap = `${beltGap(width) + (pill.offsetWidth * (scale - 1)) / 2}px`;
+        }
+        win.style.left = `${left}px`;
         win.style.top = `${top}px`;
         win.style.width = `${width}px`;
         win.style.height = `${height}px`;
@@ -153,24 +215,48 @@ const WinnerBanner: React.FC = () => {
         const edge = `linear-gradient(90deg, transparent, #000 ${turn}px, #000 calc(100% - ${turn}px), transparent)`;
         win.style.setProperty("mask-image", edge);
         win.style.setProperty("-webkit-mask-image", edge);
-        // Items follow each other closely, like boxes on a belt.
-        strip.style.gap = `${2 * l + (pill.offsetWidth * (scale - 1)) / 2}px`;
         const centre = (el: HTMLElement) => el.offsetLeft + el.offsetWidth / 2;
         const [x0, x1, x2] = beltStops(width, [centre(first), centre(pill), centre(second)]);
-        // The real wordmark steps aside while its stand-in rides the belt.
-        source.style.visibility = "hidden";
-        const move = BELT_MOVE_MS / BELT_TOTAL_MS;
-        const ride = strip.animate(
-            [
-                { transform: `translate3d(${x0}px, 0, 0)`, offset: 0, easing: BELT_EASE },
-                { transform: `translate3d(${x1}px, 0, 0)`, offset: move },
-                { transform: `translate3d(${x1}px, 0, 0)`, offset: (BELT_MOVE_MS + BELT_HOLD_MS) / BELT_TOTAL_MS, easing: BELT_EASE },
-                { transform: `translate3d(${x2}px, 0, 0)`, offset: 1 }
-            ],
-            { duration: BELT_TOTAL_MS, fill: "both" }
-        );
+        // On the wordmark, the real one steps aside while its stand-in rides the belt.
+        if (!onMark) source.style.visibility = "hidden";
+        // Ride in, then hold until the dealer button lands on the next hand's dealer
+        // and a beat more (Dan, 12-08), then ride out. No new hand: ride out anyway.
+        const animations: Animation[] = [];
+        const slide = (from: number, to: number) => {
+            const a = strip.animate([{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${to}px, 0, 0)` }], {
+                duration: BELT_MOVE_MS,
+                easing: BELT_EASE,
+                fill: "forwards"
+            });
+            animations.push(a);
+            return a;
+        };
+        const started = performance.now();
+        slide(x0, x1);
+        const dealerSeat = (): Element | null => document.querySelector('[data-part="seat-dealer"]')?.closest('[data-part="seat"],[data-part="hero-seat"]') ?? null;
+        const atStart = dealerSeat();
+        let out = false;
+        let after: ReturnType<typeof setTimeout> | undefined;
+        const rideOut = () => {
+            if (out) return;
+            out = true;
+            clearInterval(watch);
+            clearTimeout(backstop);
+            slide(x1, x2).onfinish = () => setText(null);
+        };
+        const watch = setInterval(() => {
+            if (after === undefined && dealerButtonMoved(atStart, dealerSeat())) {
+                // Never before the pill has finished riding in.
+                const since = performance.now() - started;
+                after = setTimeout(rideOut, Math.max(BELT_AFTER_DEALER_MS, BELT_MOVE_MS - since));
+            }
+        }, 100);
+        const backstop = setTimeout(rideOut, BELT_MOVE_MS + BELT_MAX_HOLD_MS);
         return () => {
-            ride.cancel();
+            clearInterval(watch);
+            clearTimeout(backstop);
+            if (after !== undefined) clearTimeout(after);
+            animations.forEach(a => a.cancel());
             source.style.visibility = "";
         };
     }, [belt, text]);

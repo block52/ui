@@ -212,10 +212,60 @@ export function winnerBannerParts(winners: BannerWinner[] | null | undefined): B
     return { who: t("banner.seat", { seat: w.seat }), amount: t("banner.wins", { amount: bannerAmount(w.formattedAmount) }), hand };
 }
 
-/** Conveyor belt timing (ms): ride in, hold, ride out. */
+/** Conveyor belt timing (ms): each slide in or out. */
 export const BELT_MOVE_MS = 1100;
-export const BELT_HOLD_MS = 5000;
-export const BELT_TOTAL_MS = BELT_MOVE_MS * 2 + BELT_HOLD_MS;
+/**
+ * The pill holds until the dealer button has landed on the next hand's dealer, then
+ * a beat more before it rides out (Dan, 12-08).
+ */
+export const BELT_AFTER_DEALER_MS = 1000;
+/** If no new hand comes (the last hand, a replay), it rides out after this long anyway. */
+export const BELT_MAX_HOLD_MS = 8000;
+/** The longest the belt can run, ride in to ride out. */
+export const BELT_MAX_TOTAL_MS = BELT_MOVE_MS * 2 + BELT_MAX_HOLD_MS;
+
+/**
+ * Whether the dealer button has landed on a new seat since the pill rode in: it is on
+ * a seat now, and not the seat it was on (or it was on none) when the pill came in.
+ */
+export function dealerButtonMoved<T>(atStart: T | null, now: T | null): boolean {
+    return now !== null && now !== atStart;
+}
+
+/**
+ * The space (px) between items on the belt: one is on, one is off, no crossover
+ * (Dan, 12-08). The pill's front edge comes in at the window's right just as the
+ * wordmark's last edge goes off the left, and the wordmark comes back the same way.
+ */
+export function beltGap(windowWidth: number): number {
+    return Math.round(windowWidth);
+}
+
+/** A box on screen (px), as getBoundingClientRect gives it. */
+export interface BeltBox {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+}
+
+/**
+ * The widest belt window (px), centred on centreX, that fits inside the felt and
+ * between the seats level with the belt's row (rowTop..rowBottom), less a margin
+ * each side, so the belt never runs over a player (the phone table, where seats sit
+ * beside the logo). Returns the room each side of the centre, as a total width.
+ */
+export function beltRoom(centreX: number, rowTop: number, rowBottom: number, felt: BeltBox, seats: BeltBox[], margin = 6): number {
+    let left = felt.left;
+    let right = felt.right;
+    for (const s of seats) {
+        if (s.bottom <= rowTop || s.top >= rowBottom) continue; // not level with the belt
+        if (s.right <= centreX) left = Math.max(left, s.right);
+        else if (s.left >= centreX) right = Math.min(right, s.left);
+    }
+    const half = Math.min(centreX - left, right - centreX) - margin;
+    return Math.max(0, Math.floor(2 * half));
+}
 
 /**
  * Where the strip sits (translateX, px) at each stop of the belt, so the given
