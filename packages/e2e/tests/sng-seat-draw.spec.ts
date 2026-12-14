@@ -23,8 +23,9 @@ test("the Sit & Go join popup takes a drawn seat", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1000 }); // the whole popup, for the screenshot
   await page.goto(`/table/${SNG_GAME_ID}`);
   const popup = page.getByRole("dialog");
-  await expect(popup.getByTestId("seat-draw-note")).toHaveText("Your seat is drawn at random", { timeout: 15_000 });
-  await expect(popup.getByRole("button", { name: "Take My Seat" })).toBeEnabled();
+  await expect(popup.getByRole("button", { name: "Take My Seat" })).toBeEnabled({ timeout: 15_000 });
+  // The seat is drawn without saying so on the card (ui#969).
+  await expect(popup).not.toContainText("drawn at random");
   await popup.screenshot({ path: `${SHOTS}sng-seat-draw-join-popup.png` });
 
   // Taking a seat reloads the page shortly after; the stub has the join by then.

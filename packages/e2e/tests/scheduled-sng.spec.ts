@@ -99,7 +99,8 @@ test("table: register → countdown → ready → auto START → cancelled", asy
   await test.step("registering: the join modal says when it starts", async () => {
     await expect(page.getByTestId("scheduled-start-info")).toContainText(/Starts .* with at least 2 players/, { timeout: 15_000 });
     // A scheduled sit-and-go is a Tournament here too, not a "Sit & Go" (ui#934).
-    await expect(page.getByRole("dialog", { name: "Tournament" }).getByRole("heading", { name: "Tournament", exact: true })).toBeVisible();
+    // The compact Flagship join card (ui#1063) names it in the eyebrow line, not a heading.
+    await expect(page.getByRole("dialog", { name: "Tournament" })).toContainText(/Tournament · (Hold'em|Omaha)/);
     await page.screenshot({ path: `${SHOTS}scheduled-sng-register.png` });
   });
 
