@@ -19,15 +19,8 @@
     overflow: hidden;
     contain: layout paint;
     transform: translateZ(0); /* its own compositor layer */
-    z-index: 60;
+    z-index: 45; /* under any card and its backdrop (the sit-and-go join card is z 50) */
     pointer-events: none; /* never block the game underneath */
-}
-
-/* Fills the track; its clip-path (set from WinnerBanner.tsx) has a hole for every
-   player in the banner's way, so the pill rolls behind them, never over them. */
-.b52-winner-banner-window {
-    position: absolute;
-    inset: 0;
 }
 
 .b52-winner-banner {
@@ -94,18 +87,20 @@
     }
 }
 
-/* ---------- Conveyor belt over the Flagship wordmark (Dan, 12-08) ----------
-   A window over the felt's Block52 wordmark with soft left/right edges. Inside,
-   a strip of [wordmark][win][wordmark] slides right to left: the wordmark rides
-   off, the win rides in and holds, then rides off as the wordmark comes back
-   round. Position, size and the slide are set from WinnerBanner.tsx. */
+/* ---------- Conveyor belt over the Flagship felt logo (Dan, 12-08) ----------
+   A window over the logo with soft left/right edges. Inside, a strip of
+   [wordmark][win][wordmark] slides right to left: the wordmark rides off, the win
+   rides in and holds, then rides off as the wordmark comes back round.
+   BeltBanner.tsx sets the window's box, --belt-edge (the soft edge's width), the
+   pill's scale and the strip's gap, all from utils/winnerBelt.ts. */
 .b52-winner-belt {
+    --belt-edge: 14px;
     position: fixed;
     overflow: hidden;
-    z-index: 60;
+    z-index: 45; /* under any card and its backdrop (the sit-and-go join card is z 50) */
     pointer-events: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--belt-edge), #000 calc(100% - var(--belt-edge)), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--belt-edge), #000 calc(100% - var(--belt-edge)), transparent);
 }
 
 .b52-winner-belt__strip {
@@ -118,15 +113,11 @@
     will-change: transform;
 }
 
-.b52-winner-belt__mark {
+/* The wordmark's stand-in: its look (fill, mask fit, glow) is the felt wordmark's
+   own rule in skins/flagship.css; only its size is set from BeltBanner.tsx. */
+.b52-winner-belt__wordmark {
     display: block;
     flex: none;
-    -webkit-mask-size: contain;
-    mask-size: contain;
-    -webkit-mask-repeat: no-repeat;
-    mask-repeat: no-repeat;
-    -webkit-mask-position: center;
-    mask-position: center;
 }
 
 /* The Flagship pill: gradient border, violet glow, avatar orb. */
