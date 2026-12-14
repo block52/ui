@@ -6,7 +6,9 @@ import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
  * be read out of the reply.
  */
 
-export type GraphQLVariables = Record<string, string | number | boolean | null>;
+/** A GraphQL variable value: a scalar, or a nested object/array (e.g. a `where` filter). */
+export type GraphQLValue = string | number | boolean | null | GraphQLValue[] | { [key: string]: GraphQLValue };
+export type GraphQLVariables = Record<string, GraphQLValue>;
 
 export interface GraphQLError {
     message: string;
