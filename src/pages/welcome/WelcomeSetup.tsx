@@ -2,20 +2,20 @@ import React, { useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { useLanguage } from "../../i18n/useLanguage";
 import { useWalletSetup, type NewWallet } from "../../hooks/wallet/useWalletSetup";
-import { phraseWords, pickCheckPositions, wordsMatch } from "../../utils/welcomeSetup";
+import { phraseWords } from "../../utils/welcomeSetup";
 import { copyToClipboard } from "../../utils/clipboard";
 import styles from "./WelcomeSetup.module.css";
 
-type Step = "start" | "restore" | "address" | "words" | "check" | "money" | "table";
+type Step = "start" | "restore" | "address" | "words" | "money" | "table";
 
 /** The steps the dots along the top count: a fresh wallet skips the address step, restoring skips the words. */
-const DOTS: Step[] = ["address", "words", "check", "money", "table"];
+const DOTS: Step[] = ["address", "words", "money", "table"];
 
 /**
  * First-visit setup (Flagship look). The app has already made this visitor a
- * wallet (block52/ui#377); here they see its address, write down and check the
- * 24 recovery words, add money or skip, then go to a first table. They can
- * restore a wallet they already have instead. Nothing leaves the device.
+ * wallet (block52/ui#377); here they see its address, write down the 24 recovery
+ * words, add money or skip, then go to a first table. They can restore a wallet
+ * they already have instead. Nothing leaves the device.
  */
 const WelcomeSetup: React.FC = () => {
     const { t } = useLanguage();
@@ -25,15 +25,12 @@ const WelcomeSetup: React.FC = () => {
     const [restored, setRestored] = useState(false);
     const [phrase, setPhrase] = useState("");
     const [revealed, setRevealed] = useState(false);
-    const [answers, setAnswers] = useState<string[]>([]);
-    const [wrong, setWrong] = useState(false);
 
     useEffect(() => {
         document.title = "Welcome - Block52";
     }, []);
 
     const words = useMemo(() => phraseWords(wallet?.mnemonic ?? ""), [wallet]);
-    const positions = useMemo(() => pickCheckPositions(words.length), [words]);
 
     const begin = async () => {
         const w = setup.current() ?? (await setup.create());
@@ -52,13 +49,11 @@ const WelcomeSetup: React.FC = () => {
             setStep("address");
         }
     };
-    const check = () => {
-        if (wallet && wordsMatch(words, positions, answers)) {
+    // Once they've written the words down, save the wallet and move on.
+    const wroteThem = () => {
+        if (wallet) {
             setup.save(wallet);
-            setWrong(false);
             setStep("money");
-        } else {
-            setWrong(true);
         }
     };
 
@@ -72,7 +67,7 @@ const WelcomeSetup: React.FC = () => {
             <main className={styles.card}>
                 {DOTS.includes(step) ? (
                     <ol className={styles.dots} aria-label={t("welcome.progress")}>
-                        {DOTS.filter(d => (restored ? d !== "words" && d !== "check" : d !== "address")).map(d => (
+                        {DOTS.filter(d => (restored ? d !== "words" : d !== "address")).map(d => (
                             <li key={d} className={d === step ? styles.dotOn : DOTS.indexOf(d) < DOTS.indexOf(step) ? styles.dotDone : styles.dot} />
                         ))}
                     </ol>
@@ -164,36 +159,8 @@ const WelcomeSetup: React.FC = () => {
                             )}
                         </div>
                         <p className={styles.warn}>{t("welcome.wordsWarn")}</p>
-                        <button type="button" className={styles.primary} disabled={!revealed} onClick={() => setStep("check")}>
+                        <button type="button" className={styles.primary} disabled={!revealed} onClick={wroteThem}>
                             {t("welcome.wroteThem")}
-                        </button>
-                    </section>
-                ) : null}
-
-                {step === "check" ? (
-                    <section className={styles.step}>
-                        <h1>{t("welcome.checkTitle")}</h1>
-                        <p>{t("welcome.checkLead")}</p>
-                        <div className={styles.checks}>
-                            {positions.map((p, i) => (
-                                <label key={p}>
-                                    <span>{t("welcome.wordN", { n: p + 1 })}</span>
-                                    <input
-                                        value={answers[i] ?? ""}
-                                        onChange={e => setAnswers(a => Object.assign([...a], { [i]: e.target.value }))}
-                                        autoComplete="off"
-                                        autoCapitalize="none"
-                                        spellCheck={false}
-                                    />
-                                </label>
-                            ))}
-                        </div>
-                        {wrong ? <p className={styles.error}>{t("welcome.checkWrong")}</p> : null}
-                        <button type="button" className={styles.primary} onClick={check}>
-                            {t("welcome.check")}
-                        </button>
-                        <button type="button" className={styles.link} onClick={() => setStep("words")}>
-                            {t("welcome.seeAgain")}
                         </button>
                     </section>
                 ) : null}
