@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 import type { PlayerProfile } from "@block52/poker-ui-core/types/players";
+import { graphqlData } from "../../utils/indexerGraphql";
+import { PROFILE_QUERY, toPlayerProfile, type ProfileReply } from "../../utils/indexerProfile";
 import type { RefetchOptions } from "../useVisibleRefresh";
 
 interface UsePlayerProfileResult {
@@ -10,7 +12,7 @@ interface UsePlayerProfileResult {
     refetch: (options?: RefetchOptions) => void;
 }
 
-/** Fetches a single player's full profile from the indexer (ui#589). Only the latest request's result is shown. */
+/** Fetches a single player's full profile from the indexer's GraphQL API (ui#589, ui#1025 step 2). Only the latest request's result is shown. */
 export function usePlayerProfile(address: string | undefined): UsePlayerProfileResult {
     const indexerApi = useIndexerApi();
     const [profile, setProfile] = useState<PlayerProfile | null>(null);
@@ -32,9 +34,9 @@ export function usePlayerProfile(address: string | undefined): UsePlayerProfileR
                     setLoading(true);
                     setError(null);
                 }
-                const res = await indexerApi.getPlayerProfile(address);
+                const reply = graphqlData(await indexerApi.graphql<ProfileReply>(PROFILE_QUERY, { address }));
                 if (request !== latest.current) return;
-                setProfile(res ?? null);
+                setProfile(toPlayerProfile(reply));
                 setError(null);
             } catch (err) {
                 console.error("Failed to fetch player profile:", err);
