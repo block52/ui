@@ -4,18 +4,12 @@ import { viteEnv } from "./viteEnv";
 import { isNullish } from "@block52/ui-sdk/helpers";
 
 /**
- * The whole site's look. "flagship" (the default) is the Block52 Flagship:
- * the new lobby, violet pages and the Flagship table. "traditional" is the
- * old look: the old table list lobby, the blue pages and the old table.
+ * The whole site's look. "flagship" is the Block52 look everyone gets: the new
+ * lobby, violet pages and the Flagship table. "traditional" (the old table list
+ * lobby, blue pages and old table) has no switch any more; it is kept for
+ * reference and opened only with a ?look=traditional link (?look=flagship goes back).
  */
 export type SiteLook = "flagship" | "traditional";
-
-export const SITE_LOOKS: readonly SiteLook[] = ["flagship", "traditional"];
-
-export const SITE_LOOK_LABELS: Record<SiteLook, string> = {
-    flagship: "Flagship",
-    traditional: "Traditional"
-};
 
 export const isSiteLook = (value: unknown): value is SiteLook => value === "flagship" || value === "traditional";
 
@@ -60,19 +54,6 @@ export const getSiteLook = (): SiteLook => {
     // A ?look= link sticks, so the player stays in it as they move around.
     if (typeof window !== "undefined" && new URLSearchParams(search).has("look")) safeSet(STORAGE_KEYS.siteLook, current);
     return current;
-};
-
-/**
- * Switch the whole site's look. Colours are read once at start-up, so the page
- * reloads. The table skin follows the new look (a skin picked at a table is cleared).
- */
-export const setSiteLook = (look: SiteLook): void => {
-    safeSet(STORAGE_KEYS.siteLook, look);
-    safeSet(STORAGE_KEYS.tableStyle, null);
-    current = look;
-    const url = new URL(window.location.href);
-    url.searchParams.delete("look");
-    window.location.replace(url.toString());
 };
 
 /** The table skin a look starts tables in: Flagship, or the build's old default for Traditional. */
