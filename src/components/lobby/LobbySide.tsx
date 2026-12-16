@@ -5,7 +5,7 @@ import { useCosmosWallet } from "../../hooks/wallet/useCosmosWallet";
 import { useNetwork } from "../../context/NetworkContext";
 import { useMyHandHistory } from "../../hooks/player/useMyHandHistory";
 import { hasContent, hasElements, hasValue } from "@block52/ui-sdk/helpers";
-import { feltLabels, seatedTotal } from "../../utils/lobbyLayout";
+import { feltLabels } from "../../utils/lobbyLayout";
 import { gameTypeOf } from "../../utils/lobbyTabs";
 import { lobbyPromos, playStats, recentTableIds, type PromoKind } from "../../utils/lobbySide";
 import { viteEnv } from "../../utils/viteEnv";
@@ -33,6 +33,8 @@ const PROMO_ART: Record<PromoKind, React.ReactNode> = {
 interface LobbySideProps {
     /** Every listed table, to name the tables in "Jump back in". */
     games: GameWithFormat[];
+    /** Tables with an action in the last 10 minutes and their players (useLiveNow). */
+    live: { tables: number; players: number; ready: boolean };
 }
 
 /**
@@ -40,7 +42,7 @@ interface LobbySideProps {
  * were just at, with Block52's own two promotions (New here?, Run your own Circle).
  * Hidden on phones. (Scheduled events stay in the Tournaments area only.)
  */
-const LobbySide: React.FC<LobbySideProps> = ({ games }) => {
+const LobbySide: React.FC<LobbySideProps> = ({ games, live }) => {
     const { t } = useLanguage();
     const wallet = useCosmosWallet();
     const { currentNetwork } = useNetwork();
@@ -61,11 +63,11 @@ const LobbySide: React.FC<LobbySideProps> = ({ games }) => {
                 </span>
                 <div className={styles.sideLiveNums}>
                     <div>
-                        <b>{seatedTotal(games).toLocaleString()}</b>
+                        <b>{live.ready ? live.players.toLocaleString() : "–"}</b>
                         <small>{t("lobby.tilePlaying", { count: "" }).trim()}</small>
                     </div>
                     <div>
-                        <b>{games.length.toLocaleString()}</b>
+                        <b>{live.ready ? live.tables.toLocaleString() : "–"}</b>
                         <small>{t("lobby.tileTables", { count: "" }).trim()}</small>
                     </div>
                 </div>

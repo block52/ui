@@ -15,11 +15,11 @@ import {
     isListedTable,
     isTableCreator,
     isTreasuryTable,
+    preferTreasuryTables,
     othersAtLevel,
     occupiedTables,
     similarOpenTable,
     toggleBand,
-    seatedTotal,
     type SizeBand,
     type StakeBand,
     type ScreenBox
@@ -43,6 +43,7 @@ import DeleteTableModal from "../modals/DeleteTableModal";
 import ForceCloseTableModal from "../modals/ForceCloseTableModal";
 import UpcomingEvents from "./UpcomingEvents";
 import LobbySide from "./LobbySide";
+import { useLiveNow } from "../../hooks/lobby/useLiveNow";
 import LevelCard from "./LevelCard";
 import LobbyFooter from "./LobbyFooter";
 import StakeTile, { ReadyTile } from "./StakeTile";
@@ -118,18 +119,20 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
     }, [searchOpen]);
 
     const rawGames = useMemo(() => allGames.filter(g => isListedTable(g, nowMs)), [allGames, nowMs]);
+    const live = useLiveNow(rawGames);
     const games = useMemo(
         () =>
             filterLobbyGames(rawGames, {
                 query,
                 stakes,
                 sizes,
-                treasuryOnly,
+                // Treasury tables only is applied per game type below, so it never empties a section.
+                treasuryOnly: false,
                 treasuryAddress,
                 hideFull,
                 hideEmpty
             }),
-        [rawGames, query, stakes, sizes, treasuryOnly, hideFull, hideEmpty]
+        [rawGames, query, stakes, sizes, hideFull, hideEmpty]
     );
     const counts = useMemo(() => tabCounts(rawGames), [rawGames]);
     // The areas switched on (Cash games, Sit & Go, Tournaments); several stack one under another.
@@ -142,10 +145,11 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
             tabs.map(tb => {
                 const chips = gameTypesIn(rawGames, tb);
                 const type = activeGameType(chips, prefs.types[tb]);
-                return { tab: tb, chips, type, rows: groupStakeRows(gamesFor(games, tb, type)) };
+                const list = gamesFor(games, tb, type);
+                return { tab: tb, chips, type, rows: groupStakeRows(treasuryOnly ? preferTreasuryTables(list, treasuryAddress) : list, live.isLive) };
             }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [tabs.join(","), rawGames, games, prefs.types]
+        [tabs.join(","), rawGames, games, prefs.types, treasuryOnly, live.isLive]
     );
     const [openStake, setOpenStake] = useState<string | null>(null);
     const [openFrom, setOpenFrom] = useState<ScreenBox | null>(null);
@@ -189,7 +193,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                 <div className={styles.tabBar}>
                     <span className={styles.liveLine}>
                         <span className={styles.dot} />
-                        {t("lobby.liveLine", { tables: rawGames.length, players: seatedTotal(rawGames) })}
+                        {live.ready ? t("lobby.liveLine", { tables: live.tables, players: live.players }) : t("lobby.liveNow")}
                     </span>
                     <div className={styles.tabs} role="group" aria-label={t("lobby.areas")}>
                         {LOBBY_TABS.map(tb => (
@@ -449,7 +453,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                         ))
                     )}
                 </div>
-                <LobbySide games={rawGames} />
+                <LobbySide games={rawGames} live={live} />
             </div>
 
             <LobbyFooter />
@@ -466,6 +470,7 @@ const Lobby: React.FC<LobbyProps> = ({ address, onCreateTable }) => {
                     clubOf={clubOf}
                     isTreasury={gameId => rawGames.some(g => g.gameId === gameId && isTreasuryTable(g, treasuryAddress))}
                     nowMs={nowMs}
+                    isLive={live.isLive}
                     onPick={setPreviewId}
                     onClose={() => setOpenStake(null)}
                 />
