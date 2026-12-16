@@ -191,6 +191,8 @@ const strings: Translations = {
     "banner.withHand": "{won} med {hand}",
     "banner.split": "Delt pot — {shares}",
     "banner.seatAmount": "Plads {seat} {amount}",
+    "banner.seat": "Plads {seat}",
+    "banner.wins": "vinder {amount}",
     "banner.potToSeat": "{pot} {amount} til plads {seat}",
     "banner.potSplit": "{pot} delt: {shares}",
     "banner.mainPot": "Hovedpot",
