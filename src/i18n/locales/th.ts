@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "เสียง",
     "settingsMenu.play": "การเล่น",
     "settingsMenu.account": "บัญชี",
+    "settingsMenu.blinds": "บลายด์และเงินรางวัล",
     "club.radio": "วิทยุ",
     "club.radioLast": "(ล่าสุด)",
     "club.volume": "ระดับเสียง",
