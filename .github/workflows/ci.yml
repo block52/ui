@@ -39,6 +39,11 @@ jobs:
       - name: Build
         run: yarn build
 
+      # What core-publish.yml ships: the package must build and every module must load in plain Node.
+      - name: Build the core package
+        working-directory: packages/core
+        run: yarn build && yarn check:dist
+
       - name: Upload build artifacts
         uses: actions/upload-artifact@v7
         with:
