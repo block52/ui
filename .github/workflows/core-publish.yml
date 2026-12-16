@@ -1,0 +1,80 @@
+name: "Core: publish (npm)"
+
+# Publishes @block52/poker-ui-core (packages/core) when a GitHub release tagged core-vX.Y.Z is published (ui#1001).
+#
+# Two outputs, in this order:
+#   1. the packed tarball, attached to the release, so an app can install the exact build by URL;
+#   2. the npm package, through Trusted Publishing: the job's OIDC identity is exchanged for a short-lived credential.
+#      That needs a trusted publisher set for the package on npmjs.com (repository block52/ui, workflow
+#      core-publish.yml). Until it is set, step 2 fails and step 1 has still happened.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Test, build, attach, publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.event.release.tag_name, 'core-v')
+    permissions:
+      contents: write # attach the tarball to the release
+      id-token: write # npm Trusted Publishing
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+          registry-url: "https://registry.npmjs.org"
+          cache: "yarn"
+
+      # Trusted Publishing needs npm >= 11.5.1.
+      - name: Upgrade npm for Trusted Publishing
+        run: npm install -g npm@latest
+
+      - run: yarn install --frozen-lockfile
+
+      - name: Verify the version matches the release tag
+        working-directory: packages/core
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "core-v$PKG_VERSION" != "$TAG" ]; then
+            echo "::error::packages/core/package.json is $PKG_VERSION but the release tag is $TAG. Nothing was published."
+            exit 1
+          fi
+
+      - name: Test the core package
+        run: yarn jest packages/core
+
+      - name: Build
+        working-directory: packages/core
+        run: yarn build
+
+      - name: Every built module loads in Node
+        working-directory: packages/core
+        run: yarn check:dist
+
+      - name: Pack
+        id: pack
+        working-directory: packages/core
+        run: echo "file=$(npm pack --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the tarball to the release
+        working-directory: packages/core
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          FILE: ${{ steps.pack.outputs.file }}
+        run: gh release upload "$TAG" "$FILE" --clobber
+
+      - name: Publish to npm
+        working-directory: packages/core
+        env:
+          FILE: ${{ steps.pack.outputs.file }}
+        run: npm publish "$FILE" --access public
