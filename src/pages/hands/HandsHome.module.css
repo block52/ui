@@ -98,3 +98,6 @@
     .card { width: 32px !important; height: 44px !important; }
     .board:has(.noBoard) { display: none; }
 }
+
+/* Favourite hands: the gold star on the chip and on each starred row. */
+.starIcon { color: #fbbf24; vertical-align: -1px; }

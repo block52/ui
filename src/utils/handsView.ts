@@ -8,6 +8,9 @@ export type HandsFilter = "all" | "won" | "lost" | "folded";
 
 export const HANDS_FILTERS: HandsFilter[] = ["all", "won", "lost", "folded"];
 
+/** What the Hands page lists: one of the filters over played hands, or the starred hands. */
+export type HandsView = HandsFilter | "favourites";
+
 /** Each chip's label (i18n key). */
 export const HANDS_FILTER_LABELS: Record<HandsFilter, TranslationKey> = {
     all: "hands.filterAll",
@@ -23,8 +26,9 @@ const bucketOf = (hand: PlayerHand): Exclude<HandsFilter, "all"> => {
     return "lost";
 };
 
-/** The hands a chip shows (from the hands loaded so far). */
-export const filterHands = (hands: PlayerHand[], filter: HandsFilter): PlayerHand[] => (filter === "all" ? hands : hands.filter(h => bucketOf(h) === filter));
+/** The hands a chip shows (from the hands loaded so far). The favourites view lists starred hands instead, so none here. */
+export const filterHands = (hands: PlayerHand[], filter: HandsView): PlayerHand[] =>
+    filter === "favourites" ? [] : filter === "all" ? hands : hands.filter(h => bucketOf(h) === filter);
 
 /** How many loaded hands fall under each chip. */
 export const handsCounts = (hands: PlayerHand[]): Record<HandsFilter, number> => {
