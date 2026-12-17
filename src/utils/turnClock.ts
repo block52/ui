@@ -118,14 +118,15 @@ export const turnDeadlineMs = (gameState: TexasHoldemStateDTO | null | undefined
 
 /**
  * The turn clock's anchor (epoch ms): the latest recorded action that advanced
- * the turn. A `time-bank` extends the current turn without advancing it, so it
- * never moves the anchor (engine `turnClockAnchor`). `null` when nothing
+ * the turn. A `time-bank` extends the current turn without advancing it, and an
+ * `im-back` (ui#1078) is a player returning from away, not a move, so neither
+ * moves the anchor (engine `turnClockAnchor`). `null` when nothing
  * anchors the clock yet.
  */
 export const turnClockAnchorMs = (previousActions: readonly ActionDTO[] | null | undefined): number | null => {
     let anchor: number | null = null;
     for (const action of previousActions ?? []) {
-        if (action.action === NonPlayerActionType.TIME_BANK) {
+        if (action.action === NonPlayerActionType.TIME_BANK || action.action === NonPlayerActionType.IM_BACK) {
             continue;
         }
         const at = normalizeTimestamp(action.timestamp);

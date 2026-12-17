@@ -138,8 +138,8 @@ export async function executeTransportAction(
     data?: string
 ): Promise<PlayerActionResult> {
     try {
-        // A time bank tap is not the move that spends the bank.
-        const bankData = action === NonPlayerActionType.TIME_BANK ? undefined : bankSpentData(tableId, Date.now());
+        // A time bank tap is not the move that spends the bank, and nor is coming back from away.
+        const bankData = action === NonPlayerActionType.TIME_BANK || action === NonPlayerActionType.IM_BACK ? undefined : bankSpentData(tableId, Date.now());
         return await broadcastAction(tableId, action, amount, network, withBankSpentData(data, bankData));
     } catch (err) {
         // No account-sequence recovery here, deliberately. From SDK 1.4.1

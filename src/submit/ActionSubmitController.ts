@@ -563,13 +563,14 @@ export class ActionSubmitController {
             return true;
         }
         // Only another DECISION of ours makes this one stale. Our own automatic
-        // blind or a time bank tap landing does not: neither ends the decision.
+        // blind, a time bank tap or coming back from away does not: none ends the decision.
         return state.previousActions.some(
             action =>
                 action.playerId === localAddress &&
                 action.index >= job.queuedBaseline.actionIndex &&
                 !isProgressionAction(action.action) &&
-                action.action !== NonPlayerActionType.TIME_BANK
+                action.action !== NonPlayerActionType.TIME_BANK &&
+                action.action !== NonPlayerActionType.IM_BACK
         );
     }
 
