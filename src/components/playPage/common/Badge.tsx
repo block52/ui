@@ -32,8 +32,12 @@ type BadgeProps = {
     isAllIn?: boolean;
     isSeated?: boolean;
     isSittingOut?: boolean;
+    /** The engine has this player marked away in a tournament (ui#1078). */
+    isAway?: boolean;
     playerEquity?: number | null;
     onSitIn?: () => void;
+    /** Own seat only, while the engine offers `im-back`: turns the away label into the way back. */
+    onImBack?: () => void;
     // Rendered just outside the pill, left of the seat number: the player's
     // own seat puts the time bank alarm clock here (ui#19). The pill's right
     // end is where an NFT avatar sits, so nothing goes there.
@@ -44,7 +48,7 @@ const Badge: React.FC<BadgeProps> = React.memo(({
     count, name, value, color,
     tournamentPlace, tournamentPayout,
     isWinner, winnerAmount, winnerHandDescription, isTurnTimerActive,
-    round, isFolded, isAllIn, isSeated, isSittingOut, playerEquity, onSitIn, leading
+    round, isFolded, isAllIn, isSeated, isSittingOut, isAway, playerEquity, onSitIn, onImBack, leading
 }) => {
     // Track previous banner mode so we can detect timer→action transitions
     const prevBannerModeRef = React.useRef<string>("hidden");
@@ -79,7 +83,8 @@ const Badge: React.FC<BadgeProps> = React.memo(({
         isOnTheClock: Boolean(isTurnTimerActive) && round !== "showdown",
         hasActionBadge: actionDisplay.isVisible || actionDisplay.isAnimatingOut,
         hasSeatJoinNotice: seatJoinNotification.isVisible || seatJoinNotification.isAnimatingOut,
-        hasStatusLine: Boolean(isTurnTimerActive)
+        // An away seat keeps its status line up for the whole time it is away.
+        hasStatusLine: Boolean(isTurnTimerActive) || Boolean(isAway)
     });
 
     const isBannerVisible = bannerMode !== "hidden";
@@ -197,7 +202,8 @@ const Badge: React.FC<BadgeProps> = React.memo(({
                 // Timer mode: show progress bar + status text
                 return (
                     <>
-                        {round !== "showdown" && <ProgressBar index={count} />}
+                        {/* An away seat shows its status line off the clock too; the bar is only for a running turn. */}
+                        {round !== "showdown" && (Boolean(isTurnTimerActive) || !isAway) && <ProgressBar index={count} />}
                         {isSeated && (
                             <span className="seat-banner-text font-bold animate-progress delay-2000 flex items-center w-full h-2 mb-2 mt-auto gap-2 justify-center">
                                 SEATED
@@ -217,7 +223,22 @@ const Badge: React.FC<BadgeProps> = React.memo(({
                                 </span>
                             )
                         )}
-                        {isFolded && (
+                        {/* On the clock the countdown has the banner to itself (ui#944). */}
+                        {isAway && !isTurnTimerActive && (
+                            onImBack ? (
+                                <button
+                                    className="sit-in-badge-button"
+                                    onClick={(e) => { e.stopPropagation(); onImBack(); }}
+                                >
+                                    I'm Back
+                                </button>
+                            ) : (
+                                <span className="seat-banner-text font-bold animate-progress delay-2000 flex items-center w-full h-2 mb-2 mt-auto gap-2 justify-center">
+                                    AWAY
+                                </span>
+                            )
+                        )}
+                        {isFolded && !(isAway && !isTurnTimerActive) && (
                             <span className="seat-banner-text animate-progress delay-2000 flex items-center w-full h-2 mb-2 mt-auto gap-2 justify-center">
                                 FOLD
                             </span>

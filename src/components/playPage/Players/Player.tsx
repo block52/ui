@@ -17,7 +17,9 @@ import { useAllInEquity } from "../../../hooks/player/useAllInEquity";
 import { useProfileAvatar } from "../../../context/profile/ProfileAvatarContext";
 import { useNetwork } from "../../../context/NetworkContext";
 import { useActionSubmit } from "../../../context/ActionSubmitContext";
-import { SIT_IN_METHOD_POST_NOW, sitIn } from "../../../hooks/playerActions";
+import { SIT_IN_METHOD_POST_NOW, imBack, sitIn } from "../../../hooks/playerActions";
+import { NonPlayerActionType } from "@block52/poker-vm-sdk";
+import { canComeBack, isPlayerAway } from "../../../utils/awayState";
 import { hasElements } from "@block52/ui-sdk/helpers";
 import { getSeatOpacityClass } from "@block52/poker-ui-core/utils/seatOpacity";
 import SeatChatBubble from "../../../chat/SeatChatBubble";
@@ -29,6 +31,8 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
     ({ left, top, index, currentIndex: _currentIndex, color, status: _status, uiPosition }) => {
         const id = useTableId();
         const { playerData, stackValue, isFolded, isAllIn, isSeated, isSittingOut, holeCards, round } = usePlayerData(index);
+        // Away in a tournament (ui#1078): still dealt in, the engine folds for them.
+        const isAway = isPlayerAway(playerData);
         const { winnerInfo, winnerBySeat } = useWinnerInfo();
         const winnerCards = useWinnerCards();
         const { isActive: isTurnTimerActive } = usePlayerTimer(id, index);
@@ -47,6 +51,15 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
         const handleSitInFromBadge = useCallback(() => {
             if (id) {
                 submit({ actionName: "sit-in", run: () => sitIn(id, currentNetwork, SIT_IN_METHOD_POST_NOW) });
+            }
+        }, [id, currentNetwork, submit]);
+
+        // "I'm Back" on the badge of an away player (ui#1078), offered only while
+        // the engine lists `im-back` for them.
+        const canImBack = isAway && canComeBack(playerData?.legalActions);
+        const handleImBackFromBadge = useCallback(() => {
+            if (id) {
+                submit({ actionName: NonPlayerActionType.IM_BACK, run: () => imBack(id, currentNetwork) });
             }
         }, [id, currentNetwork, submit]);
 
@@ -175,6 +188,8 @@ const Player: React.FC<PlayerProps & { uiPosition?: number }> = memo(
                             isAllIn={isAllIn}
                             isSeated={isSeated}
                             isSittingOut={isSittingOut}
+                            isAway={isAway}
+                            onImBack={canImBack ? handleImBackFromBadge : undefined}
                             playerEquity={playerEquity}
                             onSitIn={isSittingOut ? handleSitInFromBadge : undefined}
                             leading={timeBankClock}

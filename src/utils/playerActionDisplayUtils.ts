@@ -1,9 +1,22 @@
-import { LegalActionDTO, NonPlayerActionType, PlayerStatus, isCashFormat } from "@block52/poker-vm-sdk";
+import { LegalActionDTO, NonPlayerActionType, PlayerActionType, PlayerStatus, isCashFormat } from "@block52/poker-vm-sdk";
 import { SIT_IN_METHOD_POST_NOW } from "../hooks/playerActions";
 import { isNullish } from "@block52/ui-sdk/helpers";
+import { canComeBack } from "./awayState";
+
+/** The moves of a turn in a betting round. Making one clears the engine's away flag. */
+const BETTING_ACTIONS: ReadonlySet<string> = new Set<string>([
+    PlayerActionType.FOLD,
+    PlayerActionType.CHECK,
+    PlayerActionType.CALL,
+    PlayerActionType.BET,
+    PlayerActionType.RAISE,
+    PlayerActionType.ALL_IN
+]);
 
 export type PlayerActionDisplay =
     | { kind: "pending"; waitingMessage: string; showSeatOption?: boolean }
+    // Away in a tournament (ui#1078): the engine is folding for them; one button brings them back.
+    | { kind: "im-back" }
     | { kind: "sit-in-options" }
     | { kind: "sit-in-bootstrap" }
     // Auto-drive: seat-select sits the player in automatically (dealt in next hand).
@@ -64,6 +77,15 @@ export function getPlayerActionDisplay(input: PlayerActionDisplayInput): PlayerA
     // Derive sit-in / sit-out from legalActions, filtering out JOIN, LEAVE, DEAL, etc.
     const hasSitInAction = legalActions.some(a => a.action === NonPlayerActionType.SIT_IN);
     const hasSitOutAction = legalActions.some(a => a.action === NonPlayerActionType.SIT_OUT);
+
+    // 0. Away (ui#1078): the engine plays an away player's turns for them at once,
+    // so the only thing worth showing is the way back. The engine lists `im-back`
+    // only while the player is away. The one time an away player is left on the
+    // clock is a table where nobody is present; then the betting buttons show, and
+    // using one brings them back, so this panel stays out of their way.
+    if (canComeBack(legalActions) && !legalActions.some(a => BETTING_ACTIONS.has(a.action))) {
+        return { kind: "im-back" };
+    }
 
     // 1. Pending: player already confirmed sit-in, waiting for action
     if (playerStatus === PlayerStatus.SITTING_IN) {

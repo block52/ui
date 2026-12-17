@@ -144,6 +144,15 @@ describe("turnDeadlineMs — mirrors the engine's TurnDeadlineMs", () => {
         expect(turnDeadlineMs(s)).toBe(T0 + A + 30_000 + 30_000);
     });
 
+    it("an im-back does not re-anchor the turn (ui#1078)", () => {
+        // Seat 3 comes back from away 10s into seat 2's turn: seat 2's clock is unchanged.
+        const s = state({
+            previousActions: [action(1, T0), action(2, T0 + 10_000, { action: NonPlayerActionType.IM_BACK, playerId: P3, seat: 3 })]
+        });
+        expect(turnDeadlineMs(s)).toBe(T0 + A + 30_000);
+        expect(turnDeadlineMs(s)).toBe(turnDeadlineMs(state({ previousActions: [action(1, T0)] })));
+    });
+
     it("a time-bank from an EARLIER turn does not count", () => {
         const s = state({
             gameOptions: { ...options, timeBankMs: 20_000 },

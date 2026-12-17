@@ -11,7 +11,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { LegalActionDTO, NonPlayerActionType, isTournamentFormat } from "@block52/poker-vm-sdk";
 // Raw sit-in/out hooks THROW on failure (unlike the swallowing handleSitIn/Out
 // wrappers) so the ActionSubmitController can classify + surface the error.
-import { SIT_IN_METHOD_POST_NOW, sitIn, sitOut, useAutoSitOutNextBB } from "../../../../hooks/playerActions";
+import { SIT_IN_METHOD_POST_NOW, imBack, sitIn, sitOut, useAutoSitOutNextBB } from "../../../../hooks/playerActions";
 import type { NetworkEndpoints } from "../../../../context/NetworkContext";
 import { getPlayerActionDisplay } from "../../../../utils/playerActionDisplayUtils";
 import { toast } from "react-toastify";
@@ -105,6 +105,7 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     const { sitInOptions } = useGameSettings();
     const { submit, loadingAction } = useActionSubmit();
     const sittingIn = loadingAction === "sit-in";
+    const comingBack = loadingAction === NonPlayerActionType.IM_BACK;
 
     const display = getPlayerActionDisplay({
         playerStatus,
@@ -152,6 +153,12 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
     const handleSitInClick = () => {
         if (!tableId) return toast.error("Table ID is missing. Cannot sit in.");
         submit({ actionName: "sit-in", run: () => sitIn(tableId, currentNetwork, SIT_IN_METHOD_POST_NOW) });
+    };
+
+    // Back from away (ui#1078): clears the engine's away flag so it stops folding for us.
+    const handleImBackClick = () => {
+        if (!tableId) return toast.error("Table ID is missing. Cannot come back.");
+        submit({ actionName: NonPlayerActionType.IM_BACK, run: () => imBack(tableId, currentNetwork) });
     };
 
     // Top-Up Chips button: always VISIBLE while the user is seated (#401), hidden
@@ -254,6 +261,30 @@ export const PlayerActionButtons: React.FC<PlayerActionButtonsProps> = ({
                         <div className="animate-pulse w-2 h-2 rounded-full bg-yellow-400" />
                         <span className={`text-yellow-300 font-medium ${isCompact ? "text-xs" : "text-sm"}`}>{display.waitingMessage}</span>
                     </div>
+                </div>
+            );
+
+        case "im-back":
+            // Away in a Sit & Go or tournament (ui#1078): say what is happening to
+            // their hands, and give them the one button that stops it.
+            return seatedFrame(
+                <div className={`flex flex-col items-center gap-2 backdrop-blur-sm rounded-lg shadow-lg border border-white/20 bg-black/60 ${isCompact ? "p-2" : "p-3"}`}>
+                    <span className={`text-yellow-300 font-medium text-center ${isCompact ? "text-xs" : "text-sm"}`}>
+                        You are away. Your hands are being checked or folded.
+                    </span>
+                    <button
+                        data-testid="im-back-button"
+                        onClick={handleImBackClick}
+                        disabled={comingBack}
+                        className={`flex items-center justify-center gap-2 rounded-lg shadow-lg border-2 font-bold tracking-wide uppercase transition-all duration-150 ${
+                            comingBack
+                                ? "bg-green-700 border-green-600 text-green-200 cursor-wait"
+                                : "bg-green-600 border-green-400 text-white hover:bg-green-500 hover:border-green-300 hover:scale-105 active:scale-95"
+                        } ${isCompact ? "px-3 py-2 text-xs" : "px-5 py-3 text-sm"}`}
+                    >
+                        {comingBack && <div className="w-3 h-3 border-2 border-green-200 border-t-transparent rounded-full animate-spin" />}
+                        I'm back
+                    </button>
                 </div>
             );
 
