@@ -17,6 +17,7 @@ import Badge from "../common/Badge";
 import { useWinnerInfo } from "../../../hooks/game/useWinnerInfo";
 import { useWinnerCards } from "../../../hooks/game/useWinnerCards";
 import { usePlayerData } from "../../../hooks/player/usePlayerData";
+import { isPlayerAway } from "../../../utils/awayState";
 import { useShowingCardsByAddress } from "../../../hooks/player/useShowingCardsByAddress";
 import { useDealerPosition } from "../../../hooks/game/useDealerPosition";
 import { useSitAndGoPlayerResults } from "../../../hooks/game/useSitAndGoPlayerResults";
@@ -52,6 +53,8 @@ type OppositePlayerProps = {
 const OppositePlayer: React.FC<OppositePlayerProps> = React.memo(({ left, top, index, color, uiPosition, cardBackStyle }) => {
     const id = useTableId();
     const { playerData, stackValue, isFolded, isAllIn, isSeated, isSittingOut, holeCards, round } = usePlayerData(index);
+    // Away in a tournament (ui#1078): still dealt in, the engine folds for them.
+    const isAway = isPlayerAway(playerData);
     const { winnerInfo, winnerBySeat } = useWinnerInfo();
     const winnerCards = useWinnerCards();
     const { isActive: isTurnTimerActive } = usePlayerTimer(id, index);
@@ -215,6 +218,7 @@ const OppositePlayer: React.FC<OppositePlayerProps> = React.memo(({ left, top, i
                             isAllIn={isAllIn}
                             isSeated={isSeated}
                             isSittingOut={isSittingOut}
+                            isAway={isAway}
                             playerEquity={playerEquity}
                         />
                         <PlayerNoteTags note={note} />

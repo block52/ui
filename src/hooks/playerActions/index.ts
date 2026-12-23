@@ -11,6 +11,7 @@ import { postBigBlind } from "./postBigBlind";
 import { postSmallBlind } from "./postSmallBlind";
 import { raiseHand } from "./raiseHand";
 import { showCards } from "./showCards";
+import { imBack } from "./imBack";
 import { sitIn, SIT_IN_METHOD_NEXT_BB, SIT_IN_METHOD_POST_NOW } from "./sitIn";
 import type { SitInMethod } from "./sitIn";
 import { sitInAndWait } from "./sitInAndWait";
@@ -43,6 +44,7 @@ export {
     raiseHand,
     showCards,
     sitIn,
+    imBack,
     sitInAndWait,
     SIT_IN_METHOD_NEXT_BB,
     SIT_IN_METHOD_POST_NOW,

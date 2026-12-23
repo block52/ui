@@ -467,3 +467,37 @@ describe("sit-out options are cash-only (ui#730)", () => {
         expect(result.kind).not.toBe("none");
     });
 });
+
+// ===== away in a tournament (ui#1078) =====
+
+describe("away: the way back comes first (ui#1078)", () => {
+    const away: PlayerActionDisplayInput = {
+        ...base,
+        playerStatus: PlayerStatus.ACTIVE,
+        totalSeatedPlayers: 3,
+        handNumber: 4,
+        hasActivePlayers: true,
+        gameFormat: GameFormat.SIT_AND_GO,
+        legalActions: [action(NonPlayerActionType.IM_BACK)]
+    };
+
+    it("shows im-back when the engine offers it", () => {
+        expect(getPlayerActionDisplay(away)).toEqual({ kind: "im-back" });
+        expect(shouldShowPlayerActionPanel(away)).toBe(true);
+    });
+
+    it("stays out of the way of the betting buttons when an away player is on the clock", () => {
+        // Only happens at a table where nobody is present. Making a move brings them back.
+        const onTheClock = { ...away, legalActions: [action("fold"), action("check"), action(NonPlayerActionType.IM_BACK)] };
+        expect(getPlayerActionDisplay(onTheClock)).toEqual({ kind: "none" });
+    });
+
+    it("still shows between hands and while a blind or the deal is owed", () => {
+        expect(getPlayerActionDisplay({ ...away, legalActions: [action("new-hand"), action(NonPlayerActionType.IM_BACK)] })).toEqual({ kind: "im-back" });
+        expect(getPlayerActionDisplay({ ...away, legalActions: [action("deal"), action(NonPlayerActionType.IM_BACK)] })).toEqual({ kind: "im-back" });
+    });
+
+    it("shows nothing extra for a tournament player who is not away", () => {
+        expect(getPlayerActionDisplay({ ...away, legalActions: [action("fold"), action("check")] })).toEqual({ kind: "none" });
+    });
+});

@@ -1178,10 +1178,10 @@
   resolved "https://registry.npmjs.org/@bcoe/v8-coverage/-/v8-coverage-0.2.3.tgz"
   integrity sha512-0hYQ8SB4Db5zvZB4axdMHGwEaQjkZzFjQiN9LVYvIFB2nSUHW9tYpxWriPrWDASIxiaXax83REcLxuSdnGPZtw==
 
-"@block52/poker-vm-sdk@1.28.0":
-  version "1.28.0"
-  resolved "https://registry.yarnpkg.com/@block52/poker-vm-sdk/-/poker-vm-sdk-1.28.0.tgz#02a54e4a3de3dee19adf504b2112a357e5895950"
-  integrity sha512-imNWEnJANNbMfYjgDthi2NWM7kLJuDXZr0fXwCb2ePD79Pu7gRAjQCxPW0cuy7WViDzakO3TRep/KtCTcmvoAQ==
+"@block52/poker-vm-sdk@1.29.0":
+  version "1.29.0"
+  resolved "https://registry.yarnpkg.com/@block52/poker-vm-sdk/-/poker-vm-sdk-1.29.0.tgz#e692404d1f09f424d979082211c07c0274a4d34c"
+  integrity sha512-cdH5ye/U5x8ppIl9UKVV/jprU6Cx42VMDpdgM0GKPbWePgmebvWpuK93habpUWP/esp/0tUcHZgEOicsYFENoA==
   dependencies:
     "@bufbuild/protobuf" "^2.10.0"
     "@cosmjs/amino" "^0.32.4"

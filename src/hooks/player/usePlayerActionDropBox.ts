@@ -41,6 +41,7 @@ const ACTION_DISPLAY_MAP: Record<string, string> = {
   [NonPlayerActionType.SIT_OUT]: "SITTING OUT",
   [NonPlayerActionType.SIT_IN]: "SIT IN",
   [NonPlayerActionType.TIME_BANK]: "TIME BANK",
+  [NonPlayerActionType.IM_BACK]: "I'M BACK",
 
   // Non-player actions - we'll filter these out mostly
   "join": "JOINED",
