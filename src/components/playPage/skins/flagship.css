@@ -500,6 +500,11 @@
     width: 300px;
     aspect-ratio: 500 / 107;
     transform: translate(-50%, -50%);
+}
+/* The wordmark's look: on the felt, and on the winner belt's stand-in that rides
+   in its place (WinnerBanner.css), so the two can never drift apart. */
+[data-skin="flagship"] .fs-logo .fs-wordmark,
+.b52-winner-belt__wordmark {
     background: var(--fs-grad);
     -webkit-mask-size: contain;
     mask-size: contain;
