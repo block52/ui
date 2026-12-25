@@ -1196,9 +1196,10 @@
     long "^5.3.2"
     tslib "^2.6.0"
 
-"@block52/ui-sdk@https://github.com/block52/ui-sdk/releases/download/v0.2.0/block52-ui-sdk-0.2.0.tgz":
-  version "0.2.0"
-  resolved "https://github.com/block52/ui-sdk/releases/download/v0.2.0/block52-ui-sdk-0.2.0.tgz#6639cde4be3e4e134fa7808e2c61efafae334690"
+"@block52/ui-sdk@0.3.0":
+  version "0.3.0"
+  resolved "https://registry.yarnpkg.com/@block52/ui-sdk/-/ui-sdk-0.3.0.tgz#8ba3c380a7322c5b47eaf16c8d9bacfa76eddaac"
+  integrity sha512-GilGfYUFRXzeNGnGMgu7n/HUzjUQ79eB0Lp32wjBc3BVmeb9m1S8ud4kdmLifCImcgdIN0EsfvWc75wqfnyLFg==
 
 "@bufbuild/protobuf@^2.10.0":
   version "2.11.0"
