@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { ScreenBox, StakeRow } from "../../utils/lobbyLayout";
+import type { GameWithFormat } from "../../utils/convertUtils";
 import { feltLabels, growFrom, rowView, tableSizeLabel, tileTable } from "../../utils/lobbyLayout";
 import { useLanguage } from "../../i18n/useLanguage";
 import TableCard from "./TableCard";
@@ -19,6 +20,8 @@ interface StakePanelProps {
     nowMs: number;
     onPick: (gameId: string) => void;
     onClose: () => void;
+    /** Is this table being played right now (useLiveNow)? Absent = trust the seat count. */
+    isLive?: (g: GameWithFormat) => boolean;
 }
 
 const GROW_MS = 300;
@@ -31,7 +34,7 @@ const GROW_EASE = "cubic-bezier(0.2, 0.9, 0.25, 1.05)";
  * through, with one open table at the end to start a new game. Tapping a table
  * opens it.
  */
-const StakePanel: React.FC<StakePanelProps> = ({ row, from, gameName, selected, onToggleSize, clubOf, isTreasury, nowMs, onPick, onClose }) => {
+const StakePanel: React.FC<StakePanelProps> = ({ row, from, gameName, selected, onToggleSize, clubOf, isTreasury, nowMs, onPick, onClose, isLive }) => {
     const { t } = useLanguage();
     const view = rowView(row, selected);
     const title = feltLabels(tileTable(row), gameName).title;
@@ -96,7 +99,7 @@ const StakePanel: React.FC<StakePanelProps> = ({ row, from, gameName, selected, 
                 </div>
                 <div className={`${styles.row} ${styles.panelRow}`}>
                     {view.cards.map(g => (
-                        <TableCard key={g.gameId} game={g} clubName={clubOf(g.gameId)} isTreasury={isTreasury(g.gameId)} nowMs={nowMs} onOpen={onPick} />
+                        <TableCard key={g.gameId} game={g} clubName={clubOf(g.gameId)} isTreasury={isTreasury(g.gameId)} nowMs={nowMs} live={isLive ? isLive(g) : true} onOpen={onPick} />
                     ))}
                 </div>
             </section>
