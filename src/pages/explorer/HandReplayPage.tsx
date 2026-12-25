@@ -6,10 +6,12 @@ import { AnimatedBackground } from "../../components/common/AnimatedBackground";
 import { ExplorerHeader } from "../../components/explorer/ExplorerHeader";
 import { getCardImageUrl } from "../../utils/cardImages";
 import { hasElements, hasValue } from "@block52/ui-sdk/helpers";
-import type { HandDetail, HandListItem, HandListResponse } from "./types";
+import type { HandDetail, HandListItem } from "./types";
 import { useIndexerApi } from "../../context/IndexerApiContext";
 import { useIndexerStatus } from "../../hooks/player/useIndexerStatus";
 import { describeHandLoadError } from "../../utils/handHistory";
+import { graphqlData } from "../../utils/indexerGraphql";
+import { HAND_REPLAY_QUERY, toHandDetail, toHandList, type HandReplayReply } from "../../utils/indexerHands";
 import { tableUrl } from "@block52/poker-ui-core/utils/tableUrl";
 
 export default function HandReplayPage() {
@@ -36,15 +38,12 @@ export default function HandReplayPage() {
             setError(null);
             setLoadError(null);
 
-            // Always fetch the hands list for this game
-            try {
-                const listRes = (await indexerApi.getHands(gameId)) as HandListResponse;
-                if (listRes.data) {
-                    setHands(listRes.data);
-                }
-            } catch {
-                // Non-critical
-            }
+            // One request: the game's hands list and the selected hand (ui#1025 step 3).
+            // hand_number 0 (no hand in the URL) returns an empty hand, so the list still loads.
+            const reply = graphqlData(
+                await indexerApi.graphql<HandReplayReply>(HAND_REPLAY_QUERY, { gameId, handNumber: Number(handNumber) || 0 })
+            );
+            setHands(toHandList(reply.hands));
 
             // If no hand number, show the list only
             if (!handNumber) {
@@ -52,9 +51,9 @@ export default function HandReplayPage() {
                 return;
             }
 
-            const res = (await indexerApi.getHand(gameId, handNumber)) as HandDetail;
-            if (!res) throw new Error(`Hand not found (${handNumber})`);
-            setHand(res);
+            const detail = toHandDetail(reply.hand);
+            if (!detail) throw new Error(`Hand not found (${handNumber})`);
+            setHand(detail);
 
             setLoading(false);
         } catch (err) {
