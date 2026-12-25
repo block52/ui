@@ -1883,7 +1883,9 @@ const Table = React.memo(({ tableId }: TableProps = {}) => {
                         <div className="w-full flex justify-center items-center h-full max-w-[700px]">
                             <PokerActionPanel onTransactionSubmitted={handleTransactionSubmitted} />
                         </div>
-                        {gameFormat && isTournamentFormat(gameFormat) && (
+                        {/* Flagship: the payouts live behind the blinds token in the top bar,
+                            so this corner stays clean (Dan, 12-08). */}
+                        {gameFormat && isTournamentFormat(gameFormat) && !usesFlagshipLayout(tableStyle) && (
                             <div className="absolute right-4 bottom-3 z-20">
                                 <SngPayoutPanel />
                             </div>

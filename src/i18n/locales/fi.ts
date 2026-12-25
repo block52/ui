@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "Ääni",
     "settingsMenu.play": "Pelaaminen",
     "settingsMenu.account": "Tili",
+    "settingsMenu.blinds": "Blindit ja palkinnot",
     "club.radio": "Radio",
     "club.radioLast": "(viimeksi)",
     "club.volume": "Äänenvoimakkuus",

@@ -757,6 +757,7 @@ const strings: Translations = {
     "settingsMenu.sound": "Ses",
     "settingsMenu.play": "Oyun",
     "settingsMenu.account": "Hesap",
+    "settingsMenu.blinds": "Kör bahisler ve ödüller",
     "club.radio": "Radyo",
     "club.radioLast": "(son)",
     "club.volume": "Ses",
