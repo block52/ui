@@ -121,3 +121,23 @@ export const BANNER_EDGE_MARGIN_PX = 6;
 export function winnerBannerRollDistance(trackWidth: number, pillWidth: number): number {
     return Math.round(trackWidth + pillWidth + 2 * BANNER_EDGE_MARGIN_PX);
 }
+
+/** The belt pill's parts (12-08): "SEAT 6" · "wins 950 chips" · "Two pair". */
+export interface BannerParts {
+    who: string;
+    amount: string;
+    hand: string | null;
+}
+
+/**
+ * The pieces for the Flagship conveyor-belt pill, for a single winner of a single
+ * pot. Null for a split or side pots, which keep the one-line text instead.
+ */
+export function winnerBannerParts(winners: BannerWinner[] | null | undefined): BannerParts | null {
+    if (!hasElements(winners) || winners.length !== 1) return null;
+    if (perPotBannerText(winners)) return null;
+    const w = winners[0];
+    // The short name ("Two Pair") reads better on the pill than the full description.
+    const hand = w.winType === "showdown" ? w.handName || w.description || null : null;
+    return { who: t("banner.seat", { seat: w.seat }), amount: t("banner.wins", { amount: bannerAmount(w.formattedAmount) }), hand };
+}

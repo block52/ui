@@ -27,6 +27,10 @@ describe("handsView", () => {
         expect(filterHands(hands, "lost").map(h => h.hand_number)).toEqual([3, 5]);
     });
 
+    it("lists no played hands in the favourites view (it shows the starred ones)", () => {
+        expect(filterHands(hands, "favourites")).toEqual([]);
+    });
+
     it("finds the biggest win, or none", () => {
         expect(biggestWin(hands)?.hand_number).toBe(4);
         expect(biggestWin([hand(1, "folded", 0)])).toBeUndefined();

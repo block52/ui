@@ -1,5 +1,5 @@
 import React from "react";
-import { FaBackward, FaForward, FaPause, FaPlay, FaStepBackward, FaStepForward } from "react-icons/fa";
+import { FaBackward, FaForward, FaPause, FaPlay, FaRegStar, FaStar, FaStepBackward, FaStepForward } from "react-icons/fa";
 import { REPLAY_SPEEDS } from "@block52/poker-ui-core/utils/replayTimeline";
 import { hasValue } from "@block52/ui-sdk/helpers";
 
@@ -23,6 +23,9 @@ export interface ReplayTransportProps {
     onPrevHand: () => void;
     onNextHand: () => void;
     onGoLive: () => void;
+    /** This hand is in the player's favourites. */
+    isFavourite: boolean;
+    onToggleFavourite: () => void;
 }
 
 const iconButton = "p-2 rounded-full transition-opacity hover:opacity-80 disabled:opacity-30 disabled:hover:opacity-30";
@@ -50,7 +53,9 @@ export const ReplayTransport: React.FC<ReplayTransportProps> = ({
     onSpeed,
     onPrevHand,
     onNextHand,
-    onGoLive
+    onGoLive,
+    isFavourite,
+    onToggleFavourite
 }) => {
     const hasSteps = stepCount > 0;
     const last = Math.max(0, stepCount - 1);
@@ -123,8 +128,20 @@ export const ReplayTransport: React.FC<ReplayTransportProps> = ({
                 </select>
                 <button
                     type="button"
+                    className={`${iconButton} ml-auto`}
+                    onClick={onToggleFavourite}
+                    aria-pressed={isFavourite}
+                    title={isFavourite ? "Remove from favourites" : "Add to favourites"}
+                    aria-label={isFavourite ? "Remove from favourites" : "Add to favourites"}
+                    data-testid="replay-favourite"
+                    style={isFavourite ? { color: "#fde047" } : undefined}
+                >
+                    {isFavourite ? <FaStar size={14} /> : <FaRegStar size={14} />}
+                </button>
+                <button
+                    type="button"
                     onClick={onGoLive}
-                    className="ml-auto px-3 py-1 rounded text-xs font-bold transition-opacity hover:opacity-80 whitespace-nowrap"
+                    className="px-3 py-1 rounded text-xs font-bold transition-opacity hover:opacity-80 whitespace-nowrap"
                     style={{ background: "rgba(255,255,255,0.2)", color: "#fff" }}
                 >
                     Go Live

@@ -408,3 +408,5 @@
         transform: rotate(360deg);
     }
 }
+
+.badge:disabled { opacity: 0.4; cursor: default; }
