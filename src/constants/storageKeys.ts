@@ -28,8 +28,11 @@ export const STORAGE_KEYS = {
     seenUpcomingSngModal: "seen_upcoming_sng_modal",
     /** Lobby filters a player keeps between visits (stakes, sizes, sort, treasury only). */
     lobbyFilters: "lobby_filters",
-    /** The site look a player chose: "flagship" (default) or "traditional". */
-    siteLook: "site_look",
+    /**
+     * The site look a ?look= link set: "flagship" (default) or "traditional".
+     * A new key, so picks from the old Flagship | Traditional switch are forgotten.
+     */
+    siteLook: "site_look_link",
     /** The table skin a player last picked at a table (cleared when the site look changes). */
     tableStyle: "table_style"
 } as const;

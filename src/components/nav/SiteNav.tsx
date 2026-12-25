@@ -10,7 +10,6 @@ import { lobbyBalanceLabel } from "../../utils/lobbyLayout";
 import { NAV_ITEMS, activeNavItem, showsSiteNav, usdcMicroOf, type NavItem } from "../../utils/siteNav";
 import { NetworkSelector } from "../NetworkSelector";
 import { LanguagePicker } from "../LanguagePicker";
-import { SiteLookSwitch } from "../SiteLookSwitch";
 import { NavGlyph } from "./NavGlyph";
 import { WalletSheet } from "./WalletSheet";
 import { MyTablesButton } from "./MyTablesButton";
@@ -111,7 +110,6 @@ export const SiteNav: React.FC = () => {
                                 <span>{t("nav.network")}</span>
                                 <NetworkSelector />
                             </div>
-                            <SiteLookSwitch wide />
                         </div>
                     </div>
                 </>
