@@ -16,7 +16,10 @@
         "noEmit": true,
         "jsx": "react-jsx",
         "types": ["vite/client"],
-        "paths": { "@block52/poker-ui-core/*": ["./packages/core/src/*"] }
+        "paths": {
+            "@block52/poker-ui-core/*": ["./packages/core/src/*"],
+            "@block52/poker-ui-components": ["./packages/components/src/index.ts"]
+        }
     },
     "include": ["src"]
 }

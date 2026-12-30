@@ -1,0 +1,78 @@
+name: "Components: publish (npm)"
+
+# Publishes @block52/poker-ui-components (packages/components) when a GitHub release tagged components-vX.Y.Z is published (ui#1083, phase 3 of ui#1001).
+#
+# Two outputs, in this order:
+#   1. the packed tarball, attached to the release, so an app can install the exact build by URL;
+#   2. the npm package, through Trusted Publishing: the job's OIDC identity is exchanged for a short-lived credential.
+#      That needs a trusted publisher set for the package on npmjs.com (repository block52/ui, workflow
+#      components-publish.yml). Until it is set, step 2 fails and step 1 has still happened.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Test, build, attach, publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.event.release.tag_name, 'components-v')
+    permissions:
+      contents: write # attach the tarball to the release
+      id-token: write # npm Trusted Publishing
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: ".nvmrc"
+          registry-url: "https://registry.npmjs.org"
+          cache: "yarn"
+
+      # Trusted Publishing needs npm >= 11.5.1. Pinned to 11.x: npm@latest is
+      # now npm 12, which refuses Node 24.13 (.nvmrc) — EBADENGINE, and the
+      # whole release run died before packing (components-v0.1.0, run 49782213911).
+      - name: Upgrade npm for Trusted Publishing
+        run: npm install -g npm@11
+
+      - run: yarn install --frozen-lockfile
+
+      - name: Verify the version matches the release tag
+        working-directory: packages/components
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [ "components-v$PKG_VERSION" != "$TAG" ]; then
+            echo "::error::packages/components/package.json is $PKG_VERSION but the release tag is $TAG. Nothing was published."
+            exit 1
+          fi
+
+      - name: Test the core package
+        run: yarn jest packages/components
+
+      - name: Build
+        working-directory: packages/components
+        run: yarn build
+
+      - name: Pack
+        id: pack
+        working-directory: packages/components
+        run: echo "file=$(npm pack --silent)" >> "$GITHUB_OUTPUT"
+
+      - name: Attach the tarball to the release
+        working-directory: packages/components
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+          FILE: ${{ steps.pack.outputs.file }}
+        run: gh release upload "$TAG" "$FILE" --clobber
+
+      - name: Publish to npm
+        working-directory: packages/components
+        env:
+          FILE: ${{ steps.pack.outputs.file }}
+        run: npm publish "$FILE" --access public

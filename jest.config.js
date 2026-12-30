@@ -20,6 +20,8 @@ module.exports = {
   moduleNameMapper: {
     // Workspace source for the shared core, so tests need no build
     '^@block52/poker-ui-core/(.*)$': '<rootDir>/packages/core/src/$1',
+    // Workspace source for the shared components
+    '^@block52/poker-ui-components$': '<rootDir>/packages/components/src/index.ts',
     // Handle CSS imports (with CSS modules)
     '\\.css$': 'identity-obj-proxy',
     // Handle image imports

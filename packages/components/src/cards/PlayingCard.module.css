@@ -1,0 +1,9 @@
+/* The desktop table's card sizing; apps override through the CSS variable or className. */
+.card {
+    display: block;
+    width: var(--b52-card-width, 56px);
+    height: auto;
+    border-radius: 7px;
+    box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.55);
+    flex-shrink: 0;
+}
