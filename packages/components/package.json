@@ -1,0 +1,35 @@
+{
+  "name": "@block52/poker-ui-components",
+  "version": "0.1.0",
+  "description": "Shared table visuals for block52/ui and block52/desktop: the card art both apps already render identically, its parsing, and the components on top. Phase 3 of ui#1001.",
+  "license": "CC0-1.0",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    },
+    "./styles.css": "./dist/index.css"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "cd ../.. && jest packages/components"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "tsup": "^8.3.5"
+  }
+}
